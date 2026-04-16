@@ -1,26 +1,32 @@
-import { Pool } from 'pg';
-import dotenv from 'dotenv';
+import { PrismaClient } from '@prisma/client';
+import logger from '../shared/logger';
 
-dotenv.config();
+// Singleton Prisma — une seule instance dans tout le process
+const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
-export const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '5432'),
-  database: process.env.DB_NAME || 'simasapp',
-  user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || '',
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
-});
+export const prisma =
+  globalForPrisma.prisma ||
+  new PrismaClient({
+    log:
+      process.env.NODE_ENV === 'development'
+        ? ['query', 'error', 'warn']
+        : ['error'],
+  });
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForPrisma.prisma = prisma;
+}
 
 export const connectDB = async (): Promise<void> => {
   try {
-    const client = await pool.connect();
-    console.log('PostgreSQL connecté avec succès');
-    client.release();
+    await prisma.$connect();
+    logger.info('PostgreSQL connecté via Prisma');
   } catch (error) {
-    console.error('Erreur de connexion PostgreSQL:', error);
+    logger.error({ err: error }, 'Erreur de connexion PostgreSQL');
     process.exit(1);
   }
+};
+
+export const disconnectDB = async (): Promise<void> => {
+  await prisma.$disconnect();
 };

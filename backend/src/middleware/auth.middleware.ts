@@ -1,37 +1,58 @@
 import { Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
-import { ENV } from '../config/env';
-import { AuthRequest, JwtPayload } from '../types';
+import { verifyToken } from '../modules/auth/auth.service';
+import { AppError } from '../shared/errors';
+import { AuthRequest } from '../types';
 
-export const authenticate = (
-  req: AuthRequest,
-  res: Response,
-  next: NextFunction
-): void => {
+/**
+ * Vérifie le JWT Bearer et attache req.user.
+ * Throw 401 si token absent ou invalide.
+ */
+export const authenticate = (req: AuthRequest, res: Response, next: NextFunction): void => {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ success: false, message: 'Token manquant ou invalide' });
-    return;
+  if (!authHeader?.startsWith('Bearer ')) {
+    throw AppError.unauthorized('Token manquant ou invalide');
   }
 
   const token = authHeader.split(' ')[1];
 
   try {
-    const decoded = jwt.verify(token, ENV.JWT_SECRET) as JwtPayload;
-    req.user = decoded;
+    req.user = verifyToken(token);
     next();
   } catch {
-    res.status(401).json({ success: false, message: 'Token expiré ou invalide' });
+    throw AppError.unauthorized('Token expiré ou invalide');
   }
 };
 
+/**
+ * Vérifie que l'utilisateur a l'un des rôles autorisés.
+ * À utiliser après authenticate.
+ */
 export const authorize = (...roles: string[]) => {
-  return (req: AuthRequest, res: Response, next: NextFunction): void => {
+  return (req: AuthRequest, _res: Response, next: NextFunction): void => {
     if (!req.user || !roles.includes(req.user.role)) {
-      res.status(403).json({ success: false, message: 'Accès refusé' });
-      return;
+      throw AppError.forbidden();
     }
     next();
   };
+};
+
+/**
+ * Guard spécifique admin (type === 'admin' dans le JWT).
+ */
+export const requireAdmin = (req: AuthRequest, _res: Response, next: NextFunction): void => {
+  if (!req.user || req.user.type !== 'admin') {
+    throw AppError.forbidden('Accès réservé aux administrateurs');
+  }
+  next();
+};
+
+/**
+ * Guard spécifique client.
+ */
+export const requireClient = (req: AuthRequest, _res: Response, next: NextFunction): void => {
+  if (!req.user || req.user.type !== 'client') {
+    throw AppError.forbidden('Accès réservé aux clients');
+  }
+  next();
 };

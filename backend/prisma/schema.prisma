@@ -1,0 +1,317 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN_COMPAGNIE
+  GESTIONNAIRE_SINISTRES
+  GESTIONNAIRE_COMMERCIAL
+}
+
+enum SubscriptionStatus {
+  DRAFT           // Brouillon (saisie en cours)
+  PENDING_PAYMENT // Éligible, en attente de paiement Wave
+  NOT_ELIGIBLE    // Non éligible (dossier clos)
+  ACTIVE          // Contrat actif (paiement confirmé)
+  SUSPENDED       // Contrat suspendu
+  EXPIRED         // Contrat expiré
+  CANCELLED       // Contrat résilié
+}
+
+enum ClaimStatus {
+  DECLARED           // Déclaré, en attente d'affectation
+  UNDER_REVIEW       // Gestionnaire affecté, vérification en cours
+  MISSING_DOCUMENTS  // Pièces manquantes demandées au client
+  VALIDATED          // Sinistre accepté, indemnisation en cours
+  REJECTED           // Sinistre refusé avec motif
+  COMPENSATED        // Paiement indemnisation effectué
+}
+
+enum NotificationChannel {
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
+// ─────────────────────────────────────────────
+// PRODUCTS & FORMULAS
+// ─────────────────────────────────────────────
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique // individuel-accident | deces | secupro | home
+  name        String
+  description String
+  accentColor String   // #F97316 | #EAB308 | #EF4444 | #3B82F6
+  isActive    Boolean  @default(false)
+  sortOrder   Int      @default(0)
+
+  formulas      Formula[]
+  subscriptions Subscription[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("products")
+}
+
+model Formula {
+  id          String  @id @default(cuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+
+  name           String
+  description    String?
+  guarantees     Json    // [{ label: string, included: boolean }]
+  monthlyPremium Decimal @db.Decimal(10, 2)
+  annualPremium  Decimal @db.Decimal(10, 2)
+
+  isActive  Boolean @default(true)
+  isPrivate Boolean @default(false) // Formule personnalisée (lien privé)
+  privateToken   String?   @unique  // Token URL sécurisé
+  tokenExpiresAt DateTime?           // Expiry du lien privé
+
+  // Versioning : toute modif incrémente version
+  version Int @default(1)
+
+  subscriptions Subscription[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+  @@index([isActive, isPrivate])
+  @@map("formulas")
+}
+
+// ─────────────────────────────────────────────
+// CLIENTS
+// ─────────────────────────────────────────────
+
+model Client {
+  id       String @id @default(cuid())
+  username String @unique // Auto-généré après paiement
+
+  // Identité (KYC)
+  fullName     String
+  phone        String  @unique
+  cniNumber    String  @unique
+  cniFileUrl   String  // URL S3
+  activityType String
+
+  // Accès
+  email        String?
+  passwordHash String
+  mustChangePassword Boolean @default(true) // Forcé à la 1ère connexion
+
+  // Préférences notifications
+  notifSms      Boolean @default(true)
+  notifWhatsapp Boolean @default(false)
+  notifEmail    Boolean @default(false)
+
+  subscriptions Subscription[]
+  claims        Claim[]
+  notifications ClientNotification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([phone])
+  @@index([cniNumber])
+  @@map("clients")
+}
+
+// ─────────────────────────────────────────────
+// SUBSCRIPTIONS (parcours complet)
+// ─────────────────────────────────────────────
+
+model Subscription {
+  id        String             @id @default(cuid())
+  productId String
+  product   Product            @relation(fields: [productId], references: [id])
+  formulaId String
+  formula   Formula            @relation(fields: [formulaId], references: [id])
+
+  // Lien client (null jusqu'au paiement confirmé)
+  clientId String?
+  client   Client? @relation(fields: [clientId], references: [id])
+
+  status SubscriptionStatus @default(DRAFT)
+
+  // Bloc 1 — Souscripteur
+  subscriberName  String
+  subscriberPhone String
+
+  // Bloc 2 — Assuré
+  insuredName      String
+  insuredPhone     String
+  insuredBirthDate DateTime
+  insuredCniNumber String
+  activityType     String
+
+  // Bloc 3 — Bénéficiaire
+  beneficiaryName  String
+  beneficiaryPhone String
+
+  // Éligibilité
+  isEligible     Boolean?
+  eligibilityAge Int?     // Âge calculé au moment de la souscription
+  eligibilityReason String? // Raison si non éligible
+
+  // Paiement Wave
+  waveTransactionId    String?   @unique
+  wavePhoneNumber      String?   // Numéro Wave du payeur
+  waveStatus           String?   // pending | success | failed
+  waveCallbackPayload  Json?     // Payload brut du callback (audit)
+  paymentAttempts      Int       @default(0)
+  lastPaymentAttemptAt DateTime?
+  paidAt               DateTime?
+
+  // Contrat (généré après paiement)
+  contractNumber String?   @unique
+  contractPdfUrl String?   // URL S3
+  startDate      DateTime?
+  endDate        DateTime?
+
+  // Formule versionnée (snapshot au moment de la souscription)
+  formulaVersion   Int
+  premiumPaid      Decimal? @db.Decimal(10, 2)
+  premiumFrequency String?  // monthly | annual
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([clientId])
+  @@index([formulaId])
+  @@index([productId])
+  @@index([waveTransactionId])
+  @@map("subscriptions")
+}
+
+// ─────────────────────────────────────────────
+// CLAIMS (sinistres)
+// ─────────────────────────────────────────────
+
+model Claim {
+  id          String      @id @default(cuid())
+  claimNumber String      @unique // SIMAS-SIN-XXXXXX
+  clientId    String
+  client      Client      @relation(fields: [clientId], references: [id])
+
+  // Contrat concerné (référencé par numéro)
+  contractNumber String
+  productId      String
+
+  status ClaimStatus @default(DECLARED)
+
+  // Déclaration
+  nature       String   // Nature du sinistre
+  description  String
+  incidentDate DateTime
+  documents    Json     // [{ url: string, name: string, type: string }]
+
+  // Traitement
+  assignedTo String? // ID AdminUser gestionnaire sinistres
+
+  notes ClaimNote[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clientId])
+  @@index([status])
+  @@index([contractNumber])
+  @@map("claims")
+}
+
+model ClaimNote {
+  id      String @id @default(cuid())
+  claimId String
+  claim   Claim  @relation(fields: [claimId], references: [id])
+
+  authorId   String // ID AdminUser
+  authorRole String // Pour affichage
+  content    String
+  isInternal Boolean @default(true) // false = visible par le client
+
+  createdAt DateTime @default(now())
+
+  @@index([claimId])
+  @@map("claim_notes")
+}
+
+// ─────────────────────────────────────────────
+// ADMIN USERS (back-office)
+// ─────────────────────────────────────────────
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  fullName     String
+  passwordHash String
+  role         AdminRole
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+  @@map("admin_users")
+}
+
+// ─────────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────────
+
+model ClientNotification {
+  id       String              @id @default(cuid())
+  clientId String
+  client   Client              @relation(fields: [clientId], references: [id])
+
+  channel NotificationChannel
+  subject String?
+  content String
+  sentAt  DateTime?
+  status  String @default("pending") // pending | sent | failed
+
+  createdAt DateTime @default(now())
+
+  @@index([clientId])
+  @@map("client_notifications")
+}
+
+// ─────────────────────────────────────────────
+// AUDIT LOG (traçabilité complète CIMA)
+// ─────────────────────────────────────────────
+
+model AuditLog {
+  id         String  @id @default(cuid())
+  actorId    String
+  actorType  String  // client | admin
+  actorRole  String?
+  action     String  // LOGIN | CREATE_SUBSCRIPTION | PAYMENT_INITIATED | etc.
+  resource   String  // subscription | claim | formula | product
+  resourceId String?
+  metadata   Json?   // Données supplémentaires contextuelles
+  ipAddress  String?
+  userAgent  String?
+
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([resource, resourceId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

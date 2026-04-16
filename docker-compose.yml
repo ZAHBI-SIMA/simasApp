@@ -8,12 +8,11 @@ services:
     environment:
       POSTGRES_DB: simasapp
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: RepensTOI
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/src/config/init.sql:/docker-entrypoint-initdb.d/init.sql
 
   backend:
     build:
@@ -23,18 +22,10 @@ services:
     restart: unless-stopped
     depends_on:
       - db
+    env_file:
+      - ./backend/.env
     environment:
-      NODE_ENV: development
-      PORT: 3000
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_NAME: simasapp
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      JWT_SECRET: change_this_in_production
-      JWT_EXPIRES_IN: 7d
-      BCRYPT_ROUNDS: 12
-      CORS_ORIGIN: http://localhost:5173
+      DATABASE_URL: "postgresql://postgres:RepensTOI@db:5432/simasapp"
     ports:
       - "3000:3000"
     volumes:

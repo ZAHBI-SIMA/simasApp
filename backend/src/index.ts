@@ -2,59 +2,74 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import compression from 'compression';
 import { connectDB } from './config/database';
 import { ENV } from './config/env';
 import routes from './routes';
 import { errorHandler, notFound } from './middleware/error.middleware';
+import logger from './shared/logger';
 
 const app = express();
 
-// Sécurité
+// ── Sécurité ─────────────────────────────────────────────────────────────────
 app.use(helmet());
-app.use(cors({
-  origin: ENV.CORS_ORIGIN,
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+app.use(
+  cors({
+    origin: ENV.CORS_ORIGIN.split(','),
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
 
-// Rate limiting (protection brute force)
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+// ── Rate Limiting ─────────────────────────────────────────────────────────────
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
   max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: { success: false, message: 'Trop de requêtes, réessayez plus tard' },
 });
-app.use('/api', limiter);
 
-// Auth rate limiting (plus strict)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
-  message: { success: false, message: 'Trop de tentatives de connexion' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Trop de tentatives de connexion, réessayez dans 15 min' },
 });
+
+app.use('/api', globalLimiter);
 app.use('/api/auth', authLimiter);
 
-// Parsing
+// ── Performance ───────────────────────────────────────────────────────────────
+app.use(compression());
+
+// ── Parsing ───────────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-// Routes
-app.use('/api', routes);
-
-// Health check
+// ── Health check ──────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => {
-  res.json({ status: 'OK', env: ENV.NODE_ENV });
+  res.json({
+    status: 'OK',
+    env: ENV.NODE_ENV,
+    timestamp: new Date().toISOString(),
+  });
 });
 
-// Gestion des erreurs
+// ── Routes API ────────────────────────────────────────────────────────────────
+app.use('/api', routes);
+
+// ── Error Handling ────────────────────────────────────────────────────────────
 app.use(notFound);
 app.use(errorHandler);
 
-// Démarrage
+// ── Start ─────────────────────────────────────────────────────────────────────
 const start = async () => {
   await connectDB();
   app.listen(ENV.PORT, () => {
-    console.log(`Serveur démarré sur le port ${ENV.PORT} [${ENV.NODE_ENV}]`);
+    logger.info({ port: ENV.PORT, env: ENV.NODE_ENV }, '🚀 SIMAS API démarrée');
   });
 };
 

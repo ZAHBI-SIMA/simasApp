@@ -3,37 +3,95 @@ import { useAuthStore } from '@/stores/auth.store';
 
 const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior: () => ({ top: 0 }),
   routes: [
+    // ── Public (vitrine + souscription) ────────────────────────────────────
     {
       path: '/',
-      component: () => import('@/views/HomeView.vue'),
-      meta: { requiresAuth: true },
+      component: () => import('@/layouts/PublicLayout.vue'),
+      children: [
+        { path: '', name: 'Home', component: () => import('@/views/public/HomeView.vue') },
+        { path: 'produits/:slug', name: 'Product', component: () => import('@/views/public/ProductView.vue') },
+        { path: 'souscrire/:formulaId', name: 'Subscription', component: () => import('@/views/public/SubscriptionView.vue') },
+        { path: 'eligibilite/:id', name: 'EligibilityResult', component: () => import('@/views/public/EligibilityResultView.vue') },
+        { path: 'paiement/:id', name: 'Payment', component: () => import('@/views/public/PaymentView.vue') },
+        { path: 'f/:token', name: 'PrivateFormula', component: () => import('@/views/public/PrivateFormulaView.vue') },
+      ],
     },
+
+    // ── Auth ─────────────────────────────────────────────────────────────────
     {
-      path: '/login',
-      component: () => import('@/views/LoginView.vue'),
-      meta: { guest: true },
+      path: '/auth',
+      component: () => import('@/layouts/AuthLayout.vue'),
+      children: [
+        { path: 'login', name: 'ClientLogin', component: () => import('@/views/auth/ClientLoginView.vue'), meta: { guest: true } },
+        { path: 'change-password', name: 'ChangePassword', component: () => import('@/views/auth/ChangePasswordView.vue'), meta: { requiresAuth: true } },
+        { path: 'admin/login', name: 'AdminLogin', component: () => import('@/views/auth/AdminLoginView.vue'), meta: { guest: true } },
+      ],
     },
+
+    // ── Espace Client ────────────────────────────────────────────────────────
     {
-      path: '/register',
-      component: () => import('@/views/RegisterView.vue'),
-      meta: { guest: true },
+      path: '/client',
+      component: () => import('@/layouts/ClientLayout.vue'),
+      meta: { requiresAuth: true, requiresClient: true },
+      children: [
+        { path: 'dashboard', name: 'ClientDashboard', component: () => import('@/views/client/DashboardView.vue') },
+        { path: 'contracts', name: 'Contracts', component: () => import('@/views/client/ContractsView.vue') },
+        { path: 'contracts/:id', name: 'ContractDetail', component: () => import('@/views/client/ContractDetailView.vue') },
+        { path: 'claims', name: 'Claims', component: () => import('@/views/client/ClaimsView.vue') },
+        { path: 'claims/new', name: 'NewClaim', component: () => import('@/views/client/NewClaimView.vue') },
+        { path: 'payments', name: 'Payments', component: () => import('@/views/client/PaymentsView.vue') },
+        { path: 'profile', name: 'Profile', component: () => import('@/views/client/ProfileView.vue') },
+      ],
     },
+
+    // ── Back-office Admin ────────────────────────────────────────────────────
     {
-      path: '/:pathMatch(.*)*',
-      component: () => import('@/views/NotFoundView.vue'),
+      path: '/admin',
+      component: () => import('@/layouts/AdminLayout.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+      children: [
+        { path: 'dashboard', name: 'AdminDashboard', component: () => import('@/views/admin/AdminDashboardView.vue') },
+        { path: 'subscriptions', name: 'AdminSubscriptions', component: () => import('@/views/admin/SubscriptionsView.vue') },
+        { path: 'subscriptions/:id', name: 'AdminSubscriptionDetail', component: () => import('@/views/admin/SubscriptionDetailView.vue') },
+        { path: 'products', name: 'AdminProducts', component: () => import('@/views/admin/ProductsView.vue') },
+        { path: 'formulas', name: 'AdminFormulas', component: () => import('@/views/admin/FormulasView.vue') },
+        { path: 'claims', name: 'AdminClaims', component: () => import('@/views/admin/ClaimsAdminView.vue') },
+        { path: 'reports', name: 'AdminReports', component: () => import('@/views/admin/ReportsView.vue') },
+      ],
     },
+
+    // ── Erreurs ──────────────────────────────────────────────────────────────
+    { path: '/403', name: 'Forbidden', component: () => import('@/views/errors/ForbiddenView.vue') },
+    { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/errors/NotFoundView.vue') },
   ],
 });
 
+// ── Guards ────────────────────────────────────────────────────────────────────
 router.beforeEach((to) => {
   const auth = useAuthStore();
 
+  // Auth requise
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
-    return '/login';
+    const loginPath = to.meta.requiresAdmin ? '/auth/admin/login' : '/auth/login';
+    return { path: loginPath, query: { redirect: to.fullPath } };
   }
+
+  // Client seulement
+  if (to.meta.requiresClient && auth.isAuthenticated && !auth.isClient) return '/403';
+
+  // Admin seulement
+  if (to.meta.requiresAdmin && auth.isAuthenticated && !auth.isAdmin) return '/403';
+
+  // Guest → déjà connecté
   if (to.meta.guest && auth.isAuthenticated) {
-    return '/';
+    return auth.isAdmin ? '/admin/dashboard' : '/client/dashboard';
+  }
+
+  // 1ère connexion client → forcer changement MDP
+  if (auth.isClient && auth.clientUser?.mustChangePassword && to.name !== 'ChangePassword') {
+    return { name: 'ChangePassword' };
   }
 });
 
