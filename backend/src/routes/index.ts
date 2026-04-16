@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import authRoutes from '../modules/auth/auth.routes';
 import productsRoutes from '../modules/products/products.routes';
+import adminRoutes from '../modules/admin/admin.routes';
 
 const router = Router();
 
@@ -18,6 +19,6 @@ router.use('/products', productsRoutes);
 // router.use('/client', clientRoutes);
 
 // ── Phase 4 : Back-office Admin ──────────────────────────────────────────────
-// router.use('/admin', adminRoutes);
+router.use('/admin', adminRoutes);
 
 export default router;
