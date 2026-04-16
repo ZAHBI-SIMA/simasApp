@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import authRoutes from '../modules/auth/auth.routes';
+import productsRoutes from '../modules/products/products.routes';
 
 const router = Router();
 
 // ── Auth (client + admin) ────────────────────────────────────────────────────
 router.use('/auth', authRoutes);
 
-// ── Phase 1 : Produits & Formules (à venir) ──────────────────────────────────
-// router.use('/products', productsRoutes);
+// ── Phase 1 : Produits & Formules ────────────────────────────────────────────
+router.use('/products', productsRoutes);
 
 // ── Phase 2 : Souscriptions, Éligibilité, Wave ───────────────────────────────
 // router.use('/subscriptions', subscriptionsRoutes);

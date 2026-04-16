@@ -43,6 +43,14 @@ enum NotificationChannel {
   EMAIL
 }
 
+// Classe de risque activité professionnelle (Individuel Accident)
+enum ActivityClass {
+  CLASS_1  // Sédentaire / libéral / administratif
+  CLASS_2  // Déplacements réguliers ou travail manuel léger
+  CLASS_3  // Travail manuel avec outils/engins dangereux
+  CLASS_4  // Travail manuel en activité à haut risque
+}
+
 // ─────────────────────────────────────────────
 // PRODUCTS & FORMULAS
 // ─────────────────────────────────────────────
@@ -70,11 +78,21 @@ model Formula {
   productId   String
   product     Product @relation(fields: [productId], references: [id])
 
-  name           String
-  description    String?
-  guarantees     Json    // [{ label: string, included: boolean }]
-  monthlyPremium Decimal @db.Decimal(10, 2)
-  annualPremium  Decimal @db.Decimal(10, 2)
+  name        String
+  description String?
+  guarantees  Json    // [{ label: string, included: boolean, amount?: string }]
+
+  // Grille tarifaire par classe de risque (prime annuelle en FCFA)
+  // Ex: { "1": 10000, "2": 12000, "3": 14000, "4": 17000 }
+  // Pour produits sans classe, utiliser la même valeur sur toutes les classes
+  pricingGrid Json
+
+  // Option 1 — Décès Toutes Causes (surprime annuelle fixe par formule, null si non disponible)
+  option1Surcharge Decimal? @db.Decimal(10, 2)
+
+  // Option 2 — Indemnité Journalière (surprime annuelle par montant journalier × classe)
+  // Ex: [{ "dailyAmount": 1500, "byClass": { "1": 1200, "2": 2000, "3": 4100, "4": 5000 } }]
+  option2Surcharges Json?
 
   isActive  Boolean @default(true)
   isPrivate Boolean @default(false) // Formule personnalisée (lien privé)
@@ -159,14 +177,21 @@ model Subscription {
   insuredCniNumber String
   activityType     String
 
+  // Classe de risque déterminée à partir de l'activité (Individuel Accident)
+  activityClass ActivityClass?
+
   // Bloc 3 — Bénéficiaire
   beneficiaryName  String
   beneficiaryPhone String
 
+  // Options souscrites
+  // { option1: boolean, option2: { selected: boolean, dailyAmount: number } | null }
+  selectedOptions Json?
+
   // Éligibilité
-  isEligible     Boolean?
-  eligibilityAge Int?     // Âge calculé au moment de la souscription
-  eligibilityReason String? // Raison si non éligible
+  isEligible        Boolean?
+  eligibilityAge    Int?     // Âge calculé au moment de la souscription
+  eligibilityReason String?  // Raison si non éligible
 
   // Paiement Wave
   waveTransactionId    String?   @unique

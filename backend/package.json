@@ -25,6 +25,7 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^3.0.3",
+    "compressible": "^2.0.18",
     "compression": "^1.8.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

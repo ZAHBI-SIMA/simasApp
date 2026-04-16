@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/HP/OneDrive/Desktop/SimasApp/**)",
+      "Bash(docker-compose up *)"
+    ]
+  }
+}
