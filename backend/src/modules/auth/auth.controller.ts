@@ -5,6 +5,28 @@ import { sendSuccess } from '../../shared/response';
 import { AppError } from '../../shared/errors';
 import { AuthRequest } from '../../types';
 
+// ── Login unifié (admin = email, client = téléphone) ─────────────────────────
+
+export const unifiedLogin = async (req: Request, res: Response): Promise<void> => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    throw AppError.badRequest('Email/téléphone et mot de passe requis');
+  }
+
+  const isAdminLogin = email.includes('@');
+
+  if (isAdminLogin) {
+    // Admin : authentification par email
+    const result = await loginAdmin({ email, password });
+    sendSuccess(res, result, 'Connexion réussie');
+  } else {
+    // Client : authentification par téléphone
+    const result = await loginClient(email, password);
+    sendSuccess(res, result, 'Connexion réussie');
+  }
+};
+
 // ── Client ───────────────────────────────────────────────────────────────────
 
 export const clientLogin = async (req: Request, res: Response): Promise<void> => {

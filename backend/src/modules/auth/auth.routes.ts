@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { authenticate } from '../../middleware/auth.middleware';
 import {
+  unifiedLogin,
   clientLogin,
   clientChangePassword,
   adminLogin,
@@ -10,6 +11,9 @@ import {
 } from './auth.controller';
 
 const router = Router();
+
+// ── Login unifié (point d'entrée unique) ─────────────────────────────────────
+router.post('/login', asyncHandler(unifiedLogin));
 
 // ── Client Auth ──────────────────────────────────────────────────────────────
 router.post('/client/login', asyncHandler(clientLogin));

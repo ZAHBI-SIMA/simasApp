@@ -1,14 +1,530 @@
 <template>
-  <div class="placeholder-view">
-    <h1>ProductsView</h1>
-    <p>🚧 Phase de développement à venir</p>
+  <div class="products-view">
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1>Produits & Formules</h1>
+        <p class="subtitle">Gérez les produits d'assurance et leurs formules.</p>
+      </div>
+      <button class="btn-primary" @click="openProductModal()">+ Nouveau produit</button>
+    </div>
+
+    <div v-if="loading" class="loading-state">
+      <div class="loader" />
+      <p>Chargement…</p>
+    </div>
+
+    <!-- Liste des produits -->
+    <div v-else class="products-list">
+      <div v-for="product in products" :key="product.id" class="product-card">
+        <!-- Header produit -->
+        <div class="product-header">
+          <div class="product-info">
+            <div class="product-color-dot" :style="{ background: product.accentColor }" />
+            <div>
+              <h2>{{ product.name }}</h2>
+              <p class="product-slug">{{ product.slug }}</p>
+            </div>
+          </div>
+          <div class="product-actions">
+            <span class="status-pill" :class="product.isActive ? 'pill--active' : 'pill--inactive'">
+              {{ product.isActive ? 'Actif' : 'Inactif' }}
+            </span>
+            <span class="count-badge">{{ product._count.subscriptions }} souscription(s)</span>
+            <button class="btn-ghost" @click="openProductModal(product)">Modifier</button>
+            <button
+              class="btn-ghost"
+              :class="product.isActive ? 'btn-ghost--danger' : ''"
+              @click="toggleProduct(product)"
+            >
+              {{ product.isActive ? 'Désactiver' : 'Activer' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="product-desc">{{ product.description }}</p>
+
+        <!-- Formules du produit -->
+        <div class="formulas-section">
+          <div class="formulas-header">
+            <p class="formulas-title">Formules ({{ product.formulas.length }})</p>
+            <button class="btn-sm" @click="openFormulaModal(product.id)">+ Ajouter</button>
+          </div>
+
+          <div v-if="product.formulas.length === 0" class="no-formulas">
+            Aucune formule. Cliquez sur "+ Ajouter" pour en créer une.
+          </div>
+
+          <div v-else class="formulas-list">
+            <div
+              v-for="formula in product.formulas"
+              :key="formula.id"
+              class="formula-row"
+              :class="{ 'formula-row--inactive': !formula.isActive }"
+            >
+              <div class="formula-info">
+                <span class="formula-name">{{ formula.name }}</span>
+                <span v-if="formula.isPrivate" class="private-tag">Privée</span>
+                <span class="version-tag">v{{ formula.version }}</span>
+              </div>
+              <div class="formula-actions">
+                <span class="status-pill" :class="formula.isActive ? 'pill--active' : 'pill--inactive'">
+                  {{ formula.isActive ? 'Active' : 'Inactive' }}
+                </span>
+                <button class="btn-ghost btn-xs" @click="toggleFormula(formula.id, product.id)">
+                  {{ formula.isActive ? 'Désactiver' : 'Activer' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Produit -->
+    <div v-if="showProductModal" class="modal-overlay" @click.self="closeProductModal">
+      <div class="modal">
+        <h3>{{ editingProduct ? 'Modifier le produit' : 'Nouveau produit' }}</h3>
+        <form @submit.prevent="saveProduct" class="modal-form">
+          <div class="form-row" v-if="!editingProduct">
+            <label>Slug <span class="required">*</span></label>
+            <input v-model="productForm.slug" placeholder="individuel-accident" required />
+            <p class="form-hint">Identifiant unique URL (minuscules, tirets)</p>
+          </div>
+          <div class="form-row">
+            <label>Nom <span class="required">*</span></label>
+            <input v-model="productForm.name" placeholder="Individuel Accident" required />
+          </div>
+          <div class="form-row">
+            <label>Description <span class="required">*</span></label>
+            <textarea v-model="productForm.description" rows="3" required />
+          </div>
+          <div class="form-row">
+            <label>Couleur accent <span class="required">*</span></label>
+            <div class="color-row">
+              <input v-model="productForm.accentColor" placeholder="#F97316" required />
+              <input type="color" v-model="productForm.accentColor" class="color-picker" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Ordre d'affichage</label>
+            <input v-model.number="productForm.sortOrder" type="number" min="0" />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" @click="closeProductModal">Annuler</button>
+            <button type="submit" class="btn-primary" :disabled="saving">
+              {{ saving ? 'Enregistrement…' : (editingProduct ? 'Modifier' : 'Créer') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Formule -->
+    <div v-if="showFormulaModal" class="modal-overlay" @click.self="closeFormulaModal">
+      <div class="modal modal--wide">
+        <h3>Nouvelle formule</h3>
+        <form @submit.prevent="saveFormula" class="modal-form">
+          <div class="form-row">
+            <label>Nom <span class="required">*</span></label>
+            <input v-model="formulaForm.name" placeholder="Formule Standard" required />
+          </div>
+          <div class="form-row">
+            <label>Description</label>
+            <textarea v-model="formulaForm.description" rows="2" />
+          </div>
+          <div class="form-row">
+            <label>Grille tarifaire (JSON) <span class="required">*</span></label>
+            <textarea
+              v-model="formulaForm.pricingGridRaw"
+              rows="4"
+              placeholder='{"1": 10000, "2": 12000, "3": 14000, "4": 17000}'
+              required
+            />
+            <p class="form-hint">Format : &#123;"classe": montant_annuel&#125;</p>
+          </div>
+          <div class="form-row">
+            <label>Garanties (JSON) <span class="required">*</span></label>
+            <textarea
+              v-model="formulaForm.guaranteesRaw"
+              rows="4"
+              placeholder='[{"label": "Décès accidentel", "included": true, "amount": "5 000 000"}]'
+              required
+            />
+          </div>
+          <div class="form-checks">
+            <label class="checkbox-label">
+              <input type="checkbox" v-model="formulaForm.isPrivate" />
+              Formule privée (lien secret)
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" v-model="formulaForm.isActive" />
+              Active dès la création
+            </label>
+          </div>
+          <p v-if="formulaError" class="form-error">{{ formulaError }}</p>
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" @click="closeFormulaModal">Annuler</button>
+            <button type="submit" class="btn-primary" :disabled="saving">
+              {{ saving ? 'Création…' : 'Créer la formule' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </template>
 
+<script setup lang="ts">
+import { ref, reactive, onMounted } from 'vue';
+import { adminService, type Product } from '@/services/admin.service';
+
+const loading = ref(false);
+const saving = ref(false);
+const products = ref<Product[]>([]);
+
+// ── Modal Produit ──────────────────────────────
+const showProductModal = ref(false);
+const editingProduct = ref<Product | null>(null);
+const productForm = reactive({
+  slug: '',
+  name: '',
+  description: '',
+  accentColor: '#F97316',
+  sortOrder: 0,
+});
+
+const openProductModal = (p?: Product) => {
+  editingProduct.value = p ?? null;
+  productForm.slug = p?.slug ?? '';
+  productForm.name = p?.name ?? '';
+  productForm.description = p?.description ?? '';
+  productForm.accentColor = p?.accentColor ?? '#F97316';
+  productForm.sortOrder = p?.sortOrder ?? 0;
+  showProductModal.value = true;
+};
+const closeProductModal = () => { showProductModal.value = false; };
+
+const saveProduct = async () => {
+  saving.value = true;
+  try {
+    if (editingProduct.value) {
+      await adminService.updateProduct(editingProduct.value.id, {
+        name: productForm.name,
+        description: productForm.description,
+        accentColor: productForm.accentColor,
+        sortOrder: productForm.sortOrder,
+      });
+    } else {
+      await adminService.createProduct(productForm);
+    }
+    closeProductModal();
+    await loadProducts();
+  } finally {
+    saving.value = false;
+  }
+};
+
+const toggleProduct = async (p: Product) => {
+  await adminService.toggleProduct(p.id);
+  await loadProducts();
+};
+
+// ── Modal Formule ──────────────────────────────
+const showFormulaModal = ref(false);
+const formulaProductId = ref('');
+const formulaError = ref('');
+const formulaForm = reactive({
+  name: '',
+  description: '',
+  pricingGridRaw: '',
+  guaranteesRaw: '',
+  isActive: true,
+  isPrivate: false,
+});
+
+const openFormulaModal = (productId: string) => {
+  formulaProductId.value = productId;
+  formulaForm.name = '';
+  formulaForm.description = '';
+  formulaForm.pricingGridRaw = '';
+  formulaForm.guaranteesRaw = '';
+  formulaForm.isActive = true;
+  formulaForm.isPrivate = false;
+  formulaError.value = '';
+  showFormulaModal.value = true;
+};
+const closeFormulaModal = () => { showFormulaModal.value = false; };
+
+const saveFormula = async () => {
+  formulaError.value = '';
+  let pricingGrid: unknown;
+  let guarantees: unknown;
+
+  try { pricingGrid = JSON.parse(formulaForm.pricingGridRaw); } catch {
+    formulaError.value = 'La grille tarifaire n\'est pas un JSON valide.';
+    return;
+  }
+  try { guarantees = JSON.parse(formulaForm.guaranteesRaw); } catch {
+    formulaError.value = 'Les garanties ne sont pas un JSON valide.';
+    return;
+  }
+
+  saving.value = true;
+  try {
+    await adminService.createFormula({
+      productId: formulaProductId.value,
+      name: formulaForm.name,
+      description: formulaForm.description || undefined,
+      guarantees,
+      pricingGrid,
+      isActive: formulaForm.isActive,
+      isPrivate: formulaForm.isPrivate,
+    });
+    closeFormulaModal();
+    await loadProducts();
+  } finally {
+    saving.value = false;
+  }
+};
+
+const toggleFormula = async (formulaId: string, _productId: string) => {
+  await adminService.toggleFormula(formulaId);
+  await loadProducts();
+};
+
+// ── Chargement ─────────────────────────────────
+const loadProducts = async () => {
+  loading.value = true;
+  try {
+    const res = await adminService.listProducts();
+    products.value = res.data;
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(loadProducts);
+</script>
+
 <style scoped>
-.placeholder-view {
-  padding: var(--space-8);
-  text-align: center;
+.products-view { display: grid; gap: var(--space-6); }
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+h1 { margin: 0; font-size: clamp(1.5rem, 2vw, 2rem); color: var(--color-text); }
+.subtitle { margin-top: var(--space-1); color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+.loading-state {
+  display: flex; align-items: center; justify-content: center;
+  gap: var(--space-3); padding: var(--space-12);
   color: var(--color-text-secondary);
 }
+.loader {
+  width: 24px; height: 24px;
+  border: 3px solid rgba(0,0,0,0.1);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.products-list { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.product-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.product-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.product-info { display: flex; align-items: center; gap: var(--space-3); }
+
+.product-color-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.product-info h2 { margin: 0; font-size: var(--text-lg); color: var(--color-text); }
+.product-slug { margin: 0; font-size: var(--text-xs); color: var(--color-text-secondary); font-family: monospace; }
+
+.product-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+.product-desc { margin: 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+.count-badge {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.status-pill {
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+.pill--active   { background: #d1fae5; color: #065f46; }
+.pill--inactive { background: #f3f4f6; color: #6b7280; }
+
+.btn-primary {
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+}
+.btn-primary:hover:not(:disabled) { opacity: 0.9; }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-ghost {
+  padding: var(--space-1) var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.btn-ghost:hover { background: var(--color-bg); }
+.btn-ghost--danger:hover { border-color: #ef4444; color: #ef4444; background: #fee2e2; }
+.btn-xs { font-size: var(--text-xs); padding: 2px 8px; }
+
+.btn-sm {
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+.btn-sm:hover { background: var(--color-primary-light); }
+
+/* Formules */
+.formulas-section {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.formulas-header {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.formulas-title { margin: 0; font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text-secondary); }
+
+.no-formulas { font-size: var(--text-sm); color: var(--color-text-secondary); font-style: italic; }
+
+.formulas-list { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.formula-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  gap: var(--space-3);
+}
+.formula-row--inactive { opacity: 0.6; }
+
+.formula-info { display: flex; align-items: center; gap: var(--space-2); }
+.formula-name { font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); }
+
+.private-tag {
+  font-size: var(--text-xs);
+  background: #ede9fe;
+  color: #5b21b6;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+}
+.version-tag {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  font-family: monospace;
+}
+
+.formula-actions { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: var(--space-4);
+}
+
+.modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-6);
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.modal--wide { max-width: 600px; }
+
+.modal h3 { margin: 0; font-size: var(--text-xl); color: var(--color-text); }
+
+.modal-form { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.form-row { display: flex; flex-direction: column; gap: var(--space-1); }
+.form-row label { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); }
+.form-row input, .form-row textarea {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-family: inherit;
+  resize: vertical;
+}
+.form-row textarea { font-family: monospace; }
+.form-hint { margin: 2px 0 0; font-size: var(--text-xs); color: var(--color-text-secondary); }
+.form-error { margin: 0; font-size: var(--text-sm); color: #ef4444; }
+.required { color: #ef4444; }
+
+.color-row { display: flex; gap: var(--space-2); align-items: center; }
+.color-row input:first-child { flex: 1; }
+.color-picker { width: 40px; height: 36px; padding: 2px; border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; }
+
+.form-checks { display: flex; flex-direction: column; gap: var(--space-2); }
+.checkbox-label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
+
+.modal-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 </style>

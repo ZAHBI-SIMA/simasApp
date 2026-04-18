@@ -31,6 +31,10 @@
           <span class="nav-icon">📈</span>
           <span class="nav-label">Rapports</span>
         </RouterLink>
+        <RouterLink to="/admin/users" class="nav-item" active-class="nav-item--active">
+          <span class="nav-icon">🔑</span>
+          <span class="nav-label">Utilisateurs Admin</span>
+        </RouterLink>
       </nav>
 
       <div class="sidebar-footer">

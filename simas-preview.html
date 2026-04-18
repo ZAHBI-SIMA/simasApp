@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIMAS — SIM Assurances Côte d'Ivoire</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary: #004B9C;
+  --primary-dark: #003580;
+  --secondary: #51AEE2;
+  --accent-accident: #F97316;
+  --accent-deces: #EAB308;
+  --accent-secupro: #EF4444;
+  --accent-home: #51AEE2;
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --border: #E2E8F0;
+  --text: #0F172A;
+  --text-secondary: #64748B;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.14);
+}
+
+body { font-family: 'Montserrat', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+/* ── HEADER ─────────────────────────────────────────────────────────────────── */
+.header {
+  background: var(--primary);
+  padding: 0 32px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { color: white; font-weight: 800; font-size: 1.2rem; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+.logo-icon { font-size: 1.5rem; }
+.nav { display: flex; align-items: center; gap: 24px; }
+.nav a { color: rgba(255,255,255,0.8); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color .2s; }
+.nav a:hover { color: white; }
+.nav .btn-login { background: rgba(255,255,255,0.15); padding: 8px 18px; border-radius: 8px; color: white !important; }
+.nav .btn-login:hover { background: rgba(255,255,255,0.25); }
+
+/* ── PAGES ───────────────────────────────────────────────────────────────────── */
+.page { display: none; }
+.page.active { display: block; }
+/* login-page override handled via login-page child grid */
+
+/* ── HOME ─────────────────────────────────────────────────────────────────────── */
+.hero {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  padding: 80px 32px;
+  color: white;
+}
+.hero-inner { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+.hero-badge { display: inline-block; background: rgba(255,255,255,0.15); padding: 4px 14px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 20px; }
+.hero-title { font-size: clamp(2rem, 3.5vw, 2.8rem); font-weight: 800; line-height: 1.15; margin-bottom: 20px; }
+.hero-title-accent { color: var(--secondary); }
+.hero-desc { font-size: 1.05rem; color: rgba(255,255,255,0.8); line-height: 1.75; margin-bottom: 36px; }
+.hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+.btn-primary { display: inline-flex; align-items: center; padding: 12px 26px; background: var(--secondary); color: white; border-radius: var(--radius-lg); font-weight: 700; font-size: 0.875rem; text-decoration: none; border: none; cursor: pointer; transition: all .2s; font-family: inherit; }
+.btn-primary:hover { background: #3d9fd4; transform: translateY(-1px); }
+.btn-outline { display: inline-flex; align-items: center; padding: 12px 26px; border: 2px solid rgba(255,255,255,0.4); color: white; border-radius: var(--radius-lg); font-weight: 700; font-size: 0.875rem; text-decoration: none; cursor: pointer; background: transparent; transition: all .2s; font-family: inherit; }
+.btn-outline:hover { border-color: white; background: rgba(255,255,255,0.1); }
+
+.hero-cards { display: flex; flex-direction: column; gap: 16px; }
+.hero-card { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius-xl); padding: 20px 24px; display: flex; align-items: center; gap: 18px; backdrop-filter: blur(8px); }
+.hero-card-icon { font-size: 1.8rem; }
+.hero-card-text { font-size: 0.9rem; font-weight: 600; }
+
+/* ── PRODUCTS SECTION ─────────────────────────────────────────────────────────── */
+.products-section { padding: 80px 32px; }
+.section-inner { max-width: 1120px; margin: 0 auto; }
+.section-header { text-align: center; margin-bottom: 48px; }
+.section-title { font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 800; color: var(--text); margin-bottom: 10px; }
+.section-subtitle { font-size: 1rem; color: var(--text-secondary); }
+
+.products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
+.product-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all .25s;
+  display: flex; flex-direction: column;
+}
+.product-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: var(--card-accent); }
+.product-card-accent { height: 4px; background: var(--card-accent); }
+.product-card-body { padding: 24px; flex: 1; }
+.product-icon { width: 52px; height: 52px; border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 16px; background: color-mix(in srgb, var(--card-accent) 15%, transparent); }
+.product-name { font-size: 1.15rem; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+.product-desc { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 14px; }
+.product-count { font-size: 0.72rem; font-weight: 700; color: var(--card-accent); text-transform: uppercase; letter-spacing: .08em; }
+.product-card-footer { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
+.product-cta { font-size: 0.85rem; font-weight: 700; color: var(--card-accent); }
+.product-card.inactive { opacity: 0.5; cursor: default; }
+.product-card.inactive:hover { transform: none; box-shadow: none; border-color: var(--border); }
+.badge-soon { font-size: 0.65rem; font-weight: 700; background: var(--border); color: var(--text-secondary); padding: 2px 8px; border-radius: 999px; margin-left: 8px; }
+
+/* ── ADVANTAGES ────────────────────────────────────────────────────────────────── */
+.advantages-section { padding: 80px 32px; background: var(--surface); border-top: 1px solid var(--border); }
+.advantages-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 40px; margin-top: 48px; }
+.advantage-item { text-align: center; }
+.advantage-icon { font-size: 2.5rem; display: block; margin-bottom: 14px; }
+.advantage-title { font-size: 0.95rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.advantage-text { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.65; }
+
+/* ── CTA FINAL ─────────────────────────────────────────────────────────────────── */
+.cta-section { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); padding: 80px 32px; text-align: center; }
+.cta-title { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 800; color: white; margin-bottom: 12px; }
+.cta-subtitle { color: rgba(255,255,255,0.8); font-size: 1rem; margin-bottom: 36px; }
+
+/* ── FOOTER ─────────────────────────────────────────────────────────────────────── */
+.footer { background: #0F172A; color: rgba(255,255,255,0.6); padding: 32px; text-align: center; font-size: 0.8rem; }
+.footer strong { color: white; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════ */
+/* ── PAGE PRODUIT ───────────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════════════ */
+
+.product-hero {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  padding: 40px 32px;
+  border-bottom: 4px solid var(--hero-accent);
+}
+.product-hero-inner { max-width: 1120px; margin: 0 auto; }
+.btn-back { display: inline-flex; align-items: center; gap: 6px; color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.85rem; font-weight: 600; margin-bottom: 24px; cursor: pointer; background: none; border: none; font-family: inherit; transition: color .2s; }
+.btn-back:hover { color: white; }
+.product-hero-content { display: flex; align-items: center; gap: 20px; }
+.product-hero-icon { font-size: 3rem; }
+.product-hero-title { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 800; color: white; margin-bottom: 8px; }
+.product-hero-desc { color: rgba(255,255,255,0.8); font-size: 1rem; }
+
+/* ── STEP INDICATOR ─────────────────────────────────────────────────────────── */
+.steps-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; }
+.steps-bar-inner { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 0; height: 56px; }
+.step { display: flex; align-items: center; gap: 10px; padding: 0 20px; height: 100%; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); border-bottom: 3px solid transparent; cursor: default; position: relative; }
+.step.active { color: var(--primary); border-bottom-color: var(--primary); }
+.step.done { color: var(--text-secondary); }
+.step-num { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; background: var(--border); color: var(--text-secondary); flex-shrink: 0; }
+.step.active .step-num { background: var(--primary); color: white; }
+.step.done .step-num { background: #22C55E; color: white; }
+.step-sep { color: var(--border); font-size: 1.2rem; }
+
+/* ── CLASS SELECTOR ─────────────────────────────────────────────────────────── */
+.class-section { padding: 60px 32px; }
+.class-section-inner { max-width: 1120px; margin: 0 auto; }
+.class-section-title { font-size: 1.5rem; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+.class-section-sub { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 40px; }
+.class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.class-card {
+  border: 2px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  cursor: pointer;
+  background: var(--surface);
+  transition: all .2s;
+  text-align: left;
+}
+.class-card:hover { border-color: var(--primary); box-shadow: 0 4px 16px rgba(0,75,156,0.1); transform: translateY(-2px); }
+.class-card.selected { border-color: var(--primary); background: #EFF6FF; box-shadow: 0 4px 16px rgba(0,75,156,0.15); }
+.class-num { font-size: 0.72rem; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; }
+.class-name { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.class-examples { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; }
+.class-check { float: right; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: white; display: none; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; }
+.class-card.selected .class-check { display: flex; }
+
+/* ── FORMULAS ────────────────────────────────────────────────────────────────── */
+.formulas-section { padding: 60px 32px; background: var(--bg); border-top: 1px solid var(--border); }
+.formulas-section-inner { max-width: 1120px; margin: 0 auto; }
+.formulas-title { font-size: 1.5rem; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+.formulas-sub { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 40px; }
+.formulas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.formula-card { min-width: 0; }
+.formula-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: all .25s;
+}
+.formula-card:hover { box-shadow: var(--shadow-lg); border-color: var(--formula-accent); }
+.formula-top-bar { height: 4px; background: var(--formula-accent); }
+.formula-header { padding: 20px 20px 0; }
+.formula-name { font-size: 1.05rem; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.formula-desc { font-size: 0.75rem; color: var(--text-secondary); line-height: 1.5; }
+.formula-price-box { margin: 16px 20px; background: var(--bg); border-radius: var(--radius-lg); padding: 14px; text-align: center; }
+.formula-price-amount { font-size: 1.6rem; font-weight: 800; color: var(--formula-accent); }
+.formula-price-label { font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px; }
+.guarantees { list-style: none; padding: 0 20px; flex: 1; }
+.guarantee-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+.guarantee-item:last-child { border-bottom: none; }
+.guarantee-check { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+.guarantee-check.ok { background: #DCFCE7; color: #16A34A; }
+.guarantee-check.no { background: var(--border); color: var(--text-secondary); }
+.guarantee-label { flex: 1; color: var(--text); }
+.guarantee-amount { font-weight: 700; color: var(--text-secondary); font-size: 0.78rem; white-space: nowrap; }
+/* ── Options ─────────────── */
+.option-block { padding: 12px 20px; border-top: 1px solid var(--border); }
+.option-row { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--text); }
+.option-row input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--formula-accent); cursor: pointer; flex-shrink: 0; }
+.option-label { flex: 1; font-weight: 600; }
+.option-surcharge { font-weight: 700; color: var(--formula-accent); font-size: 0.78rem; white-space: nowrap; }
+.option-ij-title { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+.option-ij-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ij-btn { padding: 6px 12px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--bg); cursor: pointer; font-family: inherit; transition: all .15s; text-align: center; }
+.ij-btn:hover { border-color: var(--formula-accent); }
+.ij-btn.active { border-color: var(--formula-accent); background: color-mix(in srgb, var(--formula-accent) 10%, white); }
+.ij-btn-amount { font-size: 0.8rem; font-weight: 700; color: var(--text); display: block; }
+.ij-btn-price { font-size: 0.72rem; color: var(--formula-accent); display: block; }
+.btn-step-back { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: var(--text-secondary); font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: inherit; padding: 0; margin-bottom: 16px; transition: color .2s; }
+.btn-step-back:hover { color: var(--primary); }
+/* ── Footer formule ─────────── */
+.formula-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.formula-total { display: flex; flex-direction: column; }
+.total-label { font-size: 0.72rem; color: var(--text-secondary); }
+.total-amount { font-size: 1.2rem; font-weight: 800; color: var(--formula-accent); }
+.btn-subscribe { padding: 10px 20px; border-radius: var(--radius-lg); color: white; font-weight: 700; font-size: 0.85rem; text-decoration: none; cursor: pointer; border: none; font-family: inherit; background: var(--formula-accent); transition: opacity .2s; }
+.btn-subscribe:hover { opacity: 0.88; }
+
+/* ── Formulas hidden until class selected ──── */
+#formulas-step { display: none; }
+#formulas-step.visible {
+  display: block;
+  animation: fadeInUp .4s ease both;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── CLASSES DETAIL ──────────────────────────────────────────────────────────── */
+.classes-detail { padding: 60px 32px; background: var(--surface); border-top: 1px solid var(--border); }
+.classes-detail-inner { max-width: 1120px; margin: 0 auto; }
+.classes-table { display: flex; flex-direction: column; gap: 14px; margin-top: 40px; }
+.class-row-detail { display: flex; gap: 20px; align-items: flex-start; background: var(--bg); border-radius: var(--radius-xl); border: 1px solid var(--border); padding: 16px 20px; }
+.class-badge-detail { flex-shrink: 0; padding: 4px 14px; background: #EFF6FF; color: var(--primary); border-radius: 999px; font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+.class-row-detail strong { font-size: 0.9rem; font-weight: 700; color: var(--text); display: block; margin-bottom: 4px; }
+.class-row-detail p { font-size: 0.82rem; color: var(--text-secondary); }
+
+/* ── TRANSITION ──────────────────────────────────────────────────────────────── */
+.fade-enter { animation: fadeIn .3s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 768px) {
+  .hero-inner { grid-template-columns: 1fr; }
+  .hero-cards { display: none; }
+  .steps-bar-inner { gap: 0; overflow-x: auto; }
+  .step { white-space: nowrap; padding: 0 12px; font-size: 0.78rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ──────────────── HEADER ──────────────── -->
+<header class="header">
+  <a class="logo" onclick="showPage('home')" style="cursor:pointer;">
+    <span class="logo-icon">🛡️</span>
+    SIM Assurances
+  </a>
+  <nav class="nav">
+    <a onclick="showPage('home')" style="cursor:pointer;">Accueil</a>
+    <a href="#produits" onclick="showPage('home')">Produits</a>
+    <a class="btn-login" onclick="showPage('login')" style="cursor:pointer;">Mon espace client</a>
+  </nav>
+</header>
+
+<!-- ════════════════════════════════════════ -->
+<!-- PAGE HOME                               -->
+<!-- ════════════════════════════════════════ -->
+<div id="page-home" class="page active">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="hero-badge">SIM Assurances Côte d'Ivoire</span>
+        <h1 class="hero-title">
+          Protégez ce qui<br />
+          <span class="hero-title-accent">compte vraiment</span>
+        </h1>
+        <p class="hero-desc">
+          Des solutions d'assurance simples, accessibles et adaptées à votre
+          vie quotidienne. Souscrivez en quelques minutes, directement en ligne.
+        </p>
+        <div class="hero-actions">
+          <a href="#produits" class="btn-primary" onclick="scrollTo('#produits')">Découvrir nos produits</a>
+          <a href="#" class="btn-outline">Mon espace client</a>
+        </div>
+      </div>
+      <div class="hero-cards">
+        <div class="hero-card">
+          <span class="hero-card-icon">🛡️</span>
+          <span class="hero-card-text">Couverture immédiate</span>
+        </div>
+        <div class="hero-card">
+          <span class="hero-card-icon">⚡</span>
+          <span class="hero-card-text">Souscription en ligne</span>
+        </div>
+        <div class="hero-card">
+          <span class="hero-card-icon">💳</span>
+          <span class="hero-card-text">Paiement Wave / Mobile Money</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Produits -->
+  <section class="products-section" id="produits">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title">Nos produits d'assurance</h2>
+        <p class="section-subtitle">Choisissez la couverture qui correspond à votre situation</p>
+      </div>
+      <div class="products-grid">
+
+        <!-- Individuel Accident — ACTIF -->
+        <div class="product-card" style="--card-accent: #F97316" onclick="showProductPage()">
+          <div class="product-card-accent"></div>
+          <div class="product-card-body">
+            <div class="product-icon">🦺</div>
+            <h3 class="product-name">Individuel Accident</h3>
+            <p class="product-desc">Couverture des accidents corporels individuels</p>
+            <span class="product-count">4 formules disponibles</span>
+          </div>
+          <div class="product-card-footer">
+            <span class="product-cta">Voir les offres →</span>
+          </div>
+        </div>
+
+        <!-- Décès — BIENTÔT -->
+        <div class="product-card inactive" style="--card-accent: #EAB308">
+          <div class="product-card-accent"></div>
+          <div class="product-card-body">
+            <div class="product-icon">🕊️</div>
+            <h3 class="product-name">Décès <span class="badge-soon">Bientôt</span></h3>
+            <p class="product-desc">Couverture en cas de décès de l'assuré</p>
+            <span class="product-count">Disponible prochainement</span>
+          </div>
+          <div class="product-card-footer">
+            <span class="product-cta" style="color: var(--text-secondary);">Bientôt disponible</span>
+          </div>
+        </div>
+
+        <!-- Secupro — BIENTÔT -->
+        <div class="product-card inactive" style="--card-accent: #EF4444">
+          <div class="product-card-accent"></div>
+          <div class="product-card-body">
+            <div class="product-icon">💼</div>
+            <h3 class="product-name">Secupro <span class="badge-soon">Bientôt</span></h3>
+            <p class="product-desc">Couverture professionnelle sécurisée</p>
+            <span class="product-count">Disponible prochainement</span>
+          </div>
+          <div class="product-card-footer">
+            <span class="product-cta" style="color: var(--text-secondary);">Bientôt disponible</span>
+          </div>
+        </div>
+
+        <!-- Home — BIENTÔT -->
+        <div class="product-card inactive" style="--card-accent: #51AEE2">
+          <div class="product-card-accent"></div>
+          <div class="product-card-body">
+            <div class="product-icon">🏠</div>
+            <h3 class="product-name">Home <span class="badge-soon">Bientôt</span></h3>
+            <p class="product-desc">Couverture habitation et biens</p>
+            <span class="product-count">Disponible prochainement</span>
+          </div>
+          <div class="product-card-footer">
+            <span class="product-cta" style="color: var(--text-secondary);">Bientôt disponible</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Avantages -->
+  <section class="advantages-section">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title">Pourquoi choisir SIM Assurances ?</h2>
+      </div>
+      <div class="advantages-grid">
+        <div class="advantage-item">
+          <span class="advantage-icon">⚡</span>
+          <h3 class="advantage-title">Souscription 100% en ligne</h3>
+          <p class="advantage-text">Obtenez votre couverture sans vous déplacer, depuis votre téléphone ou ordinateur.</p>
+        </div>
+        <div class="advantage-item">
+          <span class="advantage-icon">💳</span>
+          <h3 class="advantage-title">Paiement par Wave</h3>
+          <p class="advantage-text">Réglez votre prime en toute sécurité via Wave CI, la solution mobile money de référence.</p>
+        </div>
+        <div class="advantage-item">
+          <span class="advantage-icon">📄</span>
+          <h3 class="advantage-title">Contrat immédiat</h3>
+          <p class="advantage-text">Votre attestation est générée et disponible dès la confirmation du paiement.</p>
+        </div>
+        <div class="advantage-item">
+          <span class="advantage-icon">🤝</span>
+          <h3 class="advantage-title">Accompagnement dédié</h3>
+          <p class="advantage-text">Notre équipe vous accompagne tout au long de vos démarches sinistres.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="section-inner">
+      <h2 class="cta-title">Prêt à vous protéger ?</h2>
+      <p class="cta-subtitle">Souscrivez en moins de 5 minutes depuis votre téléphone.</p>
+      <button class="btn-primary" onclick="showProductPage()" style="font-size:1rem; padding:14px 32px;">Commencer ma souscription</button>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p><strong>SIM Assurances Côte d'Ivoire</strong> — Tous droits réservés © 2026</p>
+  </footer>
+</div>
+
+
+<!-- ════════════════════════════════════════ -->
+<!-- PAGE PRODUIT — Individuel Accident       -->
+<!-- ════════════════════════════════════════ -->
+<div id="page-product" class="page">
+
+  <!-- Hero produit -->
+  <section class="product-hero" style="--hero-accent: #F97316;">
+    <div class="product-hero-inner">
+      <button class="btn-back" onclick="showPage('home')">← Retour à l'accueil</button>
+      <div class="product-hero-content">
+        <span class="product-hero-icon">🦺</span>
+        <div>
+          <h1 class="product-hero-title">Individuel Accident</h1>
+          <p class="product-hero-desc">Couverture des accidents corporels individuels</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Steps bar -->
+  <div class="steps-bar">
+    <div class="steps-bar-inner">
+      <div class="step active" id="step1-indicator">
+        <span class="step-num" id="step1-num">1</span>
+        Classe d'activité
+      </div>
+      <span class="step-sep">›</span>
+      <div class="step" id="step2-indicator">
+        <span class="step-num" id="step2-num">2</span>
+        Choisir une formule
+      </div>
+      <span class="step-sep">›</span>
+      <div class="step" id="step3-indicator">
+        <span class="step-num" id="step3-num">3</span>
+        Souscrire
+      </div>
+    </div>
+  </div>
+
+  <!-- Étape 1 — Classe d'activité -->
+  <section class="class-section" id="class-step">
+    <div class="class-section-inner">
+      <h2 class="class-section-title">Sélectionnez votre classe d'activité</h2>
+      <p class="class-section-sub">La classe de risque est déterminée par votre activité professionnelle et impacte le montant de votre prime.</p>
+      <div class="class-grid">
+
+        <div class="class-card" id="class-1" onclick="selectClass(1)">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span class="class-num">Classe 1</span>
+            <span class="class-check" id="check-1">✓</span>
+          </div>
+          <div class="class-name">Sédentaire / Libéral</div>
+          <div class="class-examples">Fonctionnaires, enseignants, professions libérales, employés de bureau</div>
+        </div>
+
+        <div class="class-card" id="class-2" onclick="selectClass(2)">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span class="class-num">Classe 2</span>
+            <span class="class-check" id="check-2">✓</span>
+          </div>
+          <div class="class-name">Déplacements / Manuel léger</div>
+          <div class="class-examples">Commerciaux, conducteurs, agents de terrain, artisans légers</div>
+        </div>
+
+        <div class="class-card" id="class-3" onclick="selectClass(3)">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span class="class-num">Classe 3</span>
+            <span class="class-check" id="check-3">✓</span>
+          </div>
+          <div class="class-name">Manuel avec outils</div>
+          <div class="class-examples">Mécaniciens, électriciens, soudeurs, techniciens</div>
+        </div>
+
+        <div class="class-card" id="class-4" onclick="selectClass(4)">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span class="class-num">Classe 4</span>
+            <span class="class-check" id="check-4">✓</span>
+          </div>
+          <div class="class-name">Activité à haut risque</div>
+          <div class="class-examples">BTP, mineurs, pompiers, pêcheurs en haute mer</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Étape 2 — Formules (cachée au départ) -->
+  <section class="formulas-section" id="formulas-step">
+    <div class="formulas-section-inner">
+      <button class="btn-step-back" onclick="goBackToClass()">← Modifier la classe</button>
+      <h2 class="formulas-title" style="text-align:center">Choisissez votre formule</h2>
+      <p class="formulas-sub" id="formulas-sub" style="text-align:center">Tarifs pour la <strong id="selected-class-label">Classe 1</strong></p>
+      <div class="formulas-grid" id="formulas-grid">
+        <!-- Généré par JS -->
+      </div>
+    </div>
+  </section>
+
+
+  <footer class="footer">
+    <p><strong>SIM Assurances Côte d'Ivoire</strong> — Tous droits réservés © 2026</p>
+  </footer>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- PAGE SOUSCRIPTION                       -->
+<!-- ════════════════════════════════════════ -->
+<div id="page-subscription" class="page">
+
+  <!-- Hero -->
+  <section class="sub-hero">
+    <div class="sub-hero-inner">
+      <button class="btn-back" onclick="showPage('product')">← Retour aux formules</button>
+      <div class="sub-hero-content">
+        <div>
+          <span class="sub-product-label">Individuel Accident</span>
+          <h1 class="sub-formula-title" id="sub-formula-name">F1 — Essentiel</h1>
+        </div>
+        <div class="sub-price-box">
+          <span class="sub-price-lbl">Prime annuelle</span>
+          <span class="sub-price-val" id="sub-price-display">10 000 FCFA</span>
+          <span class="sub-price-cls" id="sub-price-class">Classe 1</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Steps -->
+  <div class="steps-bar">
+    <div class="steps-bar-inner">
+      <div class="step active" id="sub-step1">
+        <span class="step-num" id="sub-step1-num">1</span> Informations
+      </div>
+      <span class="step-sep">›</span>
+      <div class="step" id="sub-step2">
+        <span class="step-num">2</span> Récapitulatif
+      </div>
+      <span class="step-sep">›</span>
+      <div class="step" id="sub-step3">
+        <span class="step-num">3</span> Paiement
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ÉTAPE 1 — Formulaire ── -->
+  <div id="sub-content-1" class="sub-content">
+    <div class="sub-form-wrap">
+
+      <!-- Souscripteur -->
+      <div class="form-section">
+        <div class="form-section-hd">
+          <span class="form-section-ico">👤</span>
+          <div>
+            <div class="form-section-title">Souscripteur</div>
+            <div class="form-section-sub">La personne qui souscrit le contrat</div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field-wrap">
+            <label class="field-label">Nom complet <span class="req">*</span></label>
+            <input class="field-input" id="f-sub-name" type="text" placeholder="Ex : Kouassi Jean-Baptiste" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Téléphone <span class="req">*</span></label>
+            <input class="field-input" id="f-sub-phone" type="tel" placeholder="Ex : 07 00 00 00 00" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-divider"></div>
+
+      <!-- Assuré -->
+      <div class="form-section">
+        <div class="form-section-hd">
+          <span class="form-section-ico">🛡️</span>
+          <div>
+            <div class="form-section-title">Assuré</div>
+            <div class="form-section-sub">La personne couverte par le contrat</div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field-wrap">
+            <label class="field-label">Nom complet <span class="req">*</span></label>
+            <input class="field-input" id="f-ins-name" type="text" placeholder="Ex : Kouassi Jean-Baptiste" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Téléphone <span class="req">*</span></label>
+            <input class="field-input" id="f-ins-phone" type="tel" placeholder="Ex : 07 00 00 00 00" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Date de naissance <span class="req">*</span></label>
+            <input class="field-input" id="f-ins-dob" type="date" onchange="updateAge()" />
+            <span class="field-hint" id="age-hint">Conditions : entre 15 et 65 ans</span>
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Numéro CNI <span class="req">*</span></label>
+            <input class="field-input" id="f-ins-cni" type="text" placeholder="Ex : CI0123456789" />
+          </div>
+          <div class="field-wrap field-full">
+            <label class="field-label">Profession / Activité <span class="req">*</span></label>
+            <input class="field-input" id="f-ins-job" type="text" placeholder="Ex : Enseignant, Mécanicien, Commerçant…" />
+          </div>
+          <!-- Classe d'activité -->
+          <div class="field-wrap field-full">
+            <label class="field-label">Classe de risque <span class="req">*</span></label>
+            <div class="class-mini-grid">
+              <button class="class-mini-btn" id="cmb-1" onclick="selectSubClass('1')">
+                <span class="cmb-num">Cl. 1</span><span class="cmb-name">Sédentaire</span>
+              </button>
+              <button class="class-mini-btn" id="cmb-2" onclick="selectSubClass('2')">
+                <span class="cmb-num">Cl. 2</span><span class="cmb-name">Léger</span>
+              </button>
+              <button class="class-mini-btn" id="cmb-3" onclick="selectSubClass('3')">
+                <span class="cmb-num">Cl. 3</span><span class="cmb-name">Manuel</span>
+              </button>
+              <button class="class-mini-btn" id="cmb-4" onclick="selectSubClass('4')">
+                <span class="cmb-num">Cl. 4</span><span class="cmb-name">Risqué</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-divider"></div>
+
+      <!-- Bénéficiaire -->
+      <div class="form-section">
+        <div class="form-section-hd">
+          <span class="form-section-ico">🤝</span>
+          <div>
+            <div class="form-section-title">Bénéficiaire</div>
+            <div class="form-section-sub">La personne qui recevra l'indemnisation</div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field-wrap">
+            <label class="field-label">Nom complet <span class="req">*</span></label>
+            <input class="field-input" id="f-ben-name" type="text" placeholder="Ex : Kouassi Marie" />
+          </div>
+          <div class="field-wrap">
+            <label class="field-label">Téléphone <span class="req">*</span></label>
+            <input class="field-input" id="f-ben-phone" type="tel" placeholder="Ex : 07 00 00 00 00" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-divider"></div>
+
+      <!-- Options -->
+      <div class="form-section">
+        <div class="form-section-hd">
+          <span class="form-section-ico">➕</span>
+          <div>
+            <div class="form-section-title">Options complémentaires</div>
+            <div class="form-section-sub">Renforcez votre couverture</div>
+          </div>
+        </div>
+        <!-- Option 1 -->
+        <label class="option-card" id="opt1-card" onclick="toggleOpt1Card()">
+          <input type="checkbox" id="opt1-check" class="opt-checkbox" onclick="event.stopPropagation(); toggleOpt1Card()" />
+          <div class="opt-body">
+            <div class="opt-title">Décès Toutes Causes</div>
+            <div class="opt-desc">Extension de la garantie décès à toutes les causes</div>
+          </div>
+          <span class="opt-price" id="opt1-price">+1 300 FCFA/an</span>
+        </label>
+        <!-- Option 2 -->
+        <div class="opt-group">
+          <div class="opt-group-title">Indemnité Journalière</div>
+          <div class="opt-group-desc">En cas d'incapacité temporaire, recevez une indemnité journalière</div>
+          <div class="ij-options">
+            <button class="ij-btn" id="ij-1500" onclick="selectIJ(1500)">
+              <span class="ij-daily">1 500 FCFA/j</span>
+              <span class="ij-price" id="ij-price-1500">+1 200 FCFA/an</span>
+            </button>
+            <button class="ij-btn" id="ij-2000" onclick="selectIJ(2000)">
+              <span class="ij-daily">2 000 FCFA/j</span>
+              <span class="ij-price" id="ij-price-2000">+1 500 FCFA/an</span>
+            </button>
+            <button class="ij-btn" id="ij-3000" onclick="selectIJ(3000)">
+              <span class="ij-daily">3 000 FCFA/j</span>
+              <span class="ij-price" id="ij-price-3000">+2 000 FCFA/an</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="form-actions">
+        <button class="btn-sec" onclick="showPage('product')">Annuler</button>
+        <button class="btn-pri" onclick="goToSubStep(2)">Vérifier mes informations →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ÉTAPE 2 — Récapitulatif ── -->
+  <div id="sub-content-2" class="sub-content" style="display:none">
+    <div class="sub-form-wrap">
+      <h2 class="recap-h">Récapitulatif de votre souscription</h2>
+      <p class="recap-sub">Vérifiez vos informations avant de procéder au paiement</p>
+
+      <div class="recap-card">
+        <div class="recap-card-hd"><span>🛡️</span><strong>Formule choisie</strong></div>
+        <div class="recap-rows" id="recap-formula"></div>
+      </div>
+      <div class="recap-card">
+        <div class="recap-card-hd"><span>👤</span><strong>Souscripteur</strong></div>
+        <div class="recap-rows" id="recap-subscriber"></div>
+      </div>
+      <div class="recap-card">
+        <div class="recap-card-hd"><span>🛡️</span><strong>Assuré</strong></div>
+        <div class="recap-rows" id="recap-insured"></div>
+      </div>
+      <div class="recap-card">
+        <div class="recap-card-hd"><span>🤝</span><strong>Bénéficiaire</strong></div>
+        <div class="recap-rows" id="recap-beneficiary"></div>
+      </div>
+
+      <div class="eligibility-notice">
+        <span>ℹ️</span>
+        <p>Votre éligibilité sera vérifiée automatiquement (conditions : 15–65 ans). En cas de non-éligibilité, aucun paiement ne sera demandé.</p>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-sec" onclick="goToSubStep(1)">← Modifier</button>
+        <button class="btn-pri" onclick="goToSubStep(3)">Procéder au paiement Wave →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ÉTAPE 3 — Paiement Wave ── -->
+  <div id="sub-content-3" class="sub-content" style="display:none">
+    <div class="payment-wrap">
+      <div class="payment-card">
+        <span class="pay-icon">💳</span>
+        <h2 class="pay-title">Paiement par Wave</h2>
+        <p class="pay-sub">Finalisez votre souscription en toute sécurité</p>
+        <div class="pay-amount-box">
+          <span class="pay-amount-lbl">Montant à payer</span>
+          <span class="pay-amount-val" id="pay-amount">10 000 FCFA</span>
+          <span class="pay-amount-freq">Prime annuelle</span>
+        </div>
+        <div class="pay-steps">
+          <div class="pay-step"><span class="pay-step-num">1</span> Cliquez sur « Payer avec Wave »</div>
+          <div class="pay-step"><span class="pay-step-num">2</span> Confirmez dans l'application Wave CI</div>
+          <div class="pay-step"><span class="pay-step-num">3</span> Votre contrat est généré automatiquement</div>
+        </div>
+        <div class="field-wrap" style="text-align:left;margin-bottom:24px">
+          <label class="field-label">Numéro Wave <span class="req">*</span></label>
+          <input class="field-input" type="tel" placeholder="Ex : 07 00 00 00 00" />
+          <span class="field-hint">Le numéro Wave sur lequel le paiement sera initié</span>
+        </div>
+        <div class="form-actions form-actions--center">
+          <button class="btn-sec" onclick="goToSubStep(2)">← Retour</button>
+          <button class="btn-wave" onclick="alert('Redirection vers Wave CI...')">💳 Payer avec Wave</button>
+        </div>
+        <p class="pay-notice">🔒 Paiement sécurisé — Vos données sont protégées par Wave CI</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p><strong>SIM Assurances Côte d'Ivoire</strong> — Tous droits réservés © 2026</p>
+  </footer>
+</div>
+
+<style>
+/* ── Subscription styles ── */
+.sub-hero { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); padding: 32px; }
+.sub-hero-inner { max-width: 860px; margin: 0 auto; }
+.sub-hero-content { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.sub-product-label { font-size: 0.72rem; font-weight: 800; color: var(--secondary); text-transform: uppercase; letter-spacing: .1em; display: block; margin-bottom: 4px; }
+.sub-formula-title { font-size: 1.75rem; font-weight: 800; color: white; }
+.sub-price-box { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 16px; padding: 16px 24px; text-align: center; }
+.sub-price-lbl { font-size: 0.72rem; color: rgba(255,255,255,0.7); display: block; margin-bottom: 2px; }
+.sub-price-val { font-size: 1.5rem; font-weight: 800; color: white; display: block; }
+.sub-price-cls { font-size: 0.72rem; color: rgba(255,255,255,0.6); display: block; margin-top: 2px; }
+
+.sub-content { padding: 48px 32px; }
+.sub-form-wrap { max-width: 860px; margin: 0 auto; }
+
+.form-section { margin-bottom: 32px; }
+.form-section-hd { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 24px; }
+.form-section-ico { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+.form-section-title { font-size: 1.1rem; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+.form-section-sub { font-size: 0.85rem; color: var(--text-secondary); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.field-full { grid-column: 1 / -1; }
+.field-wrap { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.req { color: #EF4444; }
+.field-input { padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 12px; font-family: inherit; font-size: 0.9rem; color: var(--text); background: white; min-height: 48px; transition: border-color .2s, box-shadow .2s; outline: none; }
+.field-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,75,156,0.1); }
+.field-hint { font-size: 0.78rem; color: var(--text-secondary); }
+.form-divider { height: 1px; background: var(--border); margin: 32px 0; }
+
+/* Classe mini */
+.class-mini-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.class-mini-btn { padding: 12px 16px; border: 2px solid var(--border); border-radius: 12px; background: white; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: 2px; transition: all .15s; }
+.class-mini-btn:hover { border-color: var(--primary); }
+.class-mini-btn.active { border-color: var(--primary); background: #EFF6FF; }
+.cmb-num { font-size: 0.72rem; font-weight: 800; color: var(--primary); }
+.cmb-name { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+
+/* Options */
+.option-card { display: flex; align-items: flex-start; gap: 16px; padding: 20px; border: 2px solid var(--border); border-radius: 16px; background: white; cursor: pointer; transition: all .15s; margin-bottom: 12px; }
+.option-card:hover, .option-card.active { border-color: var(--primary); background: #EFF6FF; }
+.opt-checkbox { width: 18px; height: 18px; accent-color: var(--primary); flex-shrink: 0; margin-top: 2px; }
+.opt-body { flex: 1; }
+.opt-title { font-size: 0.95rem; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.opt-desc { font-size: 0.82rem; color: var(--text-secondary); }
+.opt-price { font-size: 0.85rem; font-weight: 800; color: var(--primary); white-space: nowrap; }
+.opt-group { padding: 20px; border: 2px solid var(--border); border-radius: 16px; background: white; }
+.opt-group-title { font-size: 0.95rem; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.opt-group-desc { font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 16px; }
+.ij-options { display: flex; flex-wrap: wrap; gap: 10px; }
+.ij-btn { padding: 10px 18px; border: 2px solid var(--border); border-radius: 12px; background: var(--bg); cursor: pointer; font-family: inherit; text-align: center; transition: all .15s; }
+.ij-btn:hover { border-color: var(--primary); }
+.ij-btn.active { border-color: var(--primary); background: #EFF6FF; }
+.ij-daily { display: block; font-size: 0.85rem; font-weight: 800; color: var(--text); }
+.ij-price { display: block; font-size: 0.75rem; color: var(--primary); margin-top: 2px; }
+
+/* Actions */
+.form-actions { display: flex; justify-content: flex-end; gap: 16px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); }
+.form-actions--center { justify-content: center; }
+.btn-pri { padding: 14px 28px; background: var(--primary); color: white; border: none; border-radius: 12px; font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all .2s; }
+.btn-pri:hover { background: var(--primary-dark); transform: translateY(-1px); }
+.btn-sec { padding: 14px 24px; background: transparent; color: var(--primary); border: 2px solid var(--primary); border-radius: 12px; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: all .2s; }
+.btn-sec:hover { background: #EFF6FF; }
+.btn-wave { padding: 14px 28px; background: #1DA1F2; color: white; border: none; border-radius: 12px; font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: opacity .2s; }
+.btn-wave:hover { opacity: 0.88; }
+
+/* Recap */
+.recap-h { font-size: 1.5rem; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+.recap-sub { color: var(--text-secondary); margin-bottom: 32px; }
+.recap-card { background: white; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; margin-bottom: 20px; }
+.recap-card-hd { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--bg); border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+.recap-rows { padding: 4px 24px; }
+.recap-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+.recap-row:last-child { border-bottom: none; }
+.recap-row.total { background: #EFF6FF; margin: 0 -24px; padding: 12px 24px; }
+.recap-label { color: var(--text-secondary); }
+.recap-value { font-weight: 700; color: var(--text); }
+.recap-total-val { font-size: 1.1rem; font-weight: 800; color: var(--primary); }
+
+/* Eligibility notice */
+.eligibility-notice { display: flex; gap: 12px; align-items: flex-start; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 16px; padding: 16px 20px; margin-bottom: 24px; font-size: 0.85rem; color: #1E40AF; line-height: 1.6; }
+
+/* Payment */
+.payment-wrap { padding: 48px 32px; max-width: 600px; margin: 0 auto; }
+.payment-card { background: white; border: 1px solid var(--border); border-radius: 24px; padding: 48px; text-align: center; }
+.pay-icon { font-size: 3rem; display: block; margin-bottom: 16px; }
+.pay-title { font-size: 1.5rem; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+.pay-sub { color: var(--text-secondary); margin-bottom: 32px; }
+.pay-amount-box { background: #EFF6FF; border-radius: 16px; padding: 24px; margin-bottom: 32px; }
+.pay-amount-lbl { font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+.pay-amount-val { font-size: 2.25rem; font-weight: 800; color: var(--primary); display: block; }
+.pay-amount-freq { font-size: 0.75rem; color: var(--text-secondary); }
+.pay-steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 32px; text-align: left; }
+.pay-step { display: flex; align-items: center; gap: 12px; font-size: 0.875rem; color: var(--text); }
+.pay-step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; flex-shrink: 0; }
+.pay-notice { margin-top: 20px; font-size: 0.75rem; color: var(--text-secondary); }
+
+/* ── Page Login ──────────────────────────────────────────────────────────── */
+.login-page { display: grid; grid-template-columns: 400px 1fr; min-height: 100vh; }
+.login-left-panel {
+  background: linear-gradient(160deg, #003580 0%, #004B9C 45%, #1a6ec7 100%);
+  display: flex; flex-direction: column; padding: 40px 48px;
+  position: relative; overflow: hidden;
+}
+.login-left-panel::before, .login-left-panel::after {
+  content: ''; position: absolute; border-radius: 50%; opacity: 0.08; background: white;
+}
+.login-left-panel::before { width: 380px; height: 380px; bottom: -100px; right: -100px; }
+.login-left-panel::after  { width: 180px; height: 180px; top: 60px; right: 20px; }
+.llp-logo { display: flex; align-items: center; gap: 10px; z-index: 1; }
+.llp-logo-icon { font-size: 1.8rem; }
+.llp-logo-name { font-size: 1.05rem; font-weight: 700; color: white; }
+.llp-body { flex: 1; display: flex; flex-direction: column; justify-content: center; z-index: 1; }
+.llp-title { font-size: 2.8rem; font-weight: 900; color: white; line-height: 1.1; letter-spacing: -1px; margin-bottom: 20px; }
+.llp-sub { font-size: 0.9rem; color: rgba(255,255,255,0.78); line-height: 1.7; max-width: 270px; margin-bottom: 40px; }
+.llp-shield { font-size: 3.5rem; opacity: 0.35; }
+.llp-footer { font-size: 0.72rem; color: rgba(255,255,255,0.4); z-index: 1; }
+.login-right-panel { background: #f8f9fc; display: flex; align-items: center; justify-content: center; padding: 40px; }
+.login-form-card { width: 100%; max-width: 400px; background: white; border-radius: 20px; padding: 44px 36px; box-shadow: 0 8px 40px rgba(0,75,156,0.08); }
+.lfc-title { font-size: 1.6rem; font-weight: 800; color: #1a1a2e; margin-bottom: 6px; }
+.lfc-sub { font-size: 0.875rem; color: #6b7280; margin-bottom: 32px; }
+.lfc-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+.lfc-label { font-size: 0.78rem; font-weight: 600; color: #374151; }
+.lfc-input { padding: 12px 16px; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 0.9rem; font-family: inherit; color: #1a1a2e; background: #f9fafb; width: 100%; box-sizing: border-box; transition: border-color .2s, box-shadow .2s; }
+.lfc-input:focus { outline: none; border-color: #004B9C; box-shadow: 0 0 0 4px rgba(0,75,156,0.08); background: white; }
+.lfc-opts { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 0.85rem; }
+.lfc-check { display: flex; align-items: center; gap: 8px; color: #6b7280; cursor: pointer; }
+.lfc-check input { accent-color: #004B9C; }
+.lfc-forgot { color: #004B9C; text-decoration: none; font-weight: 600; font-size: 0.85rem; }
+.lfc-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: linear-gradient(135deg, #004B9C 0%, #1a6ec7 100%); color: white; font-size: 0.95rem; font-weight: 700; font-family: inherit; cursor: pointer; transition: transform .2s, box-shadow .2s; margin-bottom: 20px; }
+.lfc-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,75,156,0.35); }
+.lfc-register { text-align: center; font-size: 0.85rem; color: #6b7280; margin-bottom: 16px; }
+.lfc-register a { color: #004B9C; text-decoration: none; font-weight: 600; }
+.lfc-admin { text-align: center; padding-top: 16px; border-top: 1px solid #f0f0f0; }
+.lfc-admin a { font-size: 0.8rem; color: #9ca3af; text-decoration: none; cursor: pointer; }
+.lfc-admin a:hover { color: #004B9C; }
+.lfc-back-btn { background: none; border: none; color: #9ca3af; font-size: 0.82rem; font-family: inherit; cursor: pointer; padding: 0; margin-bottom: 24px; display: flex; align-items: center; gap: 4px; transition: color .2s; }
+.lfc-back-btn:hover { color: #004B9C; }
+</style>
+
+<!-- ════════════════════════════════════════ -->
+<!-- PAGE LOGIN                              -->
+<!-- ════════════════════════════════════════ -->
+<div id="page-login" class="page">
+  <div class="login-page">
+
+    <!-- Panneau gauche -->
+    <div class="login-left-panel">
+      <div class="llp-logo" onclick="showPage('home')" style="cursor:pointer;" title="Retour à l'accueil">
+        <span class="llp-logo-icon">🛡️</span>
+        <span class="llp-logo-name">SIM Assurances</span>
+      </div>
+      <div class="llp-body">
+        <h1 class="llp-title">WELCOME<br>BACK</h1>
+        <p class="llp-sub">Bienvenue sur votre espace personnel SIMAS. Gérez vos contrats et sinistres en toute sécurité.</p>
+        <div class="llp-shield">🔐</div>
+      </div>
+      <p class="llp-footer">© 2025 SIM Assurances CI — Agréé CIMA</p>
+    </div>
+
+    <!-- Panneau droit -->
+    <div class="login-right-panel">
+      <div class="login-form-card">
+
+        <!-- Bouton retour -->
+        <button class="lfc-back-btn" onclick="showPage('home')">← Retour à l'accueil</button>
+
+        <h2 class="lfc-title">Connexion</h2>
+        <p class="lfc-sub">Accédez à votre espace client</p>
+
+        <div class="lfc-field">
+          <label class="lfc-label">Adresse email</label>
+          <input class="lfc-input" type="email" placeholder="vous@exemple.com" />
+        </div>
+
+        <div class="lfc-field">
+          <label class="lfc-label">Mot de passe</label>
+          <input class="lfc-input" type="password" placeholder="••••••••" />
+        </div>
+
+        <div class="lfc-opts">
+          <label class="lfc-check">
+            <input type="checkbox" /> Se souvenir de moi
+          </label>
+          <a class="lfc-forgot" href="#">Mot de passe oublié ?</a>
+        </div>
+
+        <button class="lfc-btn" onclick="alert('Connexion simulée — Backend requis')">
+          Se connecter
+        </button>
+
+        <p class="lfc-register">
+          Pas encore de compte ? <a href="#">S'inscrire</a>
+        </p>
+
+        <div class="lfc-admin">
+          <a onclick="showPage('home')" style="cursor:pointer;">← Retour à l'accueil</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════ SCRIPT ═══════════ -->
+<script>
+// ── Données formules ───────────────────────────────────────────────────────
+const FORMULAS = [
+  {
+    id: 'f1', name: 'F1 — Essentiel',
+    desc: 'Décès accidentel & IPT 250 000 FCFA · Frais médicaux 150 000 FCFA',
+    guarantees: [
+      { label: 'Décès accidentel', included: true, amount: '250 000 FCFA' },
+      { label: 'Invalidité Permanente Totale', included: true, amount: '250 000 FCFA' },
+      { label: 'Frais médicaux', included: true, amount: '150 000 FCFA' },
+    ],
+    grid: { 1: 10000, 2: 12000, 3: 14000, 4: 17000 },
+    opt1: 1300,
+    opt2: [
+      { daily: 1500, byClass: { 1: 1200, 2: 2000, 3: 4100, 4: 5000 } },
+      { daily: 2000, byClass: { 1: 1500, 2: 2500, 3: 5200, 4: 6500 } },
+      { daily: 3000, byClass: { 1: 2000, 2: 3500, 3: 7500, 4: 9500 } },
+    ],
+  },
+  {
+    id: 'f2', name: 'F2 — Confort',
+    desc: 'Décès accidentel & IPT 500 000 FCFA · Frais médicaux 200 000 FCFA',
+    guarantees: [
+      { label: 'Décès accidentel', included: true, amount: '500 000 FCFA' },
+      { label: 'Invalidité Permanente Totale', included: true, amount: '500 000 FCFA' },
+      { label: 'Frais médicaux', included: true, amount: '200 000 FCFA' },
+    ],
+    grid: { 1: 10000, 2: 12000, 3: 14500, 4: 17500 },
+    opt1: 2600,
+    opt2: [
+      { daily: 1500, byClass: { 1: 1200, 2: 2000, 3: 4100, 4: 5000 } },
+      { daily: 2000, byClass: { 1: 1500, 2: 2500, 3: 5200, 4: 6500 } },
+      { daily: 3000, byClass: { 1: 2000, 2: 3500, 3: 7500, 4: 9500 } },
+    ],
+  },
+  {
+    id: 'f3', name: 'F3 — Premium',
+    desc: 'Décès accidentel & IPT 1 000 000 FCFA · Frais médicaux 250 000 FCFA',
+    guarantees: [
+      { label: 'Décès accidentel', included: true, amount: '1 000 000 FCFA' },
+      { label: 'Invalidité Permanente Totale', included: true, amount: '1 000 000 FCFA' },
+      { label: 'Frais médicaux', included: true, amount: '250 000 FCFA' },
+    ],
+    grid: { 1: 12000, 2: 15000, 3: 18000, 4: 22500 },
+    opt1: 5200,
+    opt2: [
+      { daily: 1500, byClass: { 1: 1200, 2: 2000, 3: 4100, 4: 5000 } },
+      { daily: 2000, byClass: { 1: 1500, 2: 2500, 3: 5200, 4: 6500 } },
+      { daily: 3000, byClass: { 1: 2000, 2: 3500, 3: 7500, 4: 9500 } },
+    ],
+  },
+  {
+    id: 'f4', name: 'F4 — Excellence',
+    desc: 'Décès accidentel & IPT 2 000 000 FCFA · Frais médicaux 300 000 FCFA',
+    guarantees: [
+      { label: 'Décès accidentel', included: true, amount: '2 000 000 FCFA' },
+      { label: 'Invalidité Permanente Totale', included: true, amount: '2 000 000 FCFA' },
+      { label: 'Frais médicaux', included: true, amount: '300 000 FCFA' },
+    ],
+    grid: { 1: 14000, 2: 17000, 3: 20500, 4: 26500 },
+    opt1: 10500,
+    opt2: [
+      { daily: 1500, byClass: { 1: 1200, 2: 2000, 3: 4100, 4: 5000 } },
+      { daily: 2000, byClass: { 1: 1500, 2: 2500, 3: 5200, 4: 6500 } },
+      { daily: 3000, byClass: { 1: 2000, 2: 3500, 3: 7500, 4: 9500 } },
+    ],
+  },
+];
+
+const CLASS_LABELS = { 1: 'Classe 1 — Sédentaire', 2: 'Classe 2 — Manuel léger', 3: 'Classe 3 — Manuel', 4: 'Classe 4 — Risqué' };
+
+// ── State ──────────────────────────────────────────────────────────────────
+let selectedClass = null;
+const formulaState = {};   // { [fid]: { opt1: bool, opt2: number|null } }
+FORMULAS.forEach(f => formulaState[f.id] = { opt1: false, opt2: null });
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  // Cacher le header sur la page login (layout full-page)
+  document.querySelector('.header').style.display = (id === 'login') ? 'none' : '';
+  window.scrollTo(0, 0);
+}
+
+function showProductPage() {
+  selectedClass = null;
+  FORMULAS.forEach(f => formulaState[f.id] = { opt1: false, opt2: null });
+  document.getElementById('formulas-step').classList.remove('visible');
+  document.getElementById('class-step').style.display = '';
+  document.querySelectorAll('.class-card').forEach(c => c.classList.remove('selected'));
+  resetStepIndicators();
+  showPage('product');
+}
+
+// ── Class selection ─────────────────────────────────────────────────────────
+function goBackToClass() {
+  selectedClass = null;
+  document.getElementById('formulas-step').classList.remove('visible');
+  document.getElementById('class-step').style.display = '';
+  document.querySelectorAll('.class-card').forEach(c => c.classList.remove('selected'));
+  resetStepIndicators();
+  window.scrollTo({ top: document.getElementById('class-step').offsetTop - 120, behavior: 'smooth' });
+}
+
+function selectClass(num) {
+  selectedClass = num;
+
+  // Update step indicators
+  document.getElementById('step1-indicator').classList.remove('active');
+  document.getElementById('step1-indicator').classList.add('done');
+  document.getElementById('step1-num').textContent = '✓';
+  document.getElementById('step2-indicator').classList.add('active');
+
+  // Update formulas subtitle
+  document.getElementById('selected-class-label').textContent = CLASS_LABELS[num];
+
+  // Masquer la section classes
+  document.getElementById('class-step').style.display = 'none';
+
+  // Render and show formulas
+  renderFormulas();
+  const formulasEl = document.getElementById('formulas-step');
+  formulasEl.classList.add('visible');
+
+  // Scroll to top of formulas
+  setTimeout(() => {
+    formulasEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 80);
+}
+
+// ── Render formulas ─────────────────────────────────────────────────────────
+function fmt(n) { return n.toLocaleString('fr-FR') + ' FCFA'; }
+
+function getTotal(f) {
+  const st = formulaState[f.id];
+  let total = f.grid[selectedClass];
+  if (st.opt1) total += f.opt1;
+  if (st.opt2) {
+    const row = f.opt2.find(x => x.daily === st.opt2);
+    if (row) total += row.byClass[selectedClass];
+  }
+  return total;
+}
+
+function renderFormulas() {
+  const grid = document.getElementById('formulas-grid');
+  grid.innerHTML = FORMULAS.map(f => {
+    const st = formulaState[f.id];
+    const base = f.grid[selectedClass];
+    const total = getTotal(f);
+
+    const guaranteesHtml = f.guarantees.map(g => `
+      <li class="guarantee-item">
+        <span class="guarantee-check ${g.included ? 'ok' : 'no'}">${g.included ? '✓' : '✗'}</span>
+        <span class="guarantee-label">${g.label}</span>
+        ${g.amount ? `<span class="guarantee-amount">${g.amount}</span>` : ''}
+      </li>
+    `).join('');
+
+    const opt2Html = f.opt2.map(s => `
+      <button class="ij-btn ${st.opt2 === s.daily ? 'active' : ''}"
+        onclick="toggleOpt2('${f.id}', ${s.daily})">
+        <span class="ij-btn-amount">${fmt(s.daily)}/j</span>
+        <span class="ij-btn-price">+${fmt(s.byClass[selectedClass])}/an</span>
+      </button>
+    `).join('');
+
+    return `
+      <div class="formula-card" style="--formula-accent: #F97316;">
+        <div class="formula-top-bar"></div>
+        <div class="formula-header">
+          <div class="formula-name">${f.name}</div>
+          <div class="formula-desc">${f.desc}</div>
+        </div>
+        <div class="formula-price-box">
+          <div class="formula-price-amount" id="base-${f.id}">${fmt(base)}</div>
+          <div class="formula-price-label">/ an · ${CLASS_LABELS[selectedClass]}</div>
+        </div>
+        <ul class="guarantees">${guaranteesHtml}</ul>
+
+        <div class="option-block">
+          <label class="option-row">
+            <input type="checkbox" ${st.opt1 ? 'checked' : ''}
+              onchange="toggleOpt1('${f.id}', this.checked)" />
+            <span class="option-label">Décès Toutes Causes</span>
+            <span class="option-surcharge">+${fmt(f.opt1)}/an</span>
+          </label>
+        </div>
+
+        <div class="option-block">
+          <div class="option-ij-title">Indemnité Journalière</div>
+          <div class="option-ij-btns">${opt2Html}</div>
+        </div>
+
+        <div class="formula-footer">
+          <div class="formula-total">
+            <span class="total-label">Total annuel</span>
+            <span class="total-amount" id="total-${f.id}">${fmt(total)}</span>
+          </div>
+          <button class="btn-subscribe" onclick="showSubscription(FORMULAS.find(x=>x.id==='${f.id}'), selectedClass)">
+            Souscrire
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleOpt1(fid, checked) {
+  formulaState[fid].opt1 = checked;
+  updateTotals();
+}
+
+function toggleOpt2(fid, daily) {
+  if (formulaState[fid].opt2 === daily) {
+    formulaState[fid].opt2 = null;
+  } else {
+    formulaState[fid].opt2 = daily;
+  }
+  renderFormulas(); // re-render pour màj le bouton actif
+}
+
+function updateTotals() {
+  FORMULAS.forEach(f => {
+    const el = document.getElementById('total-' + f.id);
+    if (el) el.textContent = fmt(getTotal(f));
+  });
+}
+
+// ── Subscription page ─────────────────────────────────────────────────────
+let subFormula = null;
+let subClass = null;
+let subOpt1 = false;
+let subIJ = null;
+
+function showSubscription(formula, classKey) {
+  subFormula = formula;
+  subClass = classKey;
+  subOpt1 = false;
+  subIJ = null;
+
+  // Reset form
+  ['f-sub-name','f-sub-phone','f-ins-name','f-ins-phone','f-ins-dob','f-ins-cni','f-ins-job','f-ben-name','f-ben-phone'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.querySelectorAll('.class-mini-btn').forEach(b => b.classList.remove('active'));
+  const cb = document.getElementById('cmb-' + classKey);
+  if (cb) cb.classList.add('active');
+  document.getElementById('opt1-check').checked = false;
+  document.getElementById('opt1-card').classList.remove('active');
+  document.querySelectorAll('.ij-btn').forEach(b => b.classList.remove('active'));
+
+  // Update hero
+  document.getElementById('sub-formula-name').textContent = formula.name;
+  updateSubTotal();
+
+  // Update opt1 price
+  document.getElementById('opt1-price').textContent = '+' + fmt(formula.opt1) + '/an';
+
+  // Update IJ prices
+  formula.opt2.forEach(s => {
+    const el = document.getElementById('ij-price-' + s.daily);
+    if (el) el.textContent = '+' + fmt(s.byClass[classKey]) + '/an';
+  });
+
+  goToSubStep(1);
+  showPage('subscription');
+}
+
+function updateSubTotal() {
+  if (!subFormula || !subClass) return;
+  let total = subFormula.grid[subClass];
+  if (subOpt1) total += subFormula.opt1;
+  if (subIJ) {
+    const row = subFormula.opt2.find(s => s.daily === subIJ);
+    if (row) total += row.byClass[subClass];
+  }
+  document.getElementById('sub-price-display').textContent = fmt(total);
+  document.getElementById('sub-price-class').textContent = 'Classe ' + subClass;
+  document.getElementById('pay-amount').textContent = fmt(total);
+}
+
+function selectSubClass(key) {
+  subClass = key;
+  document.querySelectorAll('.class-mini-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('cmb-' + key).classList.add('active');
+  if (subFormula) {
+    subFormula.opt2.forEach(s => {
+      const el = document.getElementById('ij-price-' + s.daily);
+      if (el) el.textContent = '+' + fmt(s.byClass[key]) + '/an';
+    });
+  }
+  updateSubTotal();
+}
+
+function toggleOpt1Card() {
+  subOpt1 = document.getElementById('opt1-check').checked;
+  document.getElementById('opt1-card').classList.toggle('active', subOpt1);
+  updateSubTotal();
+}
+
+function selectIJ(daily) {
+  subIJ = subIJ === daily ? null : daily;
+  document.querySelectorAll('.ij-btn').forEach(b => b.classList.remove('active'));
+  if (subIJ) document.getElementById('ij-' + daily).classList.add('active');
+  updateSubTotal();
+}
+
+function goToSubStep(step) {
+  [1,2,3].forEach(i => {
+    document.getElementById('sub-content-' + i).style.display = i === step ? 'block' : 'none';
+    const ind = document.getElementById('sub-step' + i);
+    if (ind) {
+      ind.classList.remove('active','done');
+      if (i < step) ind.classList.add('done');
+      if (i === step) ind.classList.add('active');
+    }
+  });
+  if (step === 2) buildRecap();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function buildRecap() {
+  const total = parseInt(document.getElementById('sub-price-display').textContent.replace(/[^0-9]/g,''));
+  const f = subFormula;
+
+  document.getElementById('recap-formula').innerHTML = `
+    <div class="recap-row"><span class="recap-label">Formule</span><span class="recap-value">${f?.name}</span></div>
+    <div class="recap-row"><span class="recap-label">Classe de risque</span><span class="recap-value">Classe ${subClass}</span></div>
+    ${subOpt1 ? `<div class="recap-row"><span class="recap-label">Option Décès TC</span><span class="recap-value">Incluse (+${fmt(f?.opt1)})</span></div>` : ''}
+    ${subIJ ? `<div class="recap-row"><span class="recap-label">Indemnité Journalière</span><span class="recap-value">${fmt(subIJ)} FCFA/jour</span></div>` : ''}
+    <div class="recap-row total"><span class="recap-label">Prime annuelle</span><span class="recap-total-val">${document.getElementById('sub-price-display').textContent}</span></div>
+  `;
+  document.getElementById('recap-subscriber').innerHTML = `
+    <div class="recap-row"><span class="recap-label">Nom</span><span class="recap-value">${document.getElementById('f-sub-name').value || '—'}</span></div>
+    <div class="recap-row"><span class="recap-label">Téléphone</span><span class="recap-value">${document.getElementById('f-sub-phone').value || '—'}</span></div>
+  `;
+  document.getElementById('recap-insured').innerHTML = `
+    <div class="recap-row"><span class="recap-label">Nom</span><span class="recap-value">${document.getElementById('f-ins-name').value || '—'}</span></div>
+    <div class="recap-row"><span class="recap-label">Téléphone</span><span class="recap-value">${document.getElementById('f-ins-phone').value || '—'}</span></div>
+    <div class="recap-row"><span class="recap-label">Date de naissance</span><span class="recap-value">${document.getElementById('f-ins-dob').value || '—'}</span></div>
+    <div class="recap-row"><span class="recap-label">CNI</span><span class="recap-value">${document.getElementById('f-ins-cni').value || '—'}</span></div>
+    <div class="recap-row"><span class="recap-label">Profession</span><span class="recap-value">${document.getElementById('f-ins-job').value || '—'}</span></div>
+  `;
+  document.getElementById('recap-beneficiary').innerHTML = `
+    <div class="recap-row"><span class="recap-label">Nom</span><span class="recap-value">${document.getElementById('f-ben-name').value || '—'}</span></div>
+    <div class="recap-row"><span class="recap-label">Téléphone</span><span class="recap-value">${document.getElementById('f-ben-phone').value || '—'}</span></div>
+  `;
+}
+
+function updateAge() {
+  const dob = document.getElementById('f-ins-dob').value;
+  if (!dob) return;
+  const age = Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000));
+  const hint = document.getElementById('age-hint');
+  if (age < 15 || age > 65) {
+    hint.textContent = `⚠️ ${age} ans — hors conditions d'éligibilité (15–65 ans)`;
+    hint.style.color = '#EF4444';
+  } else {
+    hint.textContent = `✓ ${age} ans — éligible`;
+    hint.style.color = '#16A34A';
+  }
+}
+
+function resetStepIndicators() {
+  ['step1','step2','step3'].forEach(s => {
+    const ind = document.getElementById(s + '-indicator');
+    const num = document.getElementById(s + '-num');
+    ind.classList.remove('active','done');
+    num.textContent = s.replace('step','');
+  });
+  document.getElementById('step1-indicator').classList.add('active');
+}
+</script>
+</body>
+</html>

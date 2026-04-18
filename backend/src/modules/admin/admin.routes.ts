@@ -1,9 +1,67 @@
 import { Router } from 'express';
 import { authenticate, requireAdmin } from '../../middleware/auth.middleware';
-import { getAdminStats } from './admin.controller';
+import {
+  getAdminStats,
+  listSubscriptions,
+  getSubscription,
+  updateSubscriptionStatus,
+  listProducts,
+  createProduct,
+  updateProduct,
+  toggleProduct,
+  listFormulas,
+  createFormula,
+  updateFormula,
+  toggleFormula,
+  listClaims,
+  getClaim,
+  updateClaimStatus,
+  assignClaim,
+  addClaimNote,
+  getReportsOverview,
+  listAdminUsers,
+  createAdminUser,
+  updateAdminUser,
+} from './admin.controller';
 
 const router = Router();
 
-router.get('/stats', authenticate, requireAdmin, getAdminStats);
+// Toutes les routes admin nécessitent authenticate + requireAdmin
+router.use(authenticate, requireAdmin);
+
+// ── Stats ──────────────────────────────────────────────────────────────────────
+router.get('/stats', getAdminStats);
+
+// ── Souscriptions ──────────────────────────────────────────────────────────────
+router.get('/subscriptions', listSubscriptions);
+router.get('/subscriptions/:id', getSubscription);
+router.patch('/subscriptions/:id/status', updateSubscriptionStatus);
+
+// ── Produits ───────────────────────────────────────────────────────────────────
+router.get('/products', listProducts);
+router.post('/products', createProduct);
+router.put('/products/:id', updateProduct);
+router.patch('/products/:id/toggle', toggleProduct);
+
+// ── Formules ───────────────────────────────────────────────────────────────────
+router.get('/formulas', listFormulas);
+router.post('/formulas', createFormula);
+router.put('/formulas/:id', updateFormula);
+router.patch('/formulas/:id/toggle', toggleFormula);
+
+// ── Sinistres ──────────────────────────────────────────────────────────────────
+router.get('/claims', listClaims);
+router.get('/claims/:id', getClaim);
+router.patch('/claims/:id/status', updateClaimStatus);
+router.patch('/claims/:id/assign', assignClaim);
+router.post('/claims/:id/notes', addClaimNote);
+
+// ── Rapports ───────────────────────────────────────────────────────────────────
+router.get('/reports/overview', getReportsOverview);
+
+// ── Utilisateurs admin ────────────────────────────────────────────────────────
+router.get('/users', listAdminUsers);
+router.post('/users', createAdminUser);
+router.patch('/users/:id', updateAdminUser);
 
 export default router;

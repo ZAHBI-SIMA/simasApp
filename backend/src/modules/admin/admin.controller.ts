@@ -1,7 +1,14 @@
 import { Request, Response } from 'express';
 import { prisma } from '../../config/database';
 import { asyncHandler } from '../../shared/asyncHandler';
-import { sendSuccess } from '../../shared/response';
+import { sendSuccess, sendCreated, sendPaginated } from '../../shared/response';
+import { AppError } from '../../shared/errors';
+import { AuthRequest } from '../../types';
+import bcrypt from 'bcryptjs';
+
+// ─────────────────────────────────────────────
+// STATS
+// ─────────────────────────────────────────────
 
 export const getAdminStats = asyncHandler(async (_req: Request, res: Response) => {
   const [products, formulas, subscriptions, claims, clients, admins] = await Promise.all([
@@ -13,12 +20,476 @@ export const getAdminStats = asyncHandler(async (_req: Request, res: Response) =
     prisma.adminUser.count({ where: { isActive: true } }),
   ]);
 
-  sendSuccess(res, {
-    products,
-    formulas,
-    subscriptions,
-    claims,
-    clients,
-    admins,
+  sendSuccess(res, { products, formulas, subscriptions, claims, clients, admins });
+});
+
+// ─────────────────────────────────────────────
+// SOUSCRIPTIONS
+// ─────────────────────────────────────────────
+
+export const listSubscriptions = asyncHandler(async (req: Request, res: Response) => {
+  const page = Math.max(1, parseInt(String(req.query.page || '1')));
+  const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit || '20'))));
+  const skip = (page - 1) * limit;
+
+  const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+  const productId = typeof req.query.productId === 'string' ? req.query.productId : undefined;
+  const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+
+  const where: Record<string, unknown> = {};
+  if (status) where.status = status;
+  if (productId) where.productId = productId;
+  if (search) {
+    where.OR = [
+      { subscriberName: { contains: search, mode: 'insensitive' } },
+      { subscriberPhone: { contains: search, mode: 'insensitive' } },
+      { insuredName: { contains: search, mode: 'insensitive' } },
+      { contractNumber: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [total, data] = await Promise.all([
+    prisma.subscription.count({ where }),
+    prisma.subscription.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        product: { select: { id: true, name: true, slug: true, accentColor: true } },
+        formula: { select: { id: true, name: true } },
+        client: { select: { id: true, username: true, fullName: true, phone: true } },
+      },
+    }),
+  ]);
+
+  sendPaginated(res, data, { total, page, limit, totalPages: Math.ceil(total / limit) });
+});
+
+export const getSubscription = asyncHandler(async (req: Request, res: Response) => {
+  const sub = await prisma.subscription.findUnique({
+    where: { id: req.params.id },
+    include: {
+      product: true,
+      formula: true,
+      client: { select: { id: true, username: true, fullName: true, phone: true, email: true } },
+    },
   });
+
+  if (!sub) throw AppError.notFound('Souscription introuvable');
+  sendSuccess(res, sub);
+});
+
+export const updateSubscriptionStatus = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { status } = req.body;
+  if (!status) throw AppError.badRequest('Statut requis');
+
+  const sub = await prisma.subscription.findUnique({ where: { id: req.params.id } });
+  if (!sub) throw AppError.notFound('Souscription introuvable');
+
+  const updated = await prisma.subscription.update({
+    where: { id: req.params.id },
+    data: { status },
+  });
+
+  sendSuccess(res, updated, 'Statut mis à jour');
+});
+
+// ─────────────────────────────────────────────
+// PRODUITS
+// ─────────────────────────────────────────────
+
+export const listProducts = asyncHandler(async (_req: Request, res: Response) => {
+  const products = await prisma.product.findMany({
+    orderBy: { sortOrder: 'asc' },
+    include: {
+      formulas: {
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, name: true, isActive: true, isPrivate: true, version: true },
+      },
+      _count: { select: { subscriptions: true } },
+    },
+  });
+  sendSuccess(res, products);
+});
+
+export const createProduct = asyncHandler(async (req: Request, res: Response) => {
+  const { slug, name, description, accentColor, sortOrder } = req.body;
+  if (!slug || !name || !description || !accentColor) {
+    throw AppError.badRequest('slug, name, description et accentColor sont requis');
+  }
+
+  const existing = await prisma.product.findUnique({ where: { slug } });
+  if (existing) throw AppError.conflict('Ce slug existe déjà');
+
+  const product = await prisma.product.create({
+    data: { slug, name, description, accentColor, sortOrder: sortOrder ?? 0 },
+  });
+
+  sendCreated(res, product, 'Produit créé');
+});
+
+export const updateProduct = asyncHandler(async (req: Request, res: Response) => {
+  const { name, description, accentColor, sortOrder, isActive } = req.body;
+
+  const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+  if (!product) throw AppError.notFound('Produit introuvable');
+
+  const updated = await prisma.product.update({
+    where: { id: req.params.id },
+    data: {
+      ...(name !== undefined && { name }),
+      ...(description !== undefined && { description }),
+      ...(accentColor !== undefined && { accentColor }),
+      ...(sortOrder !== undefined && { sortOrder }),
+      ...(isActive !== undefined && { isActive }),
+    },
+  });
+
+  sendSuccess(res, updated, 'Produit mis à jour');
+});
+
+export const toggleProduct = asyncHandler(async (req: Request, res: Response) => {
+  const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+  if (!product) throw AppError.notFound('Produit introuvable');
+
+  const updated = await prisma.product.update({
+    where: { id: req.params.id },
+    data: { isActive: !product.isActive },
+  });
+
+  sendSuccess(res, updated, `Produit ${updated.isActive ? 'activé' : 'désactivé'}`);
+});
+
+// ─────────────────────────────────────────────
+// FORMULES
+// ─────────────────────────────────────────────
+
+export const listFormulas = asyncHandler(async (req: Request, res: Response) => {
+  const productId = typeof req.query.productId === 'string' ? req.query.productId : undefined;
+
+  const formulas = await prisma.formula.findMany({
+    where: productId ? { productId } : undefined,
+    orderBy: { createdAt: 'asc' },
+    include: {
+      product: { select: { id: true, name: true, slug: true, accentColor: true } },
+      _count: { select: { subscriptions: true } },
+    },
+  });
+
+  sendSuccess(res, formulas);
+});
+
+export const createFormula = asyncHandler(async (req: Request, res: Response) => {
+  const { productId, name, description, guarantees, pricingGrid, isActive, isPrivate } = req.body;
+  if (!productId || !name || !guarantees || !pricingGrid) {
+    throw AppError.badRequest('productId, name, guarantees et pricingGrid sont requis');
+  }
+
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) throw AppError.notFound('Produit introuvable');
+
+  const formula = await prisma.formula.create({
+    data: {
+      productId,
+      name,
+      description: description ?? null,
+      guarantees,
+      pricingGrid,
+      isActive: isActive ?? true,
+      isPrivate: isPrivate ?? false,
+    },
+  });
+
+  sendCreated(res, formula, 'Formule créée');
+});
+
+export const updateFormula = asyncHandler(async (req: Request, res: Response) => {
+  const { name, description, guarantees, pricingGrid, isActive, isPrivate } = req.body;
+
+  const formula = await prisma.formula.findUnique({ where: { id: req.params.id } });
+  if (!formula) throw AppError.notFound('Formule introuvable');
+
+  const updated = await prisma.formula.update({
+    where: { id: req.params.id },
+    data: {
+      ...(name !== undefined && { name }),
+      ...(description !== undefined && { description }),
+      ...(guarantees !== undefined && { guarantees }),
+      ...(pricingGrid !== undefined && { pricingGrid }),
+      ...(isActive !== undefined && { isActive }),
+      ...(isPrivate !== undefined && { isPrivate }),
+      version: { increment: 1 },
+    },
+  });
+
+  sendSuccess(res, updated, 'Formule mise à jour');
+});
+
+export const toggleFormula = asyncHandler(async (req: Request, res: Response) => {
+  const formula = await prisma.formula.findUnique({ where: { id: req.params.id } });
+  if (!formula) throw AppError.notFound('Formule introuvable');
+
+  const updated = await prisma.formula.update({
+    where: { id: req.params.id },
+    data: { isActive: !formula.isActive },
+  });
+
+  sendSuccess(res, updated, `Formule ${updated.isActive ? 'activée' : 'désactivée'}`);
+});
+
+// ─────────────────────────────────────────────
+// SINISTRES
+// ─────────────────────────────────────────────
+
+export const listClaims = asyncHandler(async (req: Request, res: Response) => {
+  const page = Math.max(1, parseInt(String(req.query.page || '1')));
+  const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit || '20'))));
+  const skip = (page - 1) * limit;
+
+  const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+  const assignedTo = typeof req.query.assignedTo === 'string' ? req.query.assignedTo : undefined;
+  const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+
+  const where: Record<string, unknown> = {};
+  if (status) where.status = status;
+  if (assignedTo === 'unassigned') {
+    where.assignedTo = null;
+  } else if (assignedTo) {
+    where.assignedTo = assignedTo;
+  }
+  if (search) {
+    where.OR = [
+      { claimNumber: { contains: search, mode: 'insensitive' } },
+      { nature: { contains: search, mode: 'insensitive' } },
+      { contractNumber: { contains: search, mode: 'insensitive' } },
+      { client: { fullName: { contains: search, mode: 'insensitive' } } },
+    ];
+  }
+
+  const [total, data] = await Promise.all([
+    prisma.claim.count({ where }),
+    prisma.claim.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        client: { select: { id: true, fullName: true, phone: true, username: true } },
+        _count: { select: { notes: true } },
+      },
+    }),
+  ]);
+
+  sendPaginated(res, data, { total, page, limit, totalPages: Math.ceil(total / limit) });
+});
+
+export const getClaim = asyncHandler(async (req: Request, res: Response) => {
+  const claim = await prisma.claim.findUnique({
+    where: { id: req.params.id },
+    include: {
+      client: { select: { id: true, fullName: true, phone: true, email: true, username: true } },
+      notes: { orderBy: { createdAt: 'asc' } },
+    },
+  });
+
+  if (!claim) throw AppError.notFound('Sinistre introuvable');
+  sendSuccess(res, claim);
+});
+
+export const updateClaimStatus = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { status } = req.body;
+  if (!status) throw AppError.badRequest('Statut requis');
+
+  const claim = await prisma.claim.findUnique({ where: { id: req.params.id } });
+  if (!claim) throw AppError.notFound('Sinistre introuvable');
+
+  const updated = await prisma.claim.update({
+    where: { id: req.params.id },
+    data: { status },
+  });
+
+  sendSuccess(res, updated, 'Statut du sinistre mis à jour');
+});
+
+export const assignClaim = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { adminId } = req.body;
+
+  const claim = await prisma.claim.findUnique({ where: { id: req.params.id } });
+  if (!claim) throw AppError.notFound('Sinistre introuvable');
+
+  if (adminId) {
+    const admin = await prisma.adminUser.findUnique({ where: { id: adminId } });
+    if (!admin) throw AppError.notFound('Administrateur introuvable');
+  }
+
+  const updated = await prisma.claim.update({
+    where: { id: req.params.id },
+    data: {
+      assignedTo: adminId ?? null,
+      status: adminId ? 'UNDER_REVIEW' : 'DECLARED',
+    },
+  });
+
+  sendSuccess(res, updated, adminId ? 'Sinistre affecté' : 'Affectation retirée');
+});
+
+export const addClaimNote = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { content, isInternal } = req.body;
+  if (!content) throw AppError.badRequest('Contenu de la note requis');
+
+  const claim = await prisma.claim.findUnique({ where: { id: req.params.id } });
+  if (!claim) throw AppError.notFound('Sinistre introuvable');
+
+  const note = await prisma.claimNote.create({
+    data: {
+      claimId: req.params.id,
+      authorId: req.user!.id,
+      authorRole: req.user!.role ?? 'ADMIN',
+      content,
+      isInternal: isInternal ?? true,
+    },
+  });
+
+  sendCreated(res, note, 'Note ajoutée');
+});
+
+// ─────────────────────────────────────────────
+// RAPPORTS
+// ─────────────────────────────────────────────
+
+export const getReportsOverview = asyncHandler(async (_req: Request, res: Response) => {
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const endOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+
+  const [
+    totalSubscriptions,
+    activeSubscriptions,
+    subsThisMonth,
+    subsPrevMonth,
+    totalClaims,
+    openClaims,
+    claimsThisMonth,
+    claimsPrevMonth,
+    totalClients,
+    clientsThisMonth,
+    subsByStatus,
+    claimsByStatus,
+    subsByProduct,
+  ] = await Promise.all([
+    prisma.subscription.count(),
+    prisma.subscription.count({ where: { status: 'ACTIVE' } }),
+    prisma.subscription.count({ where: { createdAt: { gte: startOfMonth } } }),
+    prisma.subscription.count({ where: { createdAt: { gte: startOfPrevMonth, lte: endOfPrevMonth } } }),
+    prisma.claim.count(),
+    prisma.claim.count({ where: { status: { in: ['DECLARED', 'UNDER_REVIEW', 'MISSING_DOCUMENTS'] } } }),
+    prisma.claim.count({ where: { createdAt: { gte: startOfMonth } } }),
+    prisma.claim.count({ where: { createdAt: { gte: startOfPrevMonth, lte: endOfPrevMonth } } }),
+    prisma.client.count(),
+    prisma.client.count({ where: { createdAt: { gte: startOfMonth } } }),
+    prisma.subscription.groupBy({ by: ['status'], _count: { id: true } }),
+    prisma.claim.groupBy({ by: ['status'], _count: { id: true } }),
+    prisma.subscription.groupBy({
+      by: ['productId'],
+      _count: { id: true },
+      orderBy: { _count: { id: 'desc' } },
+    }),
+  ]);
+
+  // Résoudre les noms des produits
+  const productIds = subsByProduct.map((s) => s.productId);
+  const products = await prisma.product.findMany({
+    where: { id: { in: productIds } },
+    select: { id: true, name: true, accentColor: true },
+  });
+  const productMap = Object.fromEntries(products.map((p) => [p.id, p]));
+
+  sendSuccess(res, {
+    subscriptions: {
+      total: totalSubscriptions,
+      active: activeSubscriptions,
+      thisMonth: subsThisMonth,
+      prevMonth: subsPrevMonth,
+      byStatus: subsByStatus.map((s) => ({ status: s.status, count: s._count.id })),
+    },
+    claims: {
+      total: totalClaims,
+      open: openClaims,
+      thisMonth: claimsThisMonth,
+      prevMonth: claimsPrevMonth,
+      byStatus: claimsByStatus.map((s) => ({ status: s.status, count: s._count.id })),
+    },
+    clients: {
+      total: totalClients,
+      thisMonth: clientsThisMonth,
+    },
+    subscriptionsByProduct: subsByProduct.map((s) => ({
+      productId: s.productId,
+      productName: productMap[s.productId]?.name ?? s.productId,
+      accentColor: productMap[s.productId]?.accentColor ?? '#6B7280',
+      count: s._count.id,
+    })),
+  });
+});
+
+// ─────────────────────────────────────────────
+// UTILISATEURS ADMIN
+// ─────────────────────────────────────────────
+
+export const listAdminUsers = asyncHandler(async (_req: Request, res: Response) => {
+  const users = await prisma.adminUser.findMany({
+    orderBy: { createdAt: 'asc' },
+    select: {
+      id: true,
+      email: true,
+      fullName: true,
+      role: true,
+      isActive: true,
+      lastLoginAt: true,
+      createdAt: true,
+    },
+  });
+  sendSuccess(res, users);
+});
+
+export const createAdminUser = asyncHandler(async (req: Request, res: Response) => {
+  const { email, fullName, password, role } = req.body;
+  if (!email || !fullName || !password || !role) {
+    throw AppError.badRequest('email, fullName, password et role sont requis');
+  }
+
+  const existing = await prisma.adminUser.findUnique({ where: { email } });
+  if (existing) throw AppError.conflict('Cet email est déjà utilisé');
+
+  const passwordHash = await bcrypt.hash(password, 12);
+
+  const user = await prisma.adminUser.create({
+    data: { email, fullName, passwordHash, role, isActive: true },
+    select: { id: true, email: true, fullName: true, role: true, isActive: true, createdAt: true },
+  });
+
+  sendCreated(res, user, 'Utilisateur admin créé');
+});
+
+export const updateAdminUser = asyncHandler(async (req: Request, res: Response) => {
+  const { fullName, role, isActive, password } = req.body;
+
+  const user = await prisma.adminUser.findUnique({ where: { id: req.params.id } });
+  if (!user) throw AppError.notFound('Utilisateur introuvable');
+
+  const updateData: Record<string, unknown> = {};
+  if (fullName !== undefined) updateData.fullName = fullName;
+  if (role !== undefined) updateData.role = role;
+  if (isActive !== undefined) updateData.isActive = isActive;
+  if (password) updateData.passwordHash = await bcrypt.hash(password, 12);
+
+  const updated = await prisma.adminUser.update({
+    where: { id: req.params.id },
+    data: updateData,
+    select: { id: true, email: true, fullName: true, role: true, isActive: true, createdAt: true, lastLoginAt: true },
+  });
+
+  sendSuccess(res, updated, 'Utilisateur mis à jour');
 });

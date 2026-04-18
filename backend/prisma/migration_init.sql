@@ -400,12 +400,13 @@ VALUES
 ON CONFLICT DO NOTHING;
 
 -- Super Admin par défaut (MDP à changer obligatoirement)
--- MDP hash = 'Admin@2026' avec bcrypt rounds 12
+-- Identifiants : admin@simassurance.com / Admin@2026
+-- Hash bcrypt rounds 12
 INSERT INTO admin_users (email, full_name, password_hash, role, is_active)
 VALUES (
-  'admin@simassurances.com',
+  'admin@simassurance.com',
   'Super Administrateur',
-  '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4H5jc3.Ciy',
+  '$2b$12$zw8DN8zTiaV.muZkFvbX9e1kwESBtaBe3sy8nIWNB9e/O0c2FH1jO',
   'SUPER_ADMIN',
   TRUE
 )

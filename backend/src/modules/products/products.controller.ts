@@ -8,11 +8,10 @@ import { AppError } from '../../shared/errors';
 // Retourne tous les produits actifs avec leurs formules publiques actives
 export const listProducts = asyncHandler(async (_req: Request, res: Response) => {
   const products = await prisma.product.findMany({
-    where: { isActive: true },
     orderBy: { sortOrder: 'asc' },
     include: {
       formulas: {
-        where: { isActive: true, isPrivate: false },
+        where: { isPrivate: false },
         orderBy: { version: 'desc' },
         select: {
           id: true,

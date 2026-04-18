@@ -2,33 +2,119 @@ import bcrypt from 'bcryptjs';
 import { Prisma } from '@prisma/client';
 import { prisma } from './database';
 
-const PRODUCT_SLUG = 'individuel-accident';
-const ADMIN_EMAIL = 'admin@simas.ci';
-const ADMIN_PASSWORD = 'Admin123!';
+const ADMIN_EMAIL = 'admin@simassurance.com';
+const ADMIN_PASSWORD = 'Admin@2026';
 
-const productData = {
-  name: 'Individuel Accident',
-  slug: PRODUCT_SLUG,
-  description:
-    'Assurance individuelle accident conçue pour protéger les travailleurs, artisans et indépendants contre les risques du quotidien.',
-  accentColor: '#F97316',
-  isActive: true,
-  sortOrder: 1,
-};
-
-const formulaEntries = [
+// ── Produits ──────────────────────────────────────────────────────────────────
+const products = [
   {
-    id: 'individuel-accident-essentiel',
-    name: 'Formule Essentielle',
+    slug: 'individuel-accident',
+    name: 'Individuel Accident',
+    description: 'Assurance individuelle accident conçue pour protéger les travailleurs, artisans et indépendants contre les risques du quotidien.',
+    accentColor: '#F97316',
+    sortOrder: 1,
+  },
+  {
+    slug: 'deces',
+    name: 'Couverture Décès',
+    description: 'Protection financière pour votre famille en cas de décès. Garantissez leur avenir sereinement.',
+    accentColor: '#6366F1',
+    sortOrder: 2,
+  },
+  {
+    slug: 'secupro',
+    name: 'SecuPro',
+    description: 'Solution complète de protection pour les professionnels et entrepreneurs avec couverture responsabilité civile.',
+    accentColor: '#10B981',
+    sortOrder: 3,
+  },
+  {
+    slug: 'home',
+    name: 'Home Assurance',
+    description: 'Protégez votre maison et vos biens contre les risques du quotidien : incendie, vol, dégâts des eaux.',
+    accentColor: '#EC4899',
+    sortOrder: 4,
+  },
+];
+
+const formulasByProduct = {
+  'individuel-accident': [
+  {
+    id: 'individuel-accident-confort',
+    name: 'Confort',
     description: 'Couverture de base incluant indemnités journalières et invalidité partielle.',
     guarantees: [
-      { label: 'Indemnité journalière', included: true, amount: '10 000 FCFA/j' },
-      { label: 'Invalidité partielle', included: true, amount: '100 % de la prime' },
-      { label: 'Décès toutes causes', included: false },
-      { label: 'Assistance rapatriement', included: false },
+      { label: 'Décès Accidentel', included: true, amount: '250 000 FCFA' },
+      { label: 'Invalidité Permanente Totale', included: true, amount: '250 000 FCFA' },
+      { label: 'Frais Médicaux et Pharmaceutiques', included: true, amount: '150 000 FCFA' },
     ],
-    pricingGrid: { '1': 85000, '2': 95000, '3': 110000, '4': 130000 },
-    option1Surcharge: new Prisma.Decimal(25000),
+    pricingGrid: {
+      '1': 10000,
+      '2': 12000,
+      '3': 14000,
+      '4': 14000,
+    },
+    option1Surcharge: new Prisma.Decimal(1000),
+    option2Surcharges: [
+      {
+        dailyAmount: 1200,
+        byClass: { '1': 1200, '2': 1500, '3': 2000, '4': 2500 },
+      },
+      {
+        dailyAmount: 2000,
+        byClass: { '1': 2000, '2': 2700, '3': 3500, '4': 4500 },
+      },
+      {
+        dailyAmount: 4100,
+        byClass: { '1': 4100, '2': 5600, '3': 7000, '4': 9000 },
+      },
+      {
+        dailyAmount: 5000,
+        byClass: { '1': 5000, '2': 6400, '3': 8000, '4': 10000 },
+      },
+    ],
+    version: 1,
+  },
+  {
+    id: 'individuel-accident-premium',
+    name: 'Premium',
+    description: 'Protection renforcée avec assistance et indemnités plus élevées.',
+    guarantees: [
+      { label: 'Décès Accidentel', included: true, amount: '1 000 000 FCFA' },
+      { label: 'Invalidité Permanente Totale', included: true, amount: '1 000 000 FCFA' },
+      { label: 'Frais Médicaux et Pharmaceutiques', included: true, amount: '250 000 FCFA' },
+    ],
+    pricingGrid: {
+      '1': 12000,
+      '2': 15000,
+      '3': 18000,
+      '4': 22500,
+    },
+    option1Surcharge: new Prisma.Decimal(2000),
+    option2Surcharges: [
+      {
+        dailyAmount: 2000,
+        byClass: { '1': 17000, '2': 23000, '3': 29000, '4': 35000 },
+      },
+    ],
+    version: 1,
+  },
+  {
+    id: 'individuel-accident-prestige',
+    name: 'Prestige',
+    description: 'Couverture étendue avec garanties avancées et indemnités majorées.',
+    guarantees: [
+      { label: 'Décès Accidentel', included: true, amount: '2 000 000 FCFA' },
+      { label: 'Invalidité Permanente Totale', included: true, amount: '2 000 000 FCFA' },
+      { label: 'Frais Médicaux et Pharmaceutiques', included: true, amount: '300 000 FCFA' },
+    ],
+    pricingGrid: {
+      '1': 14000,
+      '2': 17000,
+      '3': 20500,
+      '4': 26500,
+    },
+    option1Surcharge: new Prisma.Decimal(1500),
     option2Surcharges: [
       {
         dailyAmount: 1500,
@@ -42,26 +128,213 @@ const formulaEntries = [
     version: 1,
   },
   {
-    id: 'individuel-accident-premium',
-    name: 'Formule Premium',
-    description: 'Protection renforcée avec assistance et indemnités plus élevées.',
+    id: 'individuel-accident-integrale',
+    name: 'Intégrale',
+    description: 'Protection maximale avec couverture complète et assistance premium.',
     guarantees: [
-      { label: 'Indemnité journalière', included: true, amount: '18 000 FCFA/j' },
-      { label: 'Invalidité partielle', included: true, amount: '120 % de la prime' },
-      { label: 'Décès toutes causes', included: true, amount: '25 000 FCFA' },
-      { label: 'Assistance rapatriement', included: true, amount: 'incluse' },
+      { label: 'Décès Accidentel', included: true, amount: '500 000 FCFA' },
+      { label: 'Invalidité Permanente Totale', included: true, amount: '500 000 FCFA' },
+      { label: 'Frais Médicaux et Pharmaceutiques', included: true, amount: '200 000 FCFA' },
     ],
-    pricingGrid: { '1': 120000, '2': 140000, '3': 165000, '4': 190000 },
-    option1Surcharge: new Prisma.Decimal(32000),
+    pricingGrid: {
+      '1': 10000,
+      '2': 12000,
+      '3': 14500,
+      '4': 17500,
+    },
+    option1Surcharge: new Prisma.Decimal(3000),
     option2Surcharges: [
       {
-        dailyAmount: 2000,
-        byClass: { '1': 17000, '2': 23000, '3': 29000, '4': 35000 },
+        dailyAmount: 3000,
+        byClass: { '1': 25000, '2': 32000, '3': 40000, '4': 50000 },
+      },
+      {
+        dailyAmount: 5000,
+        byClass: { '1': 40000, '2': 52000, '3': 64000, '4': 80000 },
       },
     ],
     version: 1,
   },
-];
+  ],
+  deces: [
+    {
+      id: 'deces-confort',
+      name: 'Confort',
+      description: 'Protection de base pour garantir le bien-être de votre famille.',
+      guarantees: [
+        { label: 'Capital décès', included: true, amount: '2 000 000 FCFA' },
+        { label: 'Dispense de prime en cas d\'invalidité', included: false },
+        { label: 'Rachat partiellement garanti', included: false },
+      ],
+      pricingGrid: { '1': 8500, '2': 9500, '3': 11000, '4': 13000 },
+      option1Surcharge: null,
+      option2Surcharges: null,
+      version: 1,
+    },
+    {
+      id: 'deces-premium',
+      name: 'Premium',
+      description: 'Protection renforcée avec capital décès augmenté.',
+      guarantees: [
+        { label: 'Capital décès', included: true, amount: '5 000 000 FCFA' },
+        { label: 'Dispense de prime en cas d\'invalidité', included: true },
+        { label: 'Rachat partiellement garanti', included: false },
+      ],
+      pricingGrid: { '1': 18500, '2': 21000, '3': 24500, '4': 28000 },
+      option1Surcharge: null,
+      option2Surcharges: null,
+      version: 1,
+    },
+    {
+      id: 'deces-prestige',
+      name: 'Prestige',
+      description: 'Couverture étendue avec capital décès majoré et avantages supplémentaires.',
+      guarantees: [
+        { label: 'Capital décès', included: true, amount: '8 000 000 FCFA' },
+        { label: 'Dispense de prime en cas d\'invalidité', included: true },
+        { label: 'Rachat partiellement garanti', included: true },
+      ],
+      pricingGrid: { '1': 28000, '2': 32000, '3': 37000, '4': 42000 },
+      option1Surcharge: null,
+      option2Surcharges: null,
+      version: 1,
+    },
+    {
+      id: 'deces-integrale',
+      name: 'Intégrale',
+      description: 'Protection maximale avec capital décès maximal et assistance complète.',
+      guarantees: [
+        { label: 'Capital décès', included: true, amount: '15 000 000 FCFA' },
+        { label: 'Dispense de prime en cas d\'invalidité', included: true },
+        { label: 'Rachat garanti à 100%', included: true },
+      ],
+      pricingGrid: { '1': 45000, '2': 52000, '3': 60000, '4': 68000 },
+      option1Surcharge: null,
+      option2Surcharges: null,
+      version: 1,
+    },
+  ],
+  secupro: [
+    {
+      id: 'secupro-confort',
+      name: 'Confort',
+      description: 'Protection responsabilité civile pour indépendants et TPE.',
+      guarantees: [
+        { label: 'Responsabilité civile professionnelle', included: true, amount: '100 M FCFA' },
+        { label: 'Dommages aux biens', included: true, amount: '20 M FCFA' },
+        { label: 'Couverture défense juridique', included: false },
+      ],
+      pricingGrid: { '1': 35000, '2': 42000, '3': 48000, '4': 55000 },
+      option1Surcharge: new Prisma.Decimal(8000),
+      option2Surcharges: null,
+      version: 1,
+    },
+    {
+      id: 'secupro-premium',
+      name: 'Premium',
+      description: 'Couverture intermédiaire pour PME avec assistance juridique basique.',
+      guarantees: [
+        { label: 'Responsabilité civile professionnelle', included: true, amount: '150 M FCFA' },
+        { label: 'Dommages aux biens', included: true, amount: '50 M FCFA' },
+        { label: 'Couverture défense juridique', included: true, amount: '8/5' },
+      ],
+      pricingGrid: { '1': 50000, '2': 60000, '3': 70000, '4': 82000 },
+      option1Surcharge: new Prisma.Decimal(10000),
+      option2Surcharges: null,
+      version: 1,
+    },
+    {
+      id: 'secupro-prestige',
+      name: 'Prestige',
+      description: 'Couverture étendue pour PME avec assistance juridique 24/7.',
+      guarantees: [
+        { label: 'Responsabilité civile professionnelle', included: true, amount: '200 M FCFA' },
+        { label: 'Dommages aux biens', included: true, amount: '75 M FCFA' },
+        { label: 'Couverture défense juridique', included: true, amount: '24/7' },
+      ],
+      pricingGrid: { '1': 58000, '2': 70000, '3': 82000, '4': 95000 },
+      option1Surcharge: new Prisma.Decimal(11000),
+      option2Surcharges: null,
+      version: 1,
+    },
+    {
+      id: 'secupro-integrale',
+      name: 'Intégrale',
+      description: 'Couverture complète pour PME avec assistance juridique premium.',
+      guarantees: [
+        { label: 'Responsabilité civile professionnelle', included: true, amount: '250 M FCFA' },
+        { label: 'Dommages aux biens', included: true, amount: '100 M FCFA' },
+        { label: 'Couverture défense juridique', included: true, amount: '24/7 Premium' },
+      ],
+      pricingGrid: { '1': 65000, '2': 78000, '3': 92000, '4': 105000 },
+      option1Surcharge: new Prisma.Decimal(12000),
+      option2Surcharges: null,
+      version: 1,
+    },
+  ],
+  home: [
+    {
+      id: 'home-confort',
+      name: 'Confort',
+      description: 'Protection basique de votre logement et mobilier.',
+      guarantees: [
+        { label: 'Incendie et explosion', included: true },
+        { label: 'Vol et cambriolage', included: true },
+        { label: 'Dégâts des eaux', included: true },
+        { label: 'Responsabilité civile', included: false },
+      ],
+      pricingGrid: { '1': 25000, '2': 28000, '3': 32000, '4': 36000 },
+      option1Surcharge: new Prisma.Decimal(5000),
+      option2Surcharges: null,
+      version: 1,
+    },
+    {
+      id: 'home-premium',
+      name: 'Premium',
+      description: 'Couverture renforcée avec assistance 24/7 et garanties élargies.',
+      guarantees: [
+        { label: 'Incendie et explosion', included: true },
+        { label: 'Vol et cambriolage', included: true },
+        { label: 'Dégâts des eaux', included: true },
+        { label: 'Responsabilité civile', included: true },
+      ],
+      pricingGrid: { '1': 42000, '2': 48000, '3': 56000, '4': 64000 },
+      option1Surcharge: new Prisma.Decimal(8000),
+      option2Surcharges: null,
+      version: 1,
+    },
+    {
+      id: 'home-prestige',
+      name: 'Prestige',
+      description: 'Protection étendue avec garanties premium et couverture renforcée.',
+      guarantees: [
+        { label: 'Incendie et explosion', included: true },
+        { label: 'Vol et cambriolage', included: true },
+        { label: 'Dégâts des eaux', included: true },
+        { label: 'Responsabilité civile', included: true },
+      ],
+      pricingGrid: { '1': 56000, '2': 64000, '3': 75000, '4': 86000 },
+      option1Surcharge: new Prisma.Decimal(10000),
+      option2Surcharges: null,
+      version: 1,
+    },
+    {
+      id: 'home-integrale',
+      name: 'Intégrale',
+      description: 'Protection maximale avec couverture complète et assistance premium 24/7.',
+      guarantees: [
+        { label: 'Incendie et explosion', included: true },
+        { label: 'Vol et cambriolage', included: true },
+        { label: 'Dégâts des eaux', included: true },
+        { label: 'Responsabilité civile', included: true },
+      ],
+      pricingGrid: { '1': 72000, '2': 82000, '3': 96000, '4': 110000 },
+      option1Surcharge: new Prisma.Decimal(12000),
+      option2Surcharges: null,
+      version: 1,
+    },
+  ],
+};
 
 const createAdminUser = async () => {
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
@@ -69,14 +342,14 @@ const createAdminUser = async () => {
   await prisma.adminUser.upsert({
     where: { email: ADMIN_EMAIL },
     update: {
-      fullName: 'Super Admin SIM Assurances',
+      fullName: 'Super Administrateur',
       passwordHash,
       role: 'SUPER_ADMIN',
       isActive: true,
     },
     create: {
       email: ADMIN_EMAIL,
-      fullName: 'Super Admin SIM Assurances',
+      fullName: 'Super Administrateur',
       passwordHash,
       role: 'SUPER_ADMIN',
       isActive: true,
@@ -85,62 +358,71 @@ const createAdminUser = async () => {
 };
 
 const createProductData = async () => {
-  await prisma.product.upsert({
-    where: { slug: PRODUCT_SLUG },
-    update: {
-      name: productData.name,
-      description: productData.description,
-      accentColor: productData.accentColor,
-      isActive: productData.isActive,
-      sortOrder: productData.sortOrder,
-    },
-    create: {
-      ...productData,
-      formulas: {
-        create: formulaEntries.map((formula) => ({
+  for (const product of products) {
+    const formulas = formulasByProduct[product.slug as keyof typeof formulasByProduct] || [];
+
+    await prisma.product.upsert({
+      where: { slug: product.slug },
+      update: {
+        name: product.name,
+        description: product.description,
+        accentColor: product.accentColor,
+        isActive: true,
+        sortOrder: product.sortOrder,
+      },
+      create: {
+        slug: product.slug,
+        name: product.name,
+        description: product.description,
+        accentColor: product.accentColor,
+        isActive: true,
+        sortOrder: product.sortOrder,
+        formulas: {
+          create: formulas.map((formula) => ({
+            id: formula.id,
+            name: formula.name,
+            description: formula.description,
+            guarantees: formula.guarantees,
+            pricingGrid: formula.pricingGrid,
+            option1Surcharge: formula.option1Surcharge ?? undefined,
+            option2Surcharges: formula.option2Surcharges ?? undefined,
+            isActive: true,
+            isPrivate: false,
+            version: formula.version,
+          })),
+        },
+      },
+    });
+
+    for (const formula of formulas) {
+      await prisma.formula.upsert({
+        where: { id: formula.id },
+        update: {
+          name: formula.name,
+          description: formula.description,
+          guarantees: formula.guarantees,
+          pricingGrid: formula.pricingGrid,
+          option1Surcharge: formula.option1Surcharge ?? undefined,
+          option2Surcharges: formula.option2Surcharges ?? undefined,
+          isActive: true,
+          isPrivate: false,
+          version: formula.version,
+        },
+        create: {
           id: formula.id,
           name: formula.name,
           description: formula.description,
           guarantees: formula.guarantees,
           pricingGrid: formula.pricingGrid,
-          option1Surcharge: formula.option1Surcharge,
-          option2Surcharges: formula.option2Surcharges,
+          option1Surcharge: formula.option1Surcharge ?? undefined,
+          option2Surcharges: formula.option2Surcharges ?? undefined,
           isActive: true,
           isPrivate: false,
           version: formula.version,
-        })),
-      },
-    },
-  });
-
-  for (const formula of formulaEntries) {
-    await prisma.formula.upsert({
-      where: { id: formula.id },
-      update: {
-        name: formula.name,
-        description: formula.description,
-        guarantees: formula.guarantees,
-        pricingGrid: formula.pricingGrid,
-        option1Surcharge: formula.option1Surcharge,
-        option2Surcharges: formula.option2Surcharges,
-        isActive: true,
-        isPrivate: false,
-        version: formula.version,
-      },
-      create: {
-        id: formula.id,
-        name: formula.name,
-        description: formula.description,
-        guarantees: formula.guarantees,
-        pricingGrid: formula.pricingGrid,
-        option1Surcharge: formula.option1Surcharge,
-        option2Surcharges: formula.option2Surcharges,
-        isActive: true,
-        isPrivate: false,
-        version: formula.version,
-        product: { connect: { slug: PRODUCT_SLUG } },
-      },
-    });
+          product: { connect: { slug: product.slug } },
+        },
+      });
+    }
   }
 };
 
@@ -149,7 +431,7 @@ const main = async () => {
   await createAdminUser();
   await createProductData();
 
-  console.log(`Produit '${productData.name}' et utilisateur admin '${ADMIN_EMAIL}' ajoutés.`);
+  console.log(`✅ Séeding complété : ${products.length} produits et utilisateur admin '${ADMIN_EMAIL}' ajoutés.`);
   process.exit(0);
 };
 

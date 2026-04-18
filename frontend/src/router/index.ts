@@ -24,9 +24,11 @@ const router = createRouter({
       path: '/auth',
       component: () => import('@/layouts/AuthLayout.vue'),
       children: [
-        { path: 'login', name: 'ClientLogin', component: () => import('@/views/auth/ClientLoginView.vue'), meta: { guest: true } },
-        { path: 'change-password', name: 'ChangePassword', component: () => import('@/views/auth/ChangePasswordView.vue'), meta: { requiresAuth: true } },
+        // Clients
+        { path: 'login', name: 'Login', component: () => import('@/views/auth/ClientLoginView.vue'), meta: { guest: true } },
+        // Admins
         { path: 'admin/login', name: 'AdminLogin', component: () => import('@/views/auth/AdminLoginView.vue'), meta: { guest: true } },
+        { path: 'change-password', name: 'ChangePassword', component: () => import('@/views/auth/ChangePasswordView.vue'), meta: { requiresAuth: true } },
       ],
     },
 
@@ -59,6 +61,7 @@ const router = createRouter({
         { path: 'formulas', name: 'AdminFormulas', component: () => import('@/views/admin/FormulasView.vue') },
         { path: 'claims', name: 'AdminClaims', component: () => import('@/views/admin/ClaimsAdminView.vue') },
         { path: 'reports', name: 'AdminReports', component: () => import('@/views/admin/ReportsView.vue') },
+        { path: 'users', name: 'AdminUsers', component: () => import('@/views/admin/AdminUsersView.vue') },
       ],
     },
 
@@ -72,10 +75,9 @@ const router = createRouter({
 router.beforeEach((to) => {
   const auth = useAuthStore();
 
-  // Auth requise
+  // Auth requise — point d'entrée unique
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
-    const loginPath = to.meta.requiresAdmin ? '/auth/admin/login' : '/auth/login';
-    return { path: loginPath, query: { redirect: to.fullPath } };
+    return { path: '/auth/login', query: { redirect: to.fullPath } };
   }
 
   // Client seulement
@@ -84,7 +86,7 @@ router.beforeEach((to) => {
   // Admin seulement
   if (to.meta.requiresAdmin && auth.isAuthenticated && !auth.isAdmin) return '/403';
 
-  // Guest → déjà connecté
+  // Déjà connecté → rediriger vers le bon espace
   if (to.meta.guest && auth.isAuthenticated) {
     return auth.isAdmin ? '/admin/dashboard' : '/client/dashboard';
   }
