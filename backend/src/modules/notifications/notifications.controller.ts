@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import { asyncHandler } from '@/shared/asyncHandler';
-import { sendResponse, AppError } from '@/shared/response';
+import { asyncHandler } from '../../shared/asyncHandler';
+import { sendResponse, AppError } from '../../shared/response';
 import { notificationsService } from './notifications.service';
 
 /**
