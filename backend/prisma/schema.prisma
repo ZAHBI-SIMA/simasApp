@@ -324,6 +324,8 @@ model AdminUser {
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
 
+  notifications AdminNotification[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -350,6 +352,27 @@ model ClientNotification {
 
   @@index([clientId])
   @@map("client_notifications")
+}
+
+model AdminNotification {
+  id        String   @id @default(cuid())
+  adminId   String
+  admin     AdminUser @relation(fields: [adminId], references: [id])
+
+  type      String   // claim | subscription | user | system | message
+  title     String
+  message   String
+  link      String?  // URL to navigate to (ex: /admin/claims/123)
+  isRead    Boolean  @default(false)
+  data      Json?    // Extra metadata
+
+  createdAt DateTime @default(now())
+  readAt    DateTime?
+
+  @@index([adminId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("admin_notifications")
 }
 
 // ─────────────────────────────────────────────

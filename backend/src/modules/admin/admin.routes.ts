@@ -23,6 +23,7 @@ import {
   createAdminUser,
   updateAdminUser,
 } from './admin.controller';
+import notificationsRoutes from '../notifications/notifications.routes';
 
 const router = Router();
 
@@ -63,5 +64,8 @@ router.get('/reports/overview', getReportsOverview);
 router.get('/users', listAdminUsers);
 router.post('/users', createAdminUser);
 router.patch('/users/:id', updateAdminUser);
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+router.use('/notifications', notificationsRoutes);
 
 export default router;
