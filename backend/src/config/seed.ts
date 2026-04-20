@@ -13,6 +13,7 @@ const products = [
     description: 'Assurance individuelle accident conçue pour protéger les travailleurs, artisans et indépendants contre les risques du quotidien.',
     accentColor: '#F97316',
     sortOrder: 1,
+    category: 'accident',
   },
   {
     slug: 'deces',
@@ -20,6 +21,7 @@ const products = [
     description: 'Protection financière pour votre famille en cas de décès. Garantissez leur avenir sereinement.',
     accentColor: '#6366F1',
     sortOrder: 2,
+    category: 'life',
   },
   {
     slug: 'secupro',
@@ -27,6 +29,7 @@ const products = [
     description: 'Solution complète de protection pour les professionnels et entrepreneurs avec couverture responsabilité civile.',
     accentColor: '#10B981',
     sortOrder: 3,
+    category: 'professional',
   },
   {
     slug: 'home',
@@ -34,6 +37,7 @@ const products = [
     description: 'Protégez votre maison et vos biens contre les risques du quotidien : incendie, vol, dégâts des eaux.',
     accentColor: '#EC4899',
     sortOrder: 4,
+    category: 'property',
   },
   {
     slug: 'relax-sante',
@@ -42,8 +46,48 @@ const products = [
       "Couverture santé familiale complète en Côte d'Ivoire : consultations, pharmacie, hospitalisation, maternité, dentaire et optique. 4 barèmes au choix (Essentiel, Équilibre, Confort, VIP) pour s'adapter à chaque budget. Âge limite de souscription : 60 ans.",
     accentColor: '#14B8A6',
     sortOrder: 5,
+    category: 'health',
   },
 ];
+
+// ── Données partagées santé (affections chroniques, remises groupe, carences) ──
+const RELAX_SANTE_CHRONIC_CONDITIONS = [
+  { name: 'Adénome de la prostate', rate: 100, requiresHospOption: true },
+  { name: 'Asthme', rate: 30, requiresHospOption: true },
+  { name: 'Diabète', rate: 100, requiresHospOption: true },
+  { name: 'Drépanocytose', rate: 50, requiresHospOption: true },
+  { name: 'Dysthyroïdie (hyper/hypothyroïdie/goître)', rate: 100, requiresHospOption: true },
+  { name: 'Épilepsie', excluded: true, note: 'Non garanti' },
+  { name: 'Glaucome', rate: 50, requiresHospOption: true },
+  { name: 'Goutte', rate: 50, requiresHospOption: true },
+  { name: 'Hépatite virale', excluded: true },
+  { name: 'Hernie discale', excluded: true },
+  { name: 'Hypertension artérielle (HTA)', rate: 100, requiresHospOption: true },
+  { name: 'Fibrome utérin', rate: 100, requiresHospOption: true },
+  { name: 'Kyste ovarien', rate: 100, requiresHospOption: true },
+  { name: 'Hypercholestérolémie', rate: 50, requiresHospOption: true },
+  { name: 'HTA + Diabète', excluded: true },
+  { name: 'HTA + Diabète + Hypercholestérolémie', excluded: true },
+  { name: 'Cancer', excluded: true },
+  { name: 'VIH', excluded: true, note: 'Non garanti (PEC de l\'État)' },
+  { name: 'Insuffisance rénale', excluded: true },
+  { name: 'Fibrome utérin + Kyste ovarien', rate: 100, requiresHospOption: true },
+];
+
+const RELAX_SANTE_GROUP_DISCOUNTS = [
+  { minCount: 50, maxCount: 99, rate: 1.5, unit: 'individuals' },
+  { minCount: 100, maxCount: 149, rate: 2.5, unit: 'individuals' },
+  { minCount: 150, maxCount: 299, rate: 3, unit: 'individuals' },
+  { minCount: 300, maxCount: null, rate: 5, unit: 'individuals' },
+  { minCount: 11, maxCount: 20, rate: 1.5, unit: 'families' },
+  { minCount: 21, maxCount: 30, rate: 2.5, unit: 'families' },
+  { minCount: 31, maxCount: 60, rate: 3, unit: 'families' },
+  { minCount: 61, maxCount: null, rate: 5, unit: 'families' },
+];
+
+const RELAX_SANTE_WAITING_PERIODS = { maternity: 270, hospitalization: 4 }; // jours
+const RELAX_SANTE_MAX_AGE = 60;
+const RELAX_SANTE_TERRITORIALITY = 'CI';
 
 const formulasByProduct = {
   'individuel-accident': [
@@ -367,6 +411,15 @@ const formulasByProduct = {
       pricingGrid: { '1': 101000, '2': 146000, '3': 260000, '4': 52000 },
       option1Surcharge: null,
       option2Surcharges: null,
+      coverageRate: 70,
+      annualCapPerPerson: new Prisma.Decimal(500000),
+      annualCapPerFamily: new Prisma.Decimal(1000000),
+      territoriality: RELAX_SANTE_TERRITORIALITY,
+      householdPricing: { individual: 101000, duo: 146000, family: 260000, extraChild: 52000 },
+      waitingPeriods: RELAX_SANTE_WAITING_PERIODS,
+      maxSubscriptionAge: RELAX_SANTE_MAX_AGE,
+      chronicConditions: RELAX_SANTE_CHRONIC_CONDITIONS,
+      groupDiscounts: RELAX_SANTE_GROUP_DISCOUNTS,
       version: 1,
     },
     {
@@ -393,6 +446,15 @@ const formulasByProduct = {
       pricingGrid: { '1': 101000, '2': 199000, '3': 354000, '4': 70000 },
       option1Surcharge: null,
       option2Surcharges: null,
+      coverageRate: 80,
+      annualCapPerPerson: new Prisma.Decimal(500000),
+      annualCapPerFamily: new Prisma.Decimal(1000000),
+      territoriality: RELAX_SANTE_TERRITORIALITY,
+      householdPricing: { individual: 101000, duo: 199000, family: 354000, extraChild: 70000 },
+      waitingPeriods: RELAX_SANTE_WAITING_PERIODS,
+      maxSubscriptionAge: RELAX_SANTE_MAX_AGE,
+      chronicConditions: RELAX_SANTE_CHRONIC_CONDITIONS,
+      groupDiscounts: RELAX_SANTE_GROUP_DISCOUNTS,
       version: 1,
     },
     {
@@ -420,6 +482,15 @@ const formulasByProduct = {
       pricingGrid: { '1': 0, '2': 0, '3': 470116, '4': 91633 },
       option1Surcharge: null,
       option2Surcharges: null,
+      coverageRate: 80,
+      annualCapPerPerson: new Prisma.Decimal(750000),
+      annualCapPerFamily: new Prisma.Decimal(1500000),
+      territoriality: RELAX_SANTE_TERRITORIALITY,
+      householdPricing: { individual: null, duo: null, family: 470116, extraChild: 91633 },
+      waitingPeriods: RELAX_SANTE_WAITING_PERIODS,
+      maxSubscriptionAge: RELAX_SANTE_MAX_AGE,
+      chronicConditions: RELAX_SANTE_CHRONIC_CONDITIONS,
+      groupDiscounts: RELAX_SANTE_GROUP_DISCOUNTS,
       version: 1,
     },
     {
@@ -448,6 +519,15 @@ const formulasByProduct = {
       pricingGrid: { '1': 0, '2': 0, '3': 612282, '4': 118133 },
       option1Surcharge: null,
       option2Surcharges: null,
+      coverageRate: 80,
+      annualCapPerPerson: new Prisma.Decimal(1000000),
+      annualCapPerFamily: new Prisma.Decimal(2500000),
+      territoriality: RELAX_SANTE_TERRITORIALITY,
+      householdPricing: { individual: null, duo: null, family: 612282, extraChild: 118133 },
+      waitingPeriods: RELAX_SANTE_WAITING_PERIODS,
+      maxSubscriptionAge: RELAX_SANTE_MAX_AGE,
+      chronicConditions: RELAX_SANTE_CHRONIC_CONDITIONS,
+      groupDiscounts: RELAX_SANTE_GROUP_DISCOUNTS,
       version: 1,
     },
   ],
@@ -486,6 +566,7 @@ const createProductData = async () => {
         accentColor: product.accentColor,
         isActive: true,
         sortOrder: product.sortOrder,
+        category: product.category,
       },
       create: {
         slug: product.slug,
@@ -494,24 +575,24 @@ const createProductData = async () => {
         accentColor: product.accentColor,
         isActive: true,
         sortOrder: product.sortOrder,
-        formulas: {
-          create: formulas.map((formula) => ({
-            id: formula.id,
-            name: formula.name,
-            description: formula.description,
-            guarantees: formula.guarantees,
-            pricingGrid: formula.pricingGrid,
-            option1Surcharge: formula.option1Surcharge ?? undefined,
-            option2Surcharges: formula.option2Surcharges ?? undefined,
-            isActive: true,
-            isPrivate: false,
-            version: formula.version,
-          })),
-        },
+        category: product.category,
       },
     });
 
     for (const formula of formulas) {
+      // Champs santé optionnels (présents uniquement sur les formules RelaxSanté)
+      const healthFields = {
+        coverageRate: (formula as any).coverageRate ?? null,
+        annualCapPerPerson: (formula as any).annualCapPerPerson ?? null,
+        annualCapPerFamily: (formula as any).annualCapPerFamily ?? null,
+        territoriality: (formula as any).territoriality ?? null,
+        householdPricing: (formula as any).householdPricing ?? Prisma.JsonNull,
+        waitingPeriods: (formula as any).waitingPeriods ?? Prisma.JsonNull,
+        maxSubscriptionAge: (formula as any).maxSubscriptionAge ?? null,
+        chronicConditions: (formula as any).chronicConditions ?? Prisma.JsonNull,
+        groupDiscounts: (formula as any).groupDiscounts ?? Prisma.JsonNull,
+      };
+
       await prisma.formula.upsert({
         where: { id: formula.id },
         update: {
@@ -519,11 +600,12 @@ const createProductData = async () => {
           description: formula.description,
           guarantees: formula.guarantees,
           pricingGrid: formula.pricingGrid,
-          option1Surcharge: formula.option1Surcharge ?? undefined,
-          option2Surcharges: formula.option2Surcharges ?? undefined,
+          option1Surcharge: formula.option1Surcharge ?? null,
+          option2Surcharges: formula.option2Surcharges ?? Prisma.JsonNull,
           isActive: true,
           isPrivate: false,
           version: formula.version,
+          ...healthFields,
         },
         create: {
           id: formula.id,
@@ -531,12 +613,13 @@ const createProductData = async () => {
           description: formula.description,
           guarantees: formula.guarantees,
           pricingGrid: formula.pricingGrid,
-          option1Surcharge: formula.option1Surcharge ?? undefined,
-          option2Surcharges: formula.option2Surcharges ?? undefined,
+          option1Surcharge: formula.option1Surcharge ?? null,
+          option2Surcharges: formula.option2Surcharges ?? Prisma.JsonNull,
           isActive: true,
           isPrivate: false,
           version: formula.version,
           product: { connect: { slug: product.slug } },
+          ...healthFields,
         },
       });
     }

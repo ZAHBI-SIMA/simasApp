@@ -57,12 +57,16 @@ enum ActivityClass {
 
 model Product {
   id          String   @id @default(cuid())
-  slug        String   @unique // individuel-accident | deces | secupro | home
+  slug        String   @unique // individuel-accident | deces | secupro | home | relax-sante
   name        String
   description String
   accentColor String   // #F97316 | #EAB308 | #EF4444 | #3B82F6
   isActive    Boolean  @default(false)
   sortOrder   Int      @default(0)
+
+  // Catégorie métier : "health" (santé), "accident", "life" (vie), "property" (biens), "professional"
+  // Utilisé pour router vers les parcours de souscription spécifiques (ex: santé = config famille, pas classe de risque)
+  category String @default("general")
 
   formulas      Formula[]
   subscriptions Subscription[]
@@ -93,6 +97,37 @@ model Formula {
   // Option 2 — Indemnité Journalière (surprime annuelle par montant journalier × classe)
   // Ex: [{ "dailyAmount": 1500, "byClass": { "1": 1200, "2": 2000, "3": 4100, "4": 5000 } }]
   option2Surcharges Json?
+
+  // ── Champs spécifiques produit santé (tous optionnels, null pour autres produits) ──
+
+  // Taux de remboursement appliqué par la formule (ex: 70 ou 80)
+  coverageRate Int?
+
+  // Plafonds annuels en FCFA (ex: 500000 / 1000000)
+  annualCapPerPerson Decimal? @db.Decimal(12, 2)
+  annualCapPerFamily Decimal? @db.Decimal(12, 2)
+
+  // Code ISO ou libellé de territorialité (ex: "CI" pour Côte d'Ivoire)
+  territoriality String?
+
+  // Tarification par configuration familiale (TTC annuel en FCFA)
+  // Ex: { "individual": 101000, "duo": 146000, "family": 260000, "extraChild": 52000 }
+  // null → utiliser pricingGrid standard (classe de risque)
+  householdPricing Json?
+
+  // Délais de carence en jours : { "maternity": 270, "hospitalization": 4, ... }
+  waitingPeriods Json?
+
+  // Âge maximum au jour de la souscription (ex: 60)
+  maxSubscriptionAge Int?
+
+  // Affections chroniques prises en charge avec surprime
+  // Ex: [{ "name": "Diabète", "rate": 100, "requiresHospOption": true }, { "name": "Asthme", "rate": 30, ... }]
+  chronicConditions Json?
+
+  // Remises collectives (groupes)
+  // Ex: [{ "minCount": 50, "maxCount": 99, "rate": 1.5, "unit": "individuals" }, ...]
+  groupDiscounts Json?
 
   isActive  Boolean @default(true)
   isPrivate Boolean @default(false) // Formule personnalisée (lien privé)
