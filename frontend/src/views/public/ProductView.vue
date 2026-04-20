@@ -186,7 +186,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, nextTick, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import {
   productsService,
   type Product,
@@ -198,6 +198,7 @@ import {
 } from '@/services/products.service';
 
 const route = useRoute();
+const router = useRouter();
 const product = ref<Product | null>(null);
 const loading = ref(true);
 const error = ref('');
@@ -271,10 +272,17 @@ function productIcon(slug: string): string {
 }
 
 async function loadProduct() {
+  // ── Redirection pour Relax Santé vers le questionnaire ──
+  const slug = route.params.slug as string;
+  if (slug === 'relax-sante') {
+    router.replace({ name: 'HealthQuestionnaire' });
+    return;
+  }
+
   loading.value = true;
   error.value = '';
   try {
-    const res = await productsService.getBySlug(route.params.slug as string);
+    const res = await productsService.getBySlug(slug);
     product.value = res.data;
     res.data.formulas.forEach((f: Formula) => {
       opts[f.id] = { option1: false, option2: null };

@@ -12,6 +12,9 @@ const router = createRouter({
       children: [
         { path: '', name: 'Home', component: () => import('@/views/public/HomeView.vue') },
         { path: 'produits/:slug', name: 'Product', component: () => import('@/views/public/ProductView.vue') },
+        // Health product questionnaire
+        { path: 'sante/admission', name: 'HealthQuestionnaire', component: () => import('@/views/products/HealthQuestionnairePage.vue') },
+        // Standard subscription flow
         { path: 'souscrire/:formulaId', name: 'Subscription', component: () => import('@/views/public/SubscriptionView.vue') },
         { path: 'eligibilite/:id', name: 'EligibilityResult', component: () => import('@/views/public/EligibilityResultView.vue') },
         { path: 'paiement/:id', name: 'Payment', component: () => import('@/views/public/PaymentView.vue') },
