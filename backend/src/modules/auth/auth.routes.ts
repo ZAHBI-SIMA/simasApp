@@ -6,6 +6,7 @@ import {
   clientLogin,
   clientChangePassword,
   adminLogin,
+  firebaseLogin,
   sendOtp,
   verifyOtp,
 } from './auth.controller';
@@ -21,6 +22,9 @@ router.post('/client/change-password', authenticate, asyncHandler(clientChangePa
 
 // ── Admin Auth ───────────────────────────────────────────────────────────────
 router.post('/admin/login', asyncHandler(adminLogin));
+
+// ── Firebase (Google + Email/Password) ──────────────────────────────────────
+router.post('/firebase', asyncHandler(firebaseLogin));
 
 // ── OTP ──────────────────────────────────────────────────────────────────────
 router.post('/otp/send', asyncHandler(sendOtp));

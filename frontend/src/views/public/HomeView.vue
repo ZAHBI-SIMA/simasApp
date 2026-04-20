@@ -120,6 +120,7 @@ const productIcon = (slug: string): string => {
     'deces': '🕊️',
     'secupro': '💼',
     'home': '🏠',
+    'relax-sante': '🩺',
   };
   return icons[slug] ?? '🛡️';
 };

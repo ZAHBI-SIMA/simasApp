@@ -267,7 +267,7 @@ const activityClasses = [
 ];
 
 function productIcon(slug: string): string {
-  return ({ 'individuel-accident': '🦺', 'deces': '🕊️', 'secupro': '💼', 'home': '🏠' } as any)[slug] ?? '🛡️';
+  return ({ 'individuel-accident': '🦺', 'deces': '🕊️', 'secupro': '💼', 'home': '🏠', 'relax-sante': '🩺' } as any)[slug] ?? '🛡️';
 }
 
 async function loadProduct() {

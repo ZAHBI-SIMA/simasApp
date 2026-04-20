@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { loginSchema, changePasswordSchema, verifyOtpSchema } from './auth.validator';
-import { loginClient, loginAdmin, changeClientPassword } from './auth.service';
+import { loginClient, loginAdmin, changeClientPassword, loginWithFirebase } from './auth.service';
 import { sendSuccess } from '../../shared/response';
 import { AppError } from '../../shared/errors';
 import { AuthRequest } from '../../types';
@@ -61,6 +61,18 @@ export const adminLogin = async (req: Request, res: Response): Promise<void> => 
 
   const result = await loginAdmin(parsed.data);
   sendSuccess(res, result, 'Connexion réussie');
+};
+
+// ── Firebase (Google + Email/Password) ──────────────────────────────────────
+
+export const firebaseLogin = async (req: Request, res: Response): Promise<void> => {
+  const { idToken } = req.body;
+  if (!idToken || typeof idToken !== 'string') {
+    throw AppError.badRequest('idToken Firebase requis');
+  }
+
+  const result = await loginWithFirebase(idToken);
+  sendSuccess(res, result, 'Connexion Firebase réussie');
 };
 
 // ── OTP (stub — implémentation Phase 3) ─────────────────────────────────────

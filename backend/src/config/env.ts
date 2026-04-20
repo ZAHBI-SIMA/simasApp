@@ -48,6 +48,9 @@ const envSchema = z.object({
 
   // Logging
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+
+  // Firebase Admin (service account JSON sérialisé en une ligne)
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
 });
 
 const result = envSchema.safeParse(process.env);
