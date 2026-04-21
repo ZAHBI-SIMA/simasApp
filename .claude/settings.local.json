@@ -17,7 +17,20 @@
       "Bash(where psql *)",
       "Bash(where.exe psql *)",
       "Bash(node check_admin.js)",
-      "Bash(curl -sS -X POST http://localhost:3000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@simassurance.com\",\"password\":\"Admin@2026\"}')"
+      "Bash(curl -sS -X POST http://localhost:3000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@simassurance.com\",\"password\":\"Admin@2026\"}')",
+      "Bash(npm run *)",
+      "Bash(echo \"PID=$!\")",
+      "Bash(curl -s -X POST http://localhost:3000/api/auth/login -H 'Content-Type: application/json' -d '{\"email\":\"admin@simassurance.com\",\"password\":\"Admin@2026\"}')",
+      "Bash(python -m json.tool)",
+      "Bash(curl -s -X POST http://localhost:3000/api/auth/login -H 'Content-Type: application/json' -d '{\\\\\"email\\\\\":\\\\\"admin@simassurance.com\\\\\",\\\\\"password\\\\\":\\\\\"Admin@2026\\\\\"}')",
+      "Bash(echo \"raw: $\\(curl -s -X POST http://localhost:3000/api/auth/login -H 'Content-Type: application/json' -d '{\\\\\"email\\\\\":\\\\\"admin@simassurance.com\\\\\",\\\\\"password\\\\\":\\\\\"Admin@2026\\\\\"}'\\)\")",
+      "Bash(python -m pip install --quiet pandas openpyxl)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5173/)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000/health)",
+      "Bash(curl -s -X POST http://localhost:5173/api/auth/login -H 'Content-Type: application/json' -d '{\"email\":\"admin@simassurance.com\",\"password\":\"Admin@2026\"}')",
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "Bash(findstr /I \"node.exe\")",
+      "Bash(powershell -Command \"Get-Process node -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, Path | Format-Table\")"
     ]
   }
 }

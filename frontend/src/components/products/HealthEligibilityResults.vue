@@ -117,6 +117,12 @@
       </div>
     </section>
 
+    <!-- AI Analysis -->
+    <HealthAIAnalysis 
+      :analysis="aiAnalysis"
+      :loading="loadingAnalysis"
+    />
+
     <!-- Actions -->
     <section class="results-actions">
       <SButton
@@ -149,17 +155,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import type { EligibilityResult, HealthCondition } from '@/types/index';
+import type { HealthAnalysis } from '@/services/health-analysis.service';
 import { HEALTH_CONDITIONS, getHealthCondition } from '@/services/health-eligibility.service';
+import { healthAnalysisService } from '@/services/health-analysis.service';
 import SBadge from '@/components/ui/SBadge.vue';
 import SButton from '@/components/ui/SButton.vue';
+import HealthAIAnalysis from './HealthAIAnalysis.vue';
 
 interface Props {
   result: EligibilityResult;
 }
 
-withDefaults(defineProps<Props>(), {});
+const props = defineProps<Props>();
 
 defineEmits<{
   back: [];
@@ -168,6 +177,32 @@ defineEmits<{
 }>();
 
 const isEligible = computed(() => props.result && props.result.status !== 'excluded');
+
+const aiAnalysis = ref<HealthAnalysis | null>(null);
+const loadingAnalysis = ref(false);
+
+/**
+ * Load AI analysis when component mounts
+ */
+onMounted(async () => {
+  loadingAnalysis.value = true;
+  try {
+    const analysis = await healthAnalysisService.analyzeResponse({
+      conditions: props.result.selectedConditions || [],
+      age: props.result.age || 0,
+      gender: props.result.gender || 'Other',
+      hasOtherConditions: props.result.hasOtherConditions || false,
+      eligibilityStatus: props.result.status,
+      surchargeRate: props.result.surchargeRate,
+    });
+    aiAnalysis.value = analysis;
+  } catch (error) {
+    console.error('Failed to load AI analysis:', error);
+    // Continue without analysis if it fails
+  } finally {
+    loadingAnalysis.value = false;
+  }
+});
 
 const calculateSurcharge = (baseAmount: number, surchargeRate: number | undefined): string => {
   if (!surchargeRate) return '0';

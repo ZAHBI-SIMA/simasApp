@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import dotenv from 'dotenv';
 
+// Load .env first
 dotenv.config();
+
+// Load .env.local to override (for local secrets)
+dotenv.config({ path: '.env.local' });
 
 /**
  * Validation fail-fast des variables d'environnement.

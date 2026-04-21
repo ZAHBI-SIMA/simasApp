@@ -89,6 +89,59 @@ const RELAX_SANTE_WAITING_PERIODS = { maternity: 270, hospitalization: 4 }; // j
 const RELAX_SANTE_MAX_AGE = 60;
 const RELAX_SANTE_TERRITORIALITY = 'CI';
 
+// ── Grille d'assurabilité RELAXSANTE (source: RELAXSANTE_Classement_Risques.xlsx) ──
+// Niveaux : 1=standard, 2=à surveiller, 3=analyse inf., 4=analyse sup., 5=non assurable
+const HEALTH_PATHOLOGIES = [
+  // Niveau 1
+  { code: 'CV02', label: 'Cholestérol élevé', category: '1-Cardiovasculaires', level: 1, commentary: 'Facteur de risque isolé mineur, traitement courant.', action: 'Accepter sans réserve' },
+  // Niveau 2
+  { code: 'CV01', label: 'Hypertension artérielle', category: '1-Cardiovasculaires', level: 2, commentary: 'Fréquente, traitable. Surprime possible si HTA sévère (stade 3).', action: 'Accepter + clause de suivi médical annuel' },
+  { code: 'PU01', label: 'Asthme', category: '2-Pulmonaires', level: 2, commentary: 'Fréquent, contrôlable. Surveiller fréquence des crises.', action: 'Accepter + clause de suivi médical annuel' },
+  { code: 'OC01', label: 'Glaucome', category: '3-Oculaires', level: 2, commentary: 'Pathologie chronique, coût prévisible. Surveiller évolution.', action: 'Accepter + clause de suivi médical annuel' },
+  { code: 'UR01', label: 'Maladie de la prostate (hors cancer)', category: '4-Urinaires', level: 2, commentary: 'HBP courante chez >50 ans, traitement standard.', action: 'Accepter + clause de suivi médical annuel' },
+  { code: 'GY01', label: 'Grossesse en cours', category: '6-Gynéco-obstétrique', level: 2, commentary: 'Assurable avec délai de carence maternité. Exclure >7 mois.', action: 'Accepter + clause de suivi médical annuel' },
+  { code: 'GY02', label: 'Fibrome utérin', category: '6-Gynéco-obstétrique', level: 2, commentary: "Fréquent en Afrique de l'Ouest. Surveiller taille et symptômes.", action: 'Accepter + clause de suivi médical annuel' },
+  { code: 'ME02', label: 'Hyper/hypothyroïdie ou goître', category: '7-Métaboliques', level: 2, commentary: 'Traitement substitutif standard. Surveillance biologique.', action: 'Accepter + clause de suivi médical annuel' },
+  { code: 'NR02', label: 'Goutte', category: '9-Neuro-rhumatologiques', level: 2, commentary: 'Fréquente, traitement connu. Surveillance alimentation/uricémie.', action: 'Accepter + clause de suivi médical annuel' },
+  { code: 'NR03', label: 'Hernie discale', category: '9-Neuro-rhumatologiques', level: 2, commentary: 'Risque chirurgical modéré. Surveillance posturale.', action: 'Accepter + clause de suivi médical annuel' },
+  // Niveau 3
+  { code: 'UR03', label: 'Autres maladies urinaires/rénales', category: '4-Urinaires', level: 3, commentary: 'Infections récurrentes, calculs. Analyse au cas par cas.', action: 'Soumettre au médecin-conseil pour avis' },
+  { code: 'DI03', label: 'Autres maladies digestives', category: '5-Digestifs', level: 3, commentary: 'Ulcères, RGO, etc. Selon sévérité.', action: 'Soumettre au médecin-conseil pour avis' },
+  { code: 'GY03', label: 'Kyste ovarien', category: '6-Gynéco-obstétrique', level: 3, commentary: 'Risque chirurgical. Analyse selon taille et type.', action: 'Soumettre au médecin-conseil pour avis' },
+  { code: 'ME03', label: 'Autres maladies métab./endocr.', category: '7-Métaboliques', level: 3, commentary: 'Obésité morbide, Cushing, etc. Au cas par cas.', action: 'Soumettre au médecin-conseil pour avis' },
+  { code: 'HE02', label: 'Autres maladies hématologiques', category: '8-Hématologiques', level: 3, commentary: 'Anémie chronique, thrombocytopénie, etc.', action: 'Soumettre au médecin-conseil pour avis' },
+  { code: 'NR04', label: 'Autres maladies neuro-rhumato.', category: '9-Neuro-rhumatologiques', level: 3, commentary: 'SEP, Parkinson, polyarthrite, etc. Selon sévérité.', action: 'Soumettre au médecin-conseil pour avis' },
+  { code: 'TU01', label: 'Tumeur bénigne', category: '10-Tumeurs', level: 3, commentary: 'Localisation et évolution déterminent le risque.', action: 'Soumettre au médecin-conseil pour avis' },
+  { code: 'AU01', label: 'Autres maladies non citées', category: '11-Autres', level: 3, commentary: 'VIH, maladies auto-immunes, etc. Analyse médicale requise.', action: 'Soumettre au médecin-conseil pour avis' },
+  // Niveau 4
+  { code: 'CV03', label: 'Autres maladies cardiovasculaires', category: '1-Cardiovasculaires', level: 4, commentary: 'Insuffisance cardiaque, AVC, etc. Exige bilan médical complet.', action: 'Analyse approfondie + certificat médical détaillé requis' },
+  { code: 'PU02', label: 'Autres maladies pulmonaires', category: '2-Pulmonaires', level: 4, commentary: 'BPCO, fibrose, etc. Risque élevé de sinistralité.', action: 'Analyse approfondie + certificat médical détaillé requis' },
+  { code: 'DI01', label: 'Hépatite virale', category: '5-Digestifs', level: 4, commentary: 'Hépatite B/C chronique : risque de cirrhose. Bilan hépatique requis.', action: 'Analyse approfondie + certificat médical détaillé requis' },
+  { code: 'ME01', label: 'Diabète', category: '7-Métaboliques', level: 4, commentary: 'Type 1 ou 2 non contrôlé : risque élevé. Contrôlé : analyse inf.', action: 'Analyse approfondie + certificat médical détaillé requis' },
+  { code: 'HE01', label: 'Drépanocytose', category: '8-Hématologiques', level: 4, commentary: 'Forme SS : non assurable. Forme AS (trait) : assurable à surveiller.', action: 'Analyse approfondie + certificat médical détaillé requis' },
+  { code: 'NR01', label: 'Épilepsie', category: '9-Neuro-rhumatologiques', level: 4, commentary: 'Fréquence des crises déterminante. Analyse supérieure si non contrôlée.', action: 'Analyse approfondie + certificat médical détaillé requis' },
+  // Niveau 5
+  { code: 'UR02', label: 'Insuffisance rénale chronique', category: '4-Urinaires', level: 5, commentary: 'Dialyse coûteuse, risque de sinistre majeur. Non assurable.', action: "Refuser ou exclure la pathologie du contrat" },
+  { code: 'DI02', label: 'Cirrhose du foie', category: '5-Digestifs', level: 5, commentary: 'Pronostic réservé, coûts élevés. Non assurable.', action: "Refuser ou exclure la pathologie du contrat" },
+  { code: 'TU02', label: 'Cancer', category: '10-Tumeurs', level: 5, commentary: 'Cancer actif : non assurable. En rémission >5 ans : analyse sup.', action: "Refuser ou exclure la pathologie du contrat" },
+];
+
+// Combinaisons explicites (R01-R13 hors R10/R14/R15/R16/R17/R18 qui sont algorithmiques)
+const HEALTH_COMBINATIONS = [
+  { code: 'R01', label: 'HTA + Diabète', pathologyCodes: ['CV01', 'ME01'], level: 5, commentary: 'Syndrome métabolique majeur. Risque cardiovasculaire multiplié par 3-4. Coûts prévisibles très élevés.', action: 'Refuser ou exclusion CV+métab.', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R02', label: 'HTA + Cholestérol élevé', pathologyCodes: ['CV01', 'CV02'], level: 3, commentary: 'Facteurs de risque CV cumulés mais traitables. Surveillance renforcée requise.', action: 'Analyse inf. + bilan lipidique', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R03', label: 'Diabète + Insuffisance rénale', pathologyCodes: ['ME01', 'UR02'], level: 5, commentary: 'Néphropathie diabétique. Dialyse quasi certaine. Sinistralité maximale.', action: 'Refus formel', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R04', label: 'Diabète + Drépanocytose SS', pathologyCodes: ['ME01', 'HE01'], level: 5, commentary: 'Double pathologie lourde, complications croisées majeures.', action: 'Refus formel', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R05', label: 'HTA + Insuffisance rénale', pathologyCodes: ['CV01', 'UR02'], level: 5, commentary: 'HTA accélère la dégradation rénale. Pronostic réservé.', action: 'Refus formel', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R06', label: 'Hépatite virale + Cirrhose', pathologyCodes: ['DI01', 'DI02'], level: 5, commentary: 'Évolution hépatique terminale probable. Non assurable.', action: 'Refus formel', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R07', label: 'Asthme + Autres maladies pulmonaires', pathologyCodes: ['PU01', 'PU02'], level: 4, commentary: "Comorbidité respiratoire. Risque d'hospitalisation fréquent.", action: 'Analyse supérieure', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R08', label: 'Diabète + HTA + Cholestérol (triade)', pathologyCodes: ['ME01', 'CV01', 'CV02'], level: 5, commentary: 'Syndrome métabolique complet. Risque AVC/IDM très élevé.', action: 'Refus formel', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R09', label: 'Épilepsie + Diabète', pathologyCodes: ['NR01', 'ME01'], level: 4, commentary: 'Interactions médicamenteuses et risque de complications croisées.', action: 'Analyse supérieure + avis neuro', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R11', label: 'Grossesse + Fibrome utérin', pathologyCodes: ['GY01', 'GY02'], level: 3, commentary: 'Risque de complications obstétricales (hémorragie, césarienne).', action: 'Analyse inf. + suivi gynéco', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R12', label: 'Grossesse + Drépanocytose', pathologyCodes: ['GY01', 'HE01'], level: 5, commentary: 'Grossesse à très haut risque, hospitalisation prolongée fréquente.', action: 'Refus ou exclusion maternité', cimaRef: 'Art. 62 Code CIMA' },
+  { code: 'R13', label: 'Goutte + Insuffisance rénale', pathologyCodes: ['NR02', 'UR02'], level: 4, commentary: 'Aggravation mutuelle des deux pathologies.', action: 'Analyse supérieure', cimaRef: 'Art. 62 Code CIMA' },
+];
+
 const formulasByProduct = {
   'individuel-accident': [
   {
@@ -626,12 +679,70 @@ const createProductData = async () => {
   }
 };
 
+const createHealthRiskData = async () => {
+  // Upsert des pathologies (grille d'assurabilité RelaxSanté)
+  for (let i = 0; i < HEALTH_PATHOLOGIES.length; i += 1) {
+    const pathology = HEALTH_PATHOLOGIES[i];
+    await prisma.healthRiskPathology.upsert({
+      where: { code: pathology.code },
+      update: {
+        label: pathology.label,
+        category: pathology.category,
+        level: pathology.level,
+        commentary: pathology.commentary ?? null,
+        action: pathology.action ?? null,
+        isActive: true,
+        sortOrder: i,
+      },
+      create: {
+        code: pathology.code,
+        label: pathology.label,
+        category: pathology.category,
+        level: pathology.level,
+        commentary: pathology.commentary ?? null,
+        action: pathology.action ?? null,
+        isActive: true,
+        sortOrder: i,
+      },
+    });
+  }
+
+  // Upsert des combinaisons explicites (R01-R13 hors R10)
+  for (const combination of HEALTH_COMBINATIONS) {
+    await prisma.healthRiskCombination.upsert({
+      where: { code: combination.code },
+      update: {
+        label: combination.label,
+        pathologyCodes: combination.pathologyCodes,
+        level: combination.level,
+        commentary: combination.commentary ?? null,
+        action: combination.action ?? null,
+        cimaRef: combination.cimaRef ?? null,
+        isActive: true,
+      },
+      create: {
+        code: combination.code,
+        label: combination.label,
+        pathologyCodes: combination.pathologyCodes,
+        level: combination.level,
+        commentary: combination.commentary ?? null,
+        action: combination.action ?? null,
+        cimaRef: combination.cimaRef ?? null,
+        isActive: true,
+      },
+    });
+  }
+};
+
 const main = async () => {
   console.log('Séeding de la base de données...');
   await createAdminUser();
   await createProductData();
+  await createHealthRiskData();
 
-  console.log(`✅ Séeding complété : ${products.length} produits et utilisateur admin '${ADMIN_EMAIL}' ajoutés.`);
+  console.log(
+    `✅ Séeding complété : ${products.length} produits, ${HEALTH_PATHOLOGIES.length} pathologies, ${HEALTH_COMBINATIONS.length} combinaisons et utilisateur admin '${ADMIN_EMAIL}' ajoutés.`,
+  );
   process.exit(0);
 };
 

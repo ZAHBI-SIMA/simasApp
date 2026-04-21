@@ -73,6 +73,9 @@ export interface EligibilityResult {
   requiresHospitalization?: boolean;
   selectedConditions: HealthCondition[];
   conflictingCondition?: string;
+  age?: number;
+  gender?: string;
+  hasOtherConditions?: boolean;
 }
 
 export interface HealthQuestionnaire {

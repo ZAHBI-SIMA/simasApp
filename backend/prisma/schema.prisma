@@ -19,13 +19,14 @@ enum AdminRole {
 }
 
 enum SubscriptionStatus {
-  DRAFT           // Brouillon (saisie en cours)
-  PENDING_PAYMENT // Éligible, en attente de paiement Wave
-  NOT_ELIGIBLE    // Non éligible (dossier clos)
-  ACTIVE          // Contrat actif (paiement confirmé)
-  SUSPENDED       // Contrat suspendu
-  EXPIRED         // Contrat expiré
-  CANCELLED       // Contrat résilié
+  DRAFT                   // Brouillon (saisie en cours)
+  PENDING_MEDICAL_REVIEW  // Santé : niveau de risque 3-4, en attente d'avis médecin-conseil
+  PENDING_PAYMENT         // Éligible, en attente de paiement Wave
+  NOT_ELIGIBLE            // Non éligible (dossier clos)
+  ACTIVE                  // Contrat actif (paiement confirmé)
+  SUSPENDED               // Contrat suspendu
+  EXPIRED                 // Contrat expiré
+  CANCELLED               // Contrat résilié
 }
 
 enum ClaimStatus {
@@ -148,6 +149,48 @@ model Formula {
 }
 
 // ─────────────────────────────────────────────
+// HEALTH RISK ASSESSMENT (RelaxSanté)
+// Grille d'assurabilité — pathologies isolées + règles de cumul
+// ─────────────────────────────────────────────
+
+model HealthRiskPathology {
+  id         String  @id @default(cuid())
+  code       String  @unique // CV01, PU01, GY02, ME01, ...
+  label      String           // "Hypertension artérielle"
+  category   String           // "1-Cardiovasculaires", "2-Pulmonaires", ...
+  level      Int              // 1 (standard) → 5 (non assurable)
+  commentary String?          // Justification médicale (affichage admin)
+  action     String?          // Action préconisée (ex: "Accepter + clause de suivi")
+  isActive   Boolean @default(true)
+  sortOrder  Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([level])
+  @@index([category])
+  @@map("health_risk_pathologies")
+}
+
+model HealthRiskCombination {
+  id             String   @id @default(cuid())
+  code           String   @unique // R01, R02, ...
+  label          String            // "HTA + Diabète"
+  pathologyCodes String[]          // ["CV01", "ME01"] — liste d'au moins 2 codes HealthRiskPathology
+  level          Int               // Niveau résultant si TOUS les codes sont présents dans la déclaration
+  commentary     String?
+  action         String?
+  cimaRef        String?           // "Art. 62 Code CIMA" | "Règle interne SIM"
+  isActive       Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([level])
+  @@map("health_risk_combinations")
+}
+
+// ─────────────────────────────────────────────
 // CLIENTS
 // ─────────────────────────────────────────────
 
@@ -227,6 +270,22 @@ model Subscription {
   isEligible        Boolean?
   eligibilityAge    Int?     // Âge calculé au moment de la souscription
   eligibilityReason String?  // Raison si non éligible
+
+  // ── Évaluation santé (RelaxSanté) ──────────────────────────────────────────
+  // Codes pathologies déclarées au questionnaire médical (ex: ["CV01", "ME01"])
+  declaredPathologies String[]
+
+  // Niveau de risque calculé par health-risk.service (1=standard → 5=refus)
+  assessedRiskLevel Int?
+
+  // Règles déclenchées durant l'évaluation
+  // Ex: [{ "code": "R01", "label": "HTA + Diabète", "level": 5, "type": "combination" }]
+  assessedRiskReasons Json?
+
+  // Avis du médecin-conseil (niveau 3-4)
+  medicalReviewNote String?
+  medicalReviewedBy String?   // ID AdminUser
+  medicalReviewedAt DateTime?
 
   // Paiement Wave
   waveTransactionId    String?   @unique

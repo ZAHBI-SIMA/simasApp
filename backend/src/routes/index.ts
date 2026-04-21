@@ -2,6 +2,7 @@ import { Router } from 'express';
 import authRoutes from '../modules/auth/auth.routes';
 import productsRoutes from '../modules/products/products.routes';
 import adminRoutes from '../modules/admin/admin.routes';
+import healthRoutes from '../modules/health/health.routes';
 
 const router = Router();
 
@@ -10,6 +11,9 @@ router.use('/auth', authRoutes);
 
 // ── Phase 1 : Produits & Formules ────────────────────────────────────────────
 router.use('/products', productsRoutes);
+
+// ── Analyse Santé avec IA ────────────────────────────────────────────────────
+router.use('/health', healthRoutes);
 
 // ── Phase 2 : Souscriptions, Éligibilité, Wave ───────────────────────────────
 // router.use('/subscriptions', subscriptionsRoutes);

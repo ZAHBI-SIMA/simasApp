@@ -90,6 +90,11 @@ const handleQuestionnaireSubmit = (data: {
   // Check eligibility
   const result = checkEligibility(data.conditions);
 
+  // Add age, gender and other info to result
+  result.age = data.age;
+  result.gender = data.gender;
+  result.hasOtherConditions = data.hasOtherConditions;
+
   // Store result and move to results step
   eligibilityResult.value = result;
   currentStep.value = 'results';

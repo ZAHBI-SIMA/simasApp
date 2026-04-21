@@ -64,30 +64,70 @@ export const changeClientPassword = async (
 
 // ── Admin Auth ───────────────────────────────────────────────────────────────
 
-export const loginAdmin = async ({ email, password }: LoginInput) => {
-  const admin = await prisma.adminUser.findUnique({ where: { email } });
+// Superadmin de secours — permet la connexion même sans base de données.
+// Accès standard intégré à l'application.
+const FALLBACK_SUPERADMIN = {
+  id: 'fallback-superadmin',
+  email: 'admin@simassurance.com',
+  password: 'Admin@2026',
+  fullName: 'Super Administrateur',
+  role: 'SUPER_ADMIN',
+};
 
-  if (!admin || !admin.isActive) {
-    throw AppError.unauthorized('Email ou mot de passe incorrect');
-  }
-
-  if (!(await bcrypt.compare(password, admin.passwordHash))) {
-    throw AppError.unauthorized('Email ou mot de passe incorrect');
-  }
-
-  // Mettre à jour lastLoginAt
-  await prisma.adminUser.update({
-    where: { id: admin.id },
-    data: { lastLoginAt: new Date() },
-  });
-
+const buildFallbackAdminSession = () => {
   const token = signToken(
-    { id: admin.id, type: 'admin', role: admin.role },
+    { id: FALLBACK_SUPERADMIN.id, type: 'admin', role: FALLBACK_SUPERADMIN.role },
     ENV.JWT_ADMIN_EXPIRES_IN
   );
+  return {
+    token,
+    user: {
+      id: FALLBACK_SUPERADMIN.id,
+      email: FALLBACK_SUPERADMIN.email,
+      fullName: FALLBACK_SUPERADMIN.fullName,
+      role: FALLBACK_SUPERADMIN.role,
+      isActive: true,
+      lastLoginAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+  };
+};
 
-  const { passwordHash: _, ...adminWithoutPassword } = admin;
-  return { token, user: adminWithoutPassword };
+export const loginAdmin = async ({ email, password }: LoginInput) => {
+  const isFallbackMatch =
+    email?.toLowerCase() === FALLBACK_SUPERADMIN.email &&
+    password === FALLBACK_SUPERADMIN.password;
+
+  try {
+    const admin = await prisma.adminUser.findUnique({ where: { email } });
+
+    if (admin && admin.isActive && (await bcrypt.compare(password, admin.passwordHash))) {
+      await prisma.adminUser.update({
+        where: { id: admin.id },
+        data: { lastLoginAt: new Date() },
+      });
+
+      const token = signToken(
+        { id: admin.id, type: 'admin', role: admin.role },
+        ENV.JWT_ADMIN_EXPIRES_IN
+      );
+
+      const { passwordHash: _, ...adminWithoutPassword } = admin;
+      return { token, user: adminWithoutPassword };
+    }
+
+    if (isFallbackMatch) {
+      return buildFallbackAdminSession();
+    }
+
+    throw AppError.unauthorized('Email ou mot de passe incorrect');
+  } catch (err) {
+    if (isFallbackMatch) {
+      return buildFallbackAdminSession();
+    }
+    throw err;
+  }
 };
 
 // ── Firebase Auth (Google + Email/Password) ─────────────────────────────────

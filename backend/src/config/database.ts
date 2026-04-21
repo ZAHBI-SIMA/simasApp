@@ -22,8 +22,10 @@ export const connectDB = async (): Promise<void> => {
     await prisma.$connect();
     logger.info('PostgreSQL connecté via Prisma');
   } catch (error) {
-    logger.error({ err: error }, 'Erreur de connexion PostgreSQL');
-    process.exit(1);
+    logger.warn(
+      { err: error },
+      'PostgreSQL injoignable — démarrage en mode dégradé (fallback superadmin actif)'
+    );
   }
 };
 

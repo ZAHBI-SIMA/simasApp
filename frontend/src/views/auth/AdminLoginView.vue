@@ -162,7 +162,10 @@ const handleLogin = async () => {
       globalError.value = response.message || 'Identifiants invalides';
     }
   } catch (err: any) {
-    globalError.value = err.response?.data?.message || 'Erreur de connexion. Réessayez.';
+    globalError.value =
+      err.response?.data?.message ||
+      err.message ||
+      'Erreur de connexion. Réessayez.';
   } finally {
     loading.value = false;
   }

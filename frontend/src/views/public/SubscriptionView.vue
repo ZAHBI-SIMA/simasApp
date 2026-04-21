@@ -46,7 +46,7 @@
       <!-- ══════════════════════════════════════════════════════════════════ -->
       <!-- ÉTAPE 1 — Informations                                            -->
       <!-- ══════════════════════════════════════════════════════════════════ -->
-      <div v-if="currentStep === 1" class="step-content">
+      <div v-if="currentStepKey === 'info'" class="step-content">
         <div class="form-wrapper">
 
           <!-- Souscripteur -->
@@ -235,9 +235,29 @@
       </div>
 
       <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- ÉTAPE SANTÉ — Questionnaire d'assurabilité (RelaxSanté)          -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div v-if="currentStepKey === 'health'" class="step-content">
+        <div class="recap-wrapper">
+          <HealthRiskResult
+            v-if="riskAssessment"
+            :assessment="riskAssessment"
+            @back="retakeQuestionnaire"
+            @proceed="afterHealthAssessment"
+          />
+          <HealthRiskQuestionnaire
+            v-else-if="formula"
+            :product-slug="formula.product.slug"
+            @submit="onHealthSubmit"
+            @cancel="currentStep = currentStep - 1"
+          />
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
       <!-- ÉTAPE 2 — Récapitulatif                                           -->
       <!-- ══════════════════════════════════════════════════════════════════ -->
-      <div v-if="currentStep === 2" class="step-content">
+      <div v-if="currentStepKey === 'recap'" class="step-content">
         <div class="recap-wrapper">
           <h2 class="recap-title">Récapitulatif de votre souscription</h2>
           <p class="recap-subtitle">Vérifiez vos informations avant de procéder au paiement</p>
@@ -342,6 +362,34 @@
             </div>
           </div>
 
+          <!-- Évaluation médicale (produits santé) -->
+          <div v-if="isHealthProduct && riskAssessment" class="recap-card">
+            <div class="recap-card-header">
+              <span class="recap-card-icon">🩺</span>
+              <h3 class="recap-card-title">Évaluation médicale</h3>
+            </div>
+            <div class="recap-rows">
+              <div class="recap-row">
+                <span class="recap-row-label">Niveau de risque</span>
+                <span class="recap-row-value font-bold">
+                  {{ riskAssessment.level }}/5 — {{ riskAssessment.label }}
+                </span>
+              </div>
+              <div class="recap-row">
+                <span class="recap-row-label">Pathologies déclarées</span>
+                <span class="recap-row-value">
+                  {{ declaredPathologies.length > 0 ? declaredPathologies.join(', ') : 'Aucune' }}
+                </span>
+              </div>
+              <div v-if="riskAssessment.requiresReview" class="recap-row">
+                <span class="recap-row-label">Statut souscription</span>
+                <span class="recap-row-value" style="color: #B45309; font-weight: 600;">
+                  En attente de validation médicale
+                </span>
+              </div>
+            </div>
+          </div>
+
           <!-- Notice éligibilité -->
           <div class="eligibility-notice">
             <span class="eligibility-notice-icon">ℹ️</span>
@@ -354,7 +402,7 @@
 
           <!-- CTA -->
           <div class="form-actions">
-            <SButton variant="outline" @click="currentStep = 1">← Modifier</SButton>
+            <SButton variant="outline" @click="goToStep('info')">← Modifier</SButton>
             <SButton variant="primary" size="lg" @click="goToStep3" :loading="submitting">
               Procéder au paiement Wave →
             </SButton>
@@ -365,7 +413,7 @@
       <!-- ══════════════════════════════════════════════════════════════════ -->
       <!-- ÉTAPE 3 — Paiement Wave                                           -->
       <!-- ══════════════════════════════════════════════════════════════════ -->
-      <div v-if="currentStep === 3" class="step-content">
+      <div v-if="currentStepKey === 'payment'" class="step-content">
         <div class="payment-wrapper">
           <div class="payment-card">
             <div class="payment-header">
@@ -408,7 +456,7 @@
             </div>
 
             <div class="form-actions form-actions--centered">
-              <SButton variant="outline" @click="currentStep = 2">← Retour</SButton>
+              <SButton variant="outline" @click="goToStep('recap')">← Retour</SButton>
               <SButton
                 variant="primary"
                 size="lg"
@@ -436,25 +484,42 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import SInput from '@/components/ui/SInput.vue';
 import SButton from '@/components/ui/SButton.vue';
+import HealthRiskQuestionnaire from '@/components/products/HealthRiskQuestionnaire.vue';
+import HealthRiskResult from '@/components/products/HealthRiskResult.vue';
 import { productsService, formatFCFA } from '@/services/products.service';
-import type { Formula } from '@/services/products.service';
+import type { Formula, HealthRiskAssessment } from '@/services/products.service';
 
 const route = useRoute();
 const router = useRouter();
 
 // ── State ─────────────────────────────────────────────────────────────────
-const formula = ref<(Formula & { product: { id: string; slug: string; name: string; accentColor: string } }) | null>(null);
+const formula = ref<(Formula & { product: { id: string; slug: string; name: string; accentColor: string; category?: string } }) | null>(null);
 const loading = ref(true);
 const error = ref('');
 const currentStep = ref(1);
 const submitting = ref(false);
 const wavePhone = ref('');
 
-const steps = [
-  { key: 'info',    label: 'Informations' },
-  { key: 'recap',   label: 'Récapitulatif' },
-  { key: 'payment', label: 'Paiement' },
-];
+// Évaluation du risque santé (produits `category === 'health'` uniquement)
+const riskAssessment = ref<HealthRiskAssessment | null>(null);
+const declaredPathologies = ref<string[]>([]);
+
+const isHealthProduct = computed(() => formula.value?.product?.category === 'health');
+
+const steps = computed(() => {
+  const base = [
+    { key: 'info',    label: 'Informations' },
+    { key: 'recap',   label: 'Récapitulatif' },
+    { key: 'payment', label: 'Paiement' },
+  ];
+  if (isHealthProduct.value) {
+    base.splice(1, 0, { key: 'health', label: 'Questionnaire santé' });
+  }
+  return base;
+});
+
+// Clé logique de l'étape courante (indépendante de la numérotation)
+const currentStepKey = computed(() => steps.value[currentStep.value - 1]?.key ?? 'info');
 
 // ── Formulaire ────────────────────────────────────────────────────────────
 const form = reactive({
@@ -547,21 +612,49 @@ function validateWavePhone(): boolean {
 }
 
 // ── Navigation étapes ─────────────────────────────────────────────────────
+function goToStep(key: 'info' | 'health' | 'recap' | 'payment') {
+  const idx = steps.value.findIndex((s) => s.key === key);
+  if (idx === -1) return;
+  currentStep.value = idx + 1;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function goToStep2() {
   if (!validate()) {
     document.querySelector('.s-input-wrapper--error, .field-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-  currentStep.value = 2;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Pour les produits santé, passer d'abord par le questionnaire d'assurabilité
+  if (isHealthProduct.value && !riskAssessment.value) {
+    goToStep('health');
+    return;
+  }
+  goToStep('recap');
 }
 
 async function goToStep3() {
   submitting.value = true;
   await new Promise(r => setTimeout(r, 600)); // Simule vérification éligibilité
   submitting.value = false;
-  currentStep.value = 3;
+  goToStep('payment');
+}
+
+// ── Handlers questionnaire santé ──────────────────────────────────────────
+function onHealthSubmit(payload: { assessment: HealthRiskAssessment; pathologyCodes: string[] }) {
+  riskAssessment.value = payload.assessment;
+  declaredPathologies.value = payload.pathologyCodes;
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function retakeQuestionnaire() {
+  riskAssessment.value = null;
+  declaredPathologies.value = [];
+}
+
+function afterHealthAssessment() {
+  // Niveau 1-2 = souscription directe ; niveau 3-4 = workflow médecin-conseil (même parcours)
+  // Niveau 5 : le bouton est désactivé, cette fonction ne sera pas appelée
+  goToStep('recap');
 }
 
 async function submitPayment() {

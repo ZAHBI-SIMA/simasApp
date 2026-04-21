@@ -24,7 +24,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    if (error.response?.status === 401) {
+    const reqUrl: string = error.config?.url || '';
+    const isAuthEndpoint = reqUrl.includes('/auth/');
+
+    if (error.response?.status === 401 && !isAuthEndpoint) {
       try {
         const auth = useAuthStore();
         auth.logout();
@@ -47,4 +50,5 @@ api.interceptors.response.use(
   }
 );
 
+export { api as apiClient };
 export default api;

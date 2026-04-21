@@ -14,6 +14,21 @@ export interface Formula {
     byClass: Record<'1' | '2' | '3' | '4', number>;
   }> | null;
   version: number;
+  // ── Champs santé (optionnels, présents uniquement sur RelaxSanté) ──────────
+  coverageRate?: number | null;
+  annualCapPerPerson?: number | null;
+  annualCapPerFamily?: number | null;
+  territoriality?: string | null;
+  householdPricing?: {
+    individual: number | null;
+    duo: number | null;
+    family: number | null;
+    extraChild: number | null;
+  } | null;
+  waitingPeriods?: { maternity?: number; hospitalization?: number } | null;
+  maxSubscriptionAge?: number | null;
+  chronicConditions?: Array<Record<string, unknown>> | null;
+  groupDiscounts?: Array<Record<string, unknown>> | null;
 }
 
 export interface Product {
@@ -24,7 +39,38 @@ export interface Product {
   accentColor: string;
   isActive: boolean;
   sortOrder: number;
+  category?: string;
   formulas: Formula[];
+}
+
+// ── Santé / Assurabilité RelaxSanté ──────────────────────────────────────────
+
+export interface HealthPathology {
+  code: string;
+  label: string;
+  category: string;
+  level: 1 | 2 | 3 | 4 | 5;
+  commentary?: string | null;
+  action?: string | null;
+}
+
+export interface HealthRiskReason {
+  type: 'pathology' | 'combination' | 'rule';
+  code: string;
+  label: string;
+  level: number;
+  action?: string | null;
+  commentary?: string | null;
+}
+
+export interface HealthRiskAssessment {
+  level: 1 | 2 | 3 | 4 | 5;
+  label: string;
+  action: string;
+  blocking: boolean;
+  requiresReview: boolean;
+  reasons: HealthRiskReason[];
+  declaredPathologies: string[];
 }
 
 // ── API calls ─────────────────────────────────────────────────────────────────
@@ -41,8 +87,21 @@ export const productsService = {
   },
 
   /** Formule par ID (pour page souscription) */
-  getFormula(id: string): Promise<{ success: boolean; data: Formula & { product: Pick<Product, 'id' | 'slug' | 'name' | 'accentColor'> } }> {
+  getFormula(id: string): Promise<{ success: boolean; data: Formula & { product: Pick<Product, 'id' | 'slug' | 'name' | 'accentColor' | 'category'> } }> {
     return api.get(`/products/formula/${id}`);
+  },
+
+  /** Liste des pathologies du questionnaire santé (RelaxSanté uniquement) */
+  getHealthPathologies(slug: string): Promise<{ success: boolean; data: HealthPathology[] }> {
+    return api.get(`/products/${slug}/pathologies`);
+  },
+
+  /** Évaluation du risque santé à partir des pathologies déclarées */
+  assessHealthRisk(
+    slug: string,
+    pathologyCodes: string[],
+  ): Promise<{ success: boolean; data: HealthRiskAssessment }> {
+    return api.post(`/products/${slug}/assess-risk`, { pathologyCodes });
   },
 };
 
