@@ -422,6 +422,15 @@
               <p class="payment-subtitle">Vous allez être redirigé vers Wave CI pour finaliser votre paiement</p>
             </div>
 
+            <!-- Erreur de paiement -->
+            <div v-if="errors.wave" class="error-banner">
+              <span class="error-icon">⚠️</span>
+              <div class="error-content">
+                <p class="error-title">Erreur de paiement</p>
+                <p class="error-message">{{ errors.wave }}</p>
+              </div>
+            </div>
+
             <div class="payment-amount-box">
               <span class="payment-amount-label">Montant à payer</span>
               <span class="payment-amount">{{ formatFCFA(totalPremium) }}</span>
@@ -456,7 +465,7 @@
             </div>
 
             <div class="form-actions form-actions--centered">
-              <SButton variant="outline" @click="goToStep('recap')">← Retour</SButton>
+              <SButton variant="outline" @click="goToStep('recap')" :disabled="submitting">← Retour</SButton>
               <SButton
                 variant="primary"
                 size="lg"
@@ -660,10 +669,62 @@ function afterHealthAssessment() {
 async function submitPayment() {
   if (!validateWavePhone()) return;
   submitting.value = true;
-  // TODO: appel API POST /api/subscriptions puis redirect Wave
-  await new Promise(r => setTimeout(r, 1500));
-  submitting.value = false;
-  alert('Redirection vers Wave CI... (à connecter en Phase 2)');
+  try {
+    // Construire le payload de souscription
+    const payload = {
+      formulaId: formula.value!.id,
+      subscriberName: form.subscriberName,
+      subscriberPhone: form.subscriberPhone,
+      insuredName: form.insuredName,
+      insuredPhone: form.insuredPhone,
+      insuredBirthDate: form.insuredBirthDate,
+      insuredCniNumber: form.insuredCniNumber,
+      activityType: form.activityType,
+      activityClass: form.activityClass,
+      beneficiaryName: form.beneficiaryName,
+      beneficiaryPhone: form.beneficiaryPhone,
+      option1: form.option1,
+      option2DailyAmount: form.option2DailyAmount,
+      wavePhone: wavePhone.value,
+      healthAssessment: riskAssessment.value || undefined,
+    };
+
+    // Appel API pour créer la souscription
+    const response = await productsService.createSubscription(payload);
+    const result: any = response.data || {};
+
+    // Cas 1 — Souscription en attente de validation médicale (santé niveau 3-4)
+    if (result.status === 'PENDING_MEDICAL_REVIEW') {
+      alert(
+        "Votre dossier a bien été enregistré et est en attente de validation médicale.\n" +
+        "Vous serez contacté par notre médecin-conseil dans les prochains jours. " +
+        "Aucun paiement ne sera débité avant validation.",
+      );
+      router.push('/');
+      return;
+    }
+
+    // Cas 2 — Non éligible (âge hors limites)
+    if (result.status === 'NOT_ELIGIBLE') {
+      alert(
+        "Votre dossier n'est pas éligible : " + (result.reason || 'critère d\'âge non respecté.'),
+      );
+      router.push('/');
+      return;
+    }
+
+    // Cas 3 — Redirection Wave pour paiement
+    if (result.waveRedirectUrl) {
+      window.location.href = result.waveRedirectUrl;
+    } else {
+      error.value = 'Erreur : URL de paiement non reçue';
+    }
+  } catch (e: any) {
+    error.value = e.message || 'Erreur lors de la création de la souscription';
+    errors['wave'] = error.value;
+  } finally {
+    submitting.value = false;
+  }
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────
@@ -795,6 +856,13 @@ onMounted(async () => {
 .payment-step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--color-primary); color: white; display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: var(--font-bold); flex-shrink: 0; }
 .payment-phone-field { text-align: left; margin-bottom: var(--space-8); }
 .payment-notice { margin-top: var(--space-5); font-size: var(--text-xs); color: var(--color-text-secondary); }
+
+/* ── Error banner ──────────────────────────────────────────────────────────── */
+.error-banner { display: flex; align-items: flex-start; gap: var(--space-3); background: #FEE2E2; border: 1px solid #FECACA; border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-6); }
+.error-icon { font-size: 1.5rem; flex-shrink: 0; }
+.error-content { flex: 1; }
+.error-title { font-size: var(--text-sm); font-weight: var(--font-bold); color: #991B1B; margin-bottom: 2px; }
+.error-message { font-size: var(--text-sm); color: #7F1D1D; line-height: 1.5; }
 
 /* ── States ────────────────────────────────────────────────────────────────── */
 .page-loader { display: flex; justify-content: center; padding: var(--space-16); }

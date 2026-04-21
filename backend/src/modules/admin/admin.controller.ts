@@ -68,7 +68,7 @@ export const listSubscriptions = asyncHandler(async (req: Request, res: Response
 
 export const getSubscription = asyncHandler(async (req: Request, res: Response) => {
   const sub = await prisma.subscription.findUnique({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     include: {
       product: true,
       formula: true,
@@ -84,11 +84,11 @@ export const updateSubscriptionStatus = asyncHandler(async (req: AuthRequest, re
   const { status } = req.body;
   if (!status) throw AppError.badRequest('Statut requis');
 
-  const sub = await prisma.subscription.findUnique({ where: { id: req.params.id } });
+  const sub = await prisma.subscription.findUnique({ where: { id: req.params.id as string } });
   if (!sub) throw AppError.notFound('Souscription introuvable');
 
   const updated = await prisma.subscription.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: { status },
   });
 
@@ -132,11 +132,11 @@ export const createProduct = asyncHandler(async (req: Request, res: Response) =>
 export const updateProduct = asyncHandler(async (req: Request, res: Response) => {
   const { name, description, accentColor, sortOrder, isActive } = req.body;
 
-  const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+  const product = await prisma.product.findUnique({ where: { id: req.params.id as string } });
   if (!product) throw AppError.notFound('Produit introuvable');
 
   const updated = await prisma.product.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: {
       ...(name !== undefined && { name }),
       ...(description !== undefined && { description }),
@@ -150,11 +150,11 @@ export const updateProduct = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const toggleProduct = asyncHandler(async (req: Request, res: Response) => {
-  const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+  const product = await prisma.product.findUnique({ where: { id: req.params.id as string } });
   if (!product) throw AppError.notFound('Produit introuvable');
 
   const updated = await prisma.product.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: { isActive: !product.isActive },
   });
 
@@ -207,11 +207,11 @@ export const createFormula = asyncHandler(async (req: Request, res: Response) =>
 export const updateFormula = asyncHandler(async (req: Request, res: Response) => {
   const { name, description, guarantees, pricingGrid, isActive, isPrivate } = req.body;
 
-  const formula = await prisma.formula.findUnique({ where: { id: req.params.id } });
+  const formula = await prisma.formula.findUnique({ where: { id: req.params.id as string } });
   if (!formula) throw AppError.notFound('Formule introuvable');
 
   const updated = await prisma.formula.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: {
       ...(name !== undefined && { name }),
       ...(description !== undefined && { description }),
@@ -227,11 +227,11 @@ export const updateFormula = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const toggleFormula = asyncHandler(async (req: Request, res: Response) => {
-  const formula = await prisma.formula.findUnique({ where: { id: req.params.id } });
+  const formula = await prisma.formula.findUnique({ where: { id: req.params.id as string } });
   if (!formula) throw AppError.notFound('Formule introuvable');
 
   const updated = await prisma.formula.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: { isActive: !formula.isActive },
   });
 
@@ -286,7 +286,7 @@ export const listClaims = asyncHandler(async (req: Request, res: Response) => {
 
 export const getClaim = asyncHandler(async (req: Request, res: Response) => {
   const claim = await prisma.claim.findUnique({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     include: {
       client: { select: { id: true, fullName: true, phone: true, email: true, username: true } },
       notes: { orderBy: { createdAt: 'asc' } },
@@ -301,11 +301,11 @@ export const updateClaimStatus = asyncHandler(async (req: AuthRequest, res: Resp
   const { status } = req.body;
   if (!status) throw AppError.badRequest('Statut requis');
 
-  const claim = await prisma.claim.findUnique({ where: { id: req.params.id } });
+  const claim = await prisma.claim.findUnique({ where: { id: req.params.id as string } });
   if (!claim) throw AppError.notFound('Sinistre introuvable');
 
   const updated = await prisma.claim.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: { status },
   });
 
@@ -315,7 +315,7 @@ export const updateClaimStatus = asyncHandler(async (req: AuthRequest, res: Resp
 export const assignClaim = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { adminId } = req.body;
 
-  const claim = await prisma.claim.findUnique({ where: { id: req.params.id } });
+  const claim = await prisma.claim.findUnique({ where: { id: req.params.id as string } });
   if (!claim) throw AppError.notFound('Sinistre introuvable');
 
   if (adminId) {
@@ -324,7 +324,7 @@ export const assignClaim = asyncHandler(async (req: AuthRequest, res: Response) 
   }
 
   const updated = await prisma.claim.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: {
       assignedTo: adminId ?? null,
       status: adminId ? 'UNDER_REVIEW' : 'DECLARED',
@@ -338,7 +338,7 @@ export const addClaimNote = asyncHandler(async (req: AuthRequest, res: Response)
   const { content, isInternal } = req.body;
   if (!content) throw AppError.badRequest('Contenu de la note requis');
 
-  const claim = await prisma.claim.findUnique({ where: { id: req.params.id } });
+  const claim = await prisma.claim.findUnique({ where: { id: req.params.id as string } });
   if (!claim) throw AppError.notFound('Sinistre introuvable');
 
   const note = await prisma.claimNote.create({
@@ -476,7 +476,7 @@ export const createAdminUser = asyncHandler(async (req: Request, res: Response) 
 export const updateAdminUser = asyncHandler(async (req: Request, res: Response) => {
   const { fullName, role, isActive, password } = req.body;
 
-  const user = await prisma.adminUser.findUnique({ where: { id: req.params.id } });
+  const user = await prisma.adminUser.findUnique({ where: { id: req.params.id as string } });
   if (!user) throw AppError.notFound('Utilisateur introuvable');
 
   const updateData: Record<string, unknown> = {};
@@ -486,7 +486,7 @@ export const updateAdminUser = asyncHandler(async (req: Request, res: Response) 
   if (password) updateData.passwordHash = await bcrypt.hash(password, 12);
 
   const updated = await prisma.adminUser.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: updateData,
     select: { id: true, email: true, fullName: true, role: true, isActive: true, createdAt: true, lastLoginAt: true },
   });

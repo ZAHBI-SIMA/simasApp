@@ -3,6 +3,7 @@ import authRoutes from '../modules/auth/auth.routes';
 import productsRoutes from '../modules/products/products.routes';
 import adminRoutes from '../modules/admin/admin.routes';
 import healthRoutes from '../modules/health/health.routes';
+import subscriptionsRoutes from '../modules/subscriptions/subscriptions.routes';
 
 const router = Router();
 
@@ -16,7 +17,7 @@ router.use('/products', productsRoutes);
 router.use('/health', healthRoutes);
 
 // ── Phase 2 : Souscriptions, Éligibilité, Wave ───────────────────────────────
-// router.use('/subscriptions', subscriptionsRoutes);
+router.use('/subscriptions', subscriptionsRoutes);
 // router.use('/payments', paymentsRoutes);
 
 // ── Phase 3 : Espace Client ──────────────────────────────────────────────────

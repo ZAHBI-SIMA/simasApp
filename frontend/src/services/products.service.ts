@@ -103,6 +103,27 @@ export const productsService = {
   ): Promise<{ success: boolean; data: HealthRiskAssessment }> {
     return api.post(`/products/${slug}/assess-risk`, { pathologyCodes });
   },
+
+  /** Créer une souscription et retourner l'URL de redirection Wave */
+  createSubscription(payload: {
+    formulaId: string;
+    subscriberName: string;
+    subscriberPhone: string;
+    insuredName: string;
+    insuredPhone: string;
+    insuredBirthDate: string;
+    insuredCniNumber: string;
+    activityType: string;
+    activityClass: string;
+    beneficiaryName: string;
+    beneficiaryPhone: string;
+    option1: boolean;
+    option2DailyAmount: number | null;
+    wavePhone: string;
+    healthAssessment?: HealthRiskAssessment;
+  }): Promise<{ success: boolean; data: { subscriptionId: string; waveRedirectUrl: string } }> {
+    return api.post('/subscriptions', payload);
+  },
 };
 
 // ── Helpers tarifaires ────────────────────────────────────────────────────────
