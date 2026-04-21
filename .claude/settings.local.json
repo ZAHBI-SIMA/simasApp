@@ -30,7 +30,15 @@
       "Bash(curl -s -X POST http://localhost:5173/api/auth/login -H 'Content-Type: application/json' -d '{\"email\":\"admin@simassurance.com\",\"password\":\"Admin@2026\"}')",
       "mcp__Claude_in_Chrome__tabs_context_mcp",
       "Bash(findstr /I \"node.exe\")",
-      "Bash(powershell -Command \"Get-Process node -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, Path | Format-Table\")"
+      "Bash(powershell -Command \"Get-Process node -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, Path | Format-Table\")",
+      "Bash(curl -s http://localhost:3000/api/products/relax-sante)",
+      "Bash(curl -s http://localhost:3000/api/products/formula/relax-sante-essentiel)",
+      "Bash(python -c \"import sys, json; d = json.loads\\(sys.stdin.read\\(\\)\\)['data']; print\\('product.category:', d['product'].get\\('category'\\)\\); print\\('product.slug:', d['product']['slug']\\)\")",
+      "Bash(curl -s http://localhost:3000/api/products/relax-sante/pathologies)",
+      "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\)['data']; print\\('product:', d.get\\('product'\\)\\)\")",
+      "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\)['data']; [print\\(f['id'], f['name'], f['pricingGrid']\\) for f in d['formulas']]\")",
+      "Bash(npx vue-tsc *)",
+      "Bash(python -c \"import json,sys; [print\\(i, f['id'], f['name']\\) for i,f in enumerate\\(json.load\\(sys.stdin\\)['data']['formulas']\\)]\")"
     ]
   }
 }

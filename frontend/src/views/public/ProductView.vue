@@ -30,24 +30,27 @@
       <!-- ── Steps bar ─────────────────────────────────────────────────────── -->
       <div class="steps-bar">
         <div class="steps-bar-inner">
-          <div class="step" :class="{ active: currentStep === 1, done: currentStep > 1 }">
-            <span class="step-num">{{ currentStep > 1 ? '✓' : '1' }}</span>
-            Classe d'activité
-          </div>
-          <span class="step-sep">›</span>
+          <!-- Étape "Classe" (Individuel Accident) ou "Couverture" (RelaxSanté) -->
+          <template v-if="product.slug === 'individuel-accident' || isHealthProduct">
+            <div class="step" :class="{ active: currentStep === 1, done: currentStep > 1 }">
+              <span class="step-num">{{ currentStep > 1 ? '✓' : '1' }}</span>
+              {{ isHealthProduct ? 'Couverture' : "Classe d'activité" }}
+            </div>
+            <span class="step-sep">›</span>
+          </template>
           <div class="step" :class="{ active: currentStep === 2, done: currentStep > 2 }">
-            <span class="step-num">2</span>
+            <span class="step-num">{{ (product.slug === 'individuel-accident' || isHealthProduct) ? '2' : '1' }}</span>
             Choisir une formule
           </div>
           <span class="step-sep">›</span>
           <div class="step" :class="{ active: currentStep === 3 }">
-            <span class="step-num">3</span>
+            <span class="step-num">{{ (product.slug === 'individuel-accident' || isHealthProduct) ? '3' : '2' }}</span>
             Souscrire
           </div>
         </div>
       </div>
 
-      <!-- ── Étape 1 — Sélection de la classe ─────────────────────────────── -->
+      <!-- ── Étape 1 — Sélection de la classe (Individuel Accident) ──────────── -->
       <section class="class-section" v-if="product.slug === 'individuel-accident' && !showFormulas">
         <div class="section-inner">
           <h2 class="step-title">Sélectionnez votre classe d'activité</h2>
@@ -74,21 +77,67 @@
         </div>
       </section>
 
-      <!-- ── Étape 2 — Formules (apparaît après sélection de classe) ────────── -->
+      <!-- ── Étape 1 — Sélection de la couverture (RelaxSanté) ─────────────── -->
+      <section class="class-section coverage-section" v-if="isHealthProduct && !showFormulas">
+        <div class="section-inner">
+          <h2 class="step-title">Combien de personnes souhaitez-vous assurer ?</h2>
+          <p class="step-subtitle">
+            Les formules disponibles et leurs tarifs s'adaptent à votre situation familiale.
+          </p>
+          <div class="coverage-grid">
+            <button
+              v-for="cov in coverageTypes"
+              :key="cov.key"
+              class="coverage-card"
+              :class="{ 'coverage-card--selected': selectedClass === cov.key }"
+              @click="selectClass(cov.key)"
+            >
+              <span class="coverage-icon">{{ cov.icon }}</span>
+              <div class="coverage-body">
+                <strong class="coverage-name">{{ cov.name }}</strong>
+                <span class="coverage-subtitle">{{ cov.subtitle }}</span>
+              </div>
+              <span class="coverage-check" v-if="selectedClass === cov.key">✓</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Étape 2 — Formules ─────────────────────────────────────────────── -->
       <Transition name="slide-up">
         <section class="formulas-section" v-if="showFormulas" id="formulas-section">
           <div class="section-inner">
-            <button class="btn-step-back" @click="goBackToClass">← Modifier la classe</button>
+            <!-- Bouton retour (Accident = modifier classe, Santé = modifier couverture) -->
+            <button
+              v-if="product.slug === 'individuel-accident' || isHealthProduct"
+              class="btn-step-back"
+              @click="goBackToClass"
+            >
+              ← {{ isHealthProduct ? 'Modifier la couverture' : 'Modifier la classe' }}
+            </button>
+
             <h2 class="step-title" style="text-align:center">Choisissez votre formule</h2>
+
+            <!-- Sous-titre contextuel -->
             <p class="step-subtitle" style="text-align:center">
-              Tarifs pour la
-              <strong style="color: var(--color-primary)">
-                {{ activityClasses.find(c => c.key === selectedClass)?.name }}
-              </strong>
+              <template v-if="isHealthProduct">
+                Formules disponibles pour la couverture
+                <strong :style="{ color: product.accentColor }">
+                  {{ coverageTypes.find(c => c.key === selectedClass)?.name }}
+                </strong>
+                — {{ coverageTypes.find(c => c.key === selectedClass)?.subtitle }}
+              </template>
+              <template v-else-if="product.slug === 'individuel-accident'">
+                Tarifs pour la
+                <strong style="color: var(--color-primary)">
+                  {{ activityClasses.find(c => c.key === selectedClass)?.name }}
+                </strong>
+              </template>
             </p>
+
             <div class="formulas-grid">
               <div
-                v-for="formula in product.formulas"
+                v-for="formula in visibleFormulas"
                 :key="formula.id"
                 class="formula-card"
                 :style="{ '--accent': product.accentColor }"
@@ -99,10 +148,13 @@
                   <p v-if="formula.description" class="formula-desc">{{ formula.description }}</p>
                 </div>
 
-                <!-- Prix de base selon la classe -->
+                <!-- Prix de base selon la classe / couverture -->
                 <div class="formula-price-box">
                   <div class="formula-price">{{ formatFCFA(getBasePremium(formula, selectedClass!)) }}</div>
-                  <div class="formula-price-label">/ an · Classe {{ selectedClass }}</div>
+                  <div class="formula-price-label">
+                    / an
+                    <span v-if="!isHealthProduct"> · Classe {{ selectedClass }}</span>
+                  </div>
                 </div>
 
                 <!-- Garanties -->
@@ -208,6 +260,44 @@ const selectedClass = ref<ActivityClassKey | null>(null);
 const showFormulas = ref(false);
 const currentStep = ref(1);
 
+// ── Produit santé ─────────────────────────────────────────────────────────
+const isHealthProduct = computed(() => product.value?.slug === 'relax-sante');
+
+/** Couvertures disponibles pour RelaxSanté */
+const coverageTypes = [
+  { key: '1' as ActivityClassKey, icon: '👤', name: 'Individuelle', subtitle: '1 personne' },
+  { key: '2' as ActivityClassKey, icon: '👫', name: 'Duo',          subtitle: '2 personnes — couple' },
+  { key: '3' as ActivityClassKey, icon: '👨‍👩‍👧‍👦', name: 'Famille',      subtitle: '5 personnes — couple + 3 enfants' },
+];
+
+/**
+ * Formules affichées dans la grille, filtrées + triées selon la couverture sélectionnée.
+ * Pour RelaxSanté :
+ *  - on n'affiche que les formules dont le prix est > 0 pour la couverture courante
+ *    (Confort & VIP ont pricingGrid['1'] = 0 → masqués en Individuelle/Duo)
+ *  - on force l'ordre : Essentiel → Équilibre → Confort → VIP
+ */
+const HEALTH_FORMULA_ORDER = [
+  'relax-sante-essentiel',
+  'relax-sante-equilibre',
+  'relax-sante-confort',
+  'relax-sante-vip',
+];
+
+const visibleFormulas = computed(() => {
+  if (!product.value) return [];
+  if (!isHealthProduct.value) return product.value.formulas;
+
+  const key = selectedClass.value ?? '1';
+  return [...product.value.formulas]
+    .filter((f) => ((f.pricingGrid as Record<string, number>)[key] ?? 0) > 0)
+    .sort((a, b) => {
+      const ai = HEALTH_FORMULA_ORDER.indexOf(a.id);
+      const bi = HEALTH_FORMULA_ORDER.indexOf(b.id);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    });
+});
+
 // Options par formulaId
 const opts = reactive<Record<string, { option1: boolean; option2: { selected: boolean; dailyAmount: number } | null }>>({});
 
@@ -272,12 +362,7 @@ function productIcon(slug: string): string {
 }
 
 async function loadProduct() {
-  // ── Redirection pour Relax Santé vers le questionnaire ──
   const slug = route.params.slug as string;
-  if (slug === 'relax-sante') {
-    router.replace({ name: 'HealthQuestionnaire' });
-    return;
-  }
 
   loading.value = true;
   error.value = '';
@@ -287,6 +372,15 @@ async function loadProduct() {
     res.data.formulas.forEach((f: Formula) => {
       opts[f.id] = { option1: false, option2: null };
     });
+
+    // Produits sans sélection de classe préalable (ni accident ni santé) :
+    // afficher directement les formules avec la classe 1 par défaut.
+    // Pour RelaxSanté : montrer l'étape de sélection de couverture (étape 1).
+    if (slug !== 'individuel-accident' && slug !== 'relax-sante') {
+      selectedClass.value = '1';
+      showFormulas.value = true;
+      currentStep.value = 2;
+    }
   } catch (e: any) {
     error.value = e.message || 'Produit introuvable';
   } finally {
@@ -342,6 +436,28 @@ onMounted(loadProduct);
 .class-name { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-text); }
 .class-examples { font-size: var(--text-xs); color: var(--color-text-secondary); line-height: 1.5; }
 
+/* ── Coverage section (RelaxSanté) ───────────────────────────────────────── */
+.coverage-section { background: #F0FDFA; }
+.coverage-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); max-width: 820px; margin: 0 auto; }
+.coverage-card {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: var(--space-6) var(--space-7);
+  border: 2px solid #CCFBF1; border-radius: var(--radius-2xl);
+  background: white; cursor: pointer; font-family: inherit;
+  transition: all .2s; text-align: left; position: relative;
+}
+.coverage-card:hover { border-color: #14B8A6; box-shadow: 0 6px 24px rgba(20,184,166,.15); transform: translateY(-3px); }
+.coverage-card--selected { border-color: #14B8A6; background: #F0FDFA; box-shadow: 0 6px 24px rgba(20,184,166,.2); }
+.coverage-icon { font-size: 2.5rem; flex-shrink: 0; }
+.coverage-body { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.coverage-name { font-size: var(--text-lg); font-weight: var(--font-bold); color: var(--color-text); }
+.coverage-subtitle { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.coverage-check { width: 26px; height: 26px; border-radius: 50%; background: #14B8A6; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: var(--font-bold); flex-shrink: 0; }
+
+@media (max-width: 768px) {
+  .coverage-grid { grid-template-columns: 1fr; }
+}
+
 /* ── Formulas section ─────────────────────────────────────────────────────── */
 .formulas-section { padding: var(--space-12) var(--space-6); background: var(--color-bg); border-top: 1px solid var(--color-border); }
 .formulas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); max-width: 100%; margin: 0 auto; }
@@ -367,15 +483,15 @@ onMounted(loadProduct);
 .formula-card { background: var(--color-surface); border: 2px solid var(--color-border); border-radius: var(--radius-2xl); overflow: hidden; display: flex; flex-direction: column; transition: all .25s; }
 .formula-card:hover { box-shadow: var(--shadow-lg); border-color: var(--accent); }
 .formula-accent-bar { height: 4px; background: var(--accent); }
-.formula-header { padding: var(--space-5) var(--space-5) 0; }
+.formula-header { padding: var(--space-6) var(--space-6) 0; }
 .formula-name { font-size: var(--text-lg); font-weight: var(--font-bold); color: var(--color-text); margin-bottom: var(--space-1); }
 .formula-desc { font-size: var(--text-xs); color: var(--color-text-secondary); line-height: 1.5; }
-.formula-price-box { margin: var(--space-4) var(--space-5); background: var(--color-bg); border-radius: var(--radius-lg); padding: var(--space-4); text-align: center; }
+.formula-price-box { margin: var(--space-5) var(--space-6); background: var(--color-bg); border-radius: var(--radius-lg); padding: var(--space-5); text-align: center; }
 .formula-price { font-size: var(--text-2xl); font-weight: var(--font-bold); color: var(--accent); }
 .formula-price-label { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: var(--space-1); }
 
 /* ── Guarantees ───────────────────────────────────────────────────────────── */
-.guarantees { list-style: none; padding: 0 var(--space-5); flex: 1; }
+.guarantees { list-style: none; padding: 0 var(--space-6); flex: 1; }
 .guarantee-item { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); font-size: var(--text-sm); }
 .guarantee-item:last-child { border-bottom: none; }
 .guarantee-item--no { opacity: 0.45; }
@@ -386,7 +502,7 @@ onMounted(loadProduct);
 .guarantee-amount { font-weight: var(--font-semibold); color: var(--color-text-secondary); font-size: var(--text-xs); white-space: nowrap; }
 
 /* ── Options ──────────────────────────────────────────────────────────────── */
-.option-block { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--color-border); }
+.option-block { padding: var(--space-4) var(--space-6); border-top: 1px solid var(--color-border); }
 .option-row { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
 .option-label { flex: 1; font-weight: var(--font-semibold); color: var(--color-text); }
 .option-surcharge { font-weight: var(--font-bold); font-size: var(--text-xs); white-space: nowrap; }
@@ -397,7 +513,7 @@ onMounted(loadProduct);
 .ij-price { display: block; font-size: var(--text-xs); }
 
 /* ── Footer formule ───────────────────────────────────────────────────────── */
-.formula-footer { padding: var(--space-4) var(--space-5); border-top: 1px solid var(--color-border); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.formula-footer { padding: var(--space-5) var(--space-6); border-top: 1px solid var(--color-border); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .formula-total { display: flex; flex-direction: column; }
 .total-label { font-size: var(--text-xs); color: var(--color-text-secondary); }
 .total-amount { font-size: var(--text-xl); font-weight: var(--font-bold); }

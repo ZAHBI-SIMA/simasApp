@@ -25,7 +25,11 @@
             <div class="sub-hero-price" v-if="selectedClass">
               <span class="sub-price-label">Prime annuelle</span>
               <span class="sub-price-amount">{{ formatFCFA(totalPremium) }}</span>
-              <span class="sub-price-class">Classe {{ selectedClass }}</span>
+              <span class="sub-price-class">
+                {{ isHealthProduct
+                  ? ({ '1': 'Individuelle', '2': 'Duo', '3': 'Famille' } as Record<string,string>)[form.activityClass] ?? form.activityClass
+                  : 'Classe ' + selectedClass }}
+              </span>
             </div>
           </div>
         </div>
@@ -127,24 +131,6 @@
                   :required="true"
                   :error-message="errors.activityType"
                 />
-              </div>
-              <!-- Classe d'activité (readonly si déjà sélectionnée) -->
-              <div class="class-display">
-                <label class="s-input-label">Classe de risque <span class="required-star">*</span></label>
-                <div class="class-display-grid">
-                  <button
-                    v-for="c in activityClasses"
-                    :key="c.key"
-                    type="button"
-                    class="class-mini-card"
-                    :class="{ 'class-mini-card--active': form.activityClass === c.key }"
-                    @click="form.activityClass = c.key"
-                  >
-                    <span class="class-mini-num">Cl. {{ c.key }}</span>
-                    <span class="class-mini-name">{{ c.shortName }}</span>
-                  </button>
-                </div>
-                <p v-if="errors.activityClass" class="field-error">{{ errors.activityClass }}</p>
               </div>
             </div>
           </section>
@@ -277,7 +263,7 @@
                 <span class="recap-row-label">Formule</span>
                 <span class="recap-row-value font-bold">{{ formula.name }}</span>
               </div>
-              <div class="recap-row">
+              <div v-if="!isHealthProduct" class="recap-row">
                 <span class="recap-row-label">Classe de risque</span>
                 <span class="recap-row-value">Classe {{ form.activityClass }}</span>
               </div>
@@ -576,14 +562,6 @@ const eligibilityNote = computed(() => {
   return `✓ ${age} ans — éligible`;
 });
 
-// ── Classes d'activité ────────────────────────────────────────────────────
-const activityClasses = [
-  { key: '1', shortName: 'Sédentaire' },
-  { key: '2', shortName: 'Léger' },
-  { key: '3', shortName: 'Manuel' },
-  { key: '4', shortName: 'Risqué' },
-];
-
 // ── Helpers ───────────────────────────────────────────────────────────────
 function formatDate(d: string) {
   if (!d) return '—';
@@ -611,7 +589,6 @@ function validate(): boolean {
   required.forEach(([field, msg]) => {
     if (!form[field]) errors[field] = msg;
   });
-  if (!form.activityClass) errors['activityClass'] = 'Sélectionnez une classe d\'activité';
   return Object.keys(errors).length === 0;
 }
 
@@ -785,17 +762,6 @@ onMounted(async () => {
 .input-full { grid-column: 1 / -1; }
 .form-divider { height: 1px; background: var(--color-border); margin: var(--space-8) 0; }
 
-/* ── Classe mini cards ─────────────────────────────────────────────────────── */
-.class-display { grid-column: 1 / -1; }
-.s-input-label { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); }
-.required-star { color: var(--color-error); font-size: var(--text-base); }
-.class-display-grid { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.class-mini-card { padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); cursor: pointer; font-family: inherit; text-align: left; transition: all .15s; display: flex; flex-direction: column; gap: 2px; }
-.class-mini-card:hover { border-color: var(--color-primary); }
-.class-mini-card--active { border-color: var(--color-primary); background: var(--color-primary-light); }
-.class-mini-num { font-size: var(--text-xs); font-weight: var(--font-bold); color: var(--color-primary); }
-.class-mini-name { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); }
-.field-error { font-size: var(--text-sm); color: var(--color-error); margin-top: var(--space-2); }
 
 /* ── Options ───────────────────────────────────────────────────────────────── */
 .options-list { display: flex; flex-direction: column; gap: var(--space-4); }
