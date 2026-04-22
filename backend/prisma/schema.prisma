@@ -248,19 +248,24 @@ model Subscription {
   subscriberName  String
   subscriberPhone String
 
-  // Bloc 2 — Assuré
-  insuredName      String
-  insuredPhone     String
-  insuredBirthDate DateTime
-  insuredCniNumber String
-  activityType     String
+  // Bloc 2 — Assuré (produits non-santé)
+  insuredName      String?
+  insuredPhone     String?
+  insuredBirthDate DateTime?
+  insuredCniNumber String?
+  activityType     String?
 
   // Classe de risque déterminée à partir de l'activité (Individuel Accident)
   activityClass ActivityClass?
 
-  // Bloc 3 — Bénéficiaire
-  beneficiaryName  String
-  beneficiaryPhone String
+  // Bloc 3 — Bénéficiaire (produits non-santé)
+  beneficiaryName  String?
+  beneficiaryPhone String?
+
+  // Bloc 2bis — Assurés multiples (produits santé — Assurance Maladie)
+  // Array of { type, name, profession, address, cmuNumber, phone, gender, weight?, height?, birthDate }
+  healthInsuredPersons Json?
+  coverageType         String?   // 'individuelle' | 'duo' | 'famille'
 
   // Options souscrites
   // { option1: boolean, option2: { selected: boolean, dailyAmount: number } | null }

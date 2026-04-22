@@ -4,7 +4,7 @@
     <div class="hrq-header">
       <span class="hrq-icon">🩺</span>
       <div>
-        <h2 class="hrq-title">Questionnaire médical RelaxSanté</h2>
+        <h2 class="hrq-title">Questionnaire médical — Assurance Maladie</h2>
         <p class="hrq-sub">
           Cochez les pathologies dont l'assuré est actuellement atteint.
           Cette déclaration est obligatoire (grille d'assurabilité CIMA).

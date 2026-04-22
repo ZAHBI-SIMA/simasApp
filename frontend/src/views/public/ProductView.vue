@@ -168,8 +168,10 @@
                     <span class="guarantee-check" :class="g.included ? 'check-ok' : 'check-no'">
                       {{ g.included ? '✓' : '✗' }}
                     </span>
-                    <span class="guarantee-label">{{ g.label }}</span>
-                    <span v-if="g.amount" class="guarantee-amount">{{ g.amount }}</span>
+                    <div class="guarantee-body">
+                      <span class="guarantee-label">{{ g.label }}</span>
+                      <span v-if="g.amount" class="guarantee-amount">{{ g.amount }}</span>
+                    </div>
                   </li>
                 </ul>
 
@@ -459,19 +461,13 @@ onMounted(loadProduct);
 }
 
 /* ── Formulas section ─────────────────────────────────────────────────────── */
-.formulas-section { padding: var(--space-12) var(--space-6); background: var(--color-bg); border-top: 1px solid var(--color-border); }
-.formulas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); max-width: 100%; margin: 0 auto; }
-
-@media (max-width: 1200px) {
-  .formulas-grid { grid-template-columns: repeat(3, 1fr); }
-}
-
-@media (max-width: 768px) {
-  .formulas-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-@media (max-width: 480px) {
-  .formulas-grid { grid-template-columns: 1fr; }
+.formulas-section { padding: var(--space-12) var(--space-4); background: var(--color-bg); border-top: 1px solid var(--color-border); }
+.formulas-section .section-inner { max-width: 1440px; padding: 0 var(--space-4); }
+.formulas-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-5);
 }
 
 /* ── Transition ───────────────────────────────────────────────────────────── */
@@ -498,8 +494,9 @@ onMounted(loadProduct);
 .guarantee-check { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: var(--font-bold); flex-shrink: 0; margin-top: 1px; }
 .check-ok { background: #DCFCE7; color: #16A34A; }
 .check-no { background: var(--color-border); color: var(--color-text-secondary); }
-.guarantee-label { flex: 1; color: var(--color-text); }
-.guarantee-amount { font-weight: var(--font-semibold); color: var(--color-text-secondary); font-size: var(--text-xs); white-space: nowrap; }
+.guarantee-body { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.guarantee-label { color: var(--color-text); line-height: 1.45; }
+.guarantee-amount { font-weight: var(--font-semibold); color: var(--color-text-secondary); font-size: var(--text-xs); line-height: 1.5; word-break: break-word; }
 
 /* ── Options ──────────────────────────────────────────────────────────────── */
 .option-block { padding: var(--space-4) var(--space-6); border-top: 1px solid var(--color-border); }

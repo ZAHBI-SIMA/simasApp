@@ -24,19 +24,19 @@ export default {
     annualPremium: 'Prime annuelle',
     guarantees: 'Garanties incluses',
     individuelAccident: {
-      name: 'Individuel Accident',
+      name: 'Assurance Individuelle Accidents',
       description: 'Protection contre les accidents corporels individuels',
     },
     deces: {
-      name: 'Décès',
+      name: 'Assurance Décès',
       description: 'Couverture en cas de décès de l\'assuré',
     },
     secupro: {
-      name: 'Secupro',
+      name: 'Assurance multi-professions',
       description: 'Couverture professionnelle sécurisée',
     },
     home: {
-      name: 'Home',
+      name: 'Assurance Habitation',
       description: 'Couverture habitation et biens',
     },
   },

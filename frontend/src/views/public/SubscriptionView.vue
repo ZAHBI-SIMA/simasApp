@@ -81,89 +81,147 @@
             </div>
           </section>
 
-          <div class="form-divider" />
-
-          <!-- Assuré -->
-          <section class="form-section">
-            <div class="form-section-header">
-              <span class="form-section-icon">🛡️</span>
-              <div>
-                <h2 class="form-section-title">Assuré</h2>
-                <p class="form-section-sub">La personne couverte par le contrat</p>
+          <!-- ══ ASSURÉ + BÉNÉFICIAIRE (produits non-santé) ══════════════════ -->
+          <template v-if="!isHealthProduct">
+            <div class="form-divider" />
+            <section class="form-section">
+              <div class="form-section-header">
+                <span class="form-section-icon">🛡️</span>
+                <div>
+                  <h2 class="form-section-title">Assuré</h2>
+                  <p class="form-section-sub">La personne couverte par le contrat</p>
+                </div>
               </div>
-            </div>
-            <div class="form-grid">
-              <SInput
-                v-model="form.insuredName"
-                label="Nom complet"
-                placeholder="Ex : Kouassi Jean-Baptiste"
-                :required="true"
-                :error-message="errors.insuredName"
-              />
-              <SInput
-                v-model="form.insuredPhone"
-                label="Téléphone"
-                type="tel"
-                placeholder="Ex : 07 00 00 00 00"
-                :required="true"
-                :error-message="errors.insuredPhone"
-              />
-              <SInput
-                v-model="form.insuredBirthDate"
-                label="Date de naissance"
-                type="date"
-                :required="true"
-                :error-message="errors.insuredBirthDate"
-                :help-text="eligibilityNote"
-              />
-              <SInput
-                v-model="form.insuredCniNumber"
-                label="Numéro CNI"
-                placeholder="Ex : CI0123456789"
-                :required="true"
-                :error-message="errors.insuredCniNumber"
-              />
-              <div class="input-full">
-                <SInput
-                  v-model="form.activityType"
-                  label="Profession / Activité"
-                  placeholder="Ex : Enseignant, Mécanicien, Commerçant…"
-                  :required="true"
-                  :error-message="errors.activityType"
-                />
+              <div class="form-grid">
+                <SInput v-model="form.insuredName" label="Nom complet" placeholder="Ex : Kouassi Jean-Baptiste" :required="true" :error-message="errors.insuredName" />
+                <SInput v-model="form.insuredPhone" label="Téléphone" type="tel" placeholder="Ex : 07 00 00 00 00" :required="true" :error-message="errors.insuredPhone" />
+                <SInput v-model="form.insuredBirthDate" label="Date de naissance" type="date" :required="true" :error-message="errors.insuredBirthDate" :help-text="eligibilityNote" />
+                <SInput v-model="form.insuredCniNumber" label="Numéro CNI" placeholder="Ex : CI0123456789" :required="true" :error-message="errors.insuredCniNumber" />
+                <div class="input-full">
+                  <SInput v-model="form.activityType" label="Profession / Activité" placeholder="Ex : Enseignant, Mécanicien…" :required="true" :error-message="errors.activityType" />
+                </div>
               </div>
-            </div>
-          </section>
-
-          <div class="form-divider" />
-
-          <!-- Bénéficiaire -->
-          <section class="form-section">
-            <div class="form-section-header">
-              <span class="form-section-icon">🤝</span>
-              <div>
-                <h2 class="form-section-title">Bénéficiaire</h2>
-                <p class="form-section-sub">La personne qui recevra l'indemnisation</p>
+            </section>
+            <div class="form-divider" />
+            <section class="form-section">
+              <div class="form-section-header">
+                <span class="form-section-icon">🤝</span>
+                <div>
+                  <h2 class="form-section-title">Bénéficiaire</h2>
+                  <p class="form-section-sub">La personne qui recevra l'indemnisation</p>
+                </div>
               </div>
-            </div>
-            <div class="form-grid">
-              <SInput
-                v-model="form.beneficiaryName"
-                label="Nom complet"
-                placeholder="Ex : Kouassi Marie"
-                :required="true"
-                :error-message="errors.beneficiaryName"
-              />
-              <SInput
-                v-model="form.beneficiaryPhone"
-                label="Téléphone"
-                type="tel"
-                placeholder="Ex : 07 00 00 00 00"
-                :required="true"
-                :error-message="errors.beneficiaryPhone"
-              />
-            </div>
-          </section>
+              <div class="form-grid">
+                <SInput v-model="form.beneficiaryName" label="Nom complet" placeholder="Ex : Kouassi Marie" :required="true" :error-message="errors.beneficiaryName" />
+                <SInput v-model="form.beneficiaryPhone" label="Téléphone" type="tel" placeholder="Ex : 07 00 00 00 00" :required="true" :error-message="errors.beneficiaryPhone" />
+              </div>
+            </section>
+          </template>
+
+          <!-- ══ ASSURÉS (produits santé) ════════════════════════════════════ -->
+          <template v-else>
+
+            <!-- ── Assuré principal ──────────────────────────────────────────── -->
+            <div class="form-divider" />
+            <section class="form-section">
+              <div class="form-section-header">
+                <span class="form-section-icon">🛡️</span>
+                <div>
+                  <h2 class="form-section-title">Assuré principal</h2>
+                  <p class="form-section-sub">La personne principale couverte par le contrat</p>
+                </div>
+              </div>
+              <div class="form-grid">
+                <SInput v-model="healthPrimary.name" label="Nom complet" placeholder="Ex : Kouassi Jean-Baptiste" :required="true" :error-message="healthErrors['primary.name']" />
+                <SInput v-model="healthPrimary.profession" label="Profession" placeholder="Ex : Enseignant, Commerçant…" :required="true" :error-message="healthErrors['primary.profession']" />
+                <div class="input-full">
+                  <SInput v-model="healthPrimary.address" label="Lieu de résidence" placeholder="Ex : Cocody Riviera 3, Abidjan" :required="true" :error-message="healthErrors['primary.address']" />
+                </div>
+                <SInput v-model="healthPrimary.cmuNumber" label="N° CMU" placeholder="Ex : CMU123456789" :required="true" :error-message="healthErrors['primary.cmuNumber']" />
+                <SInput v-model="healthPrimary.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :required="true" :error-message="healthErrors['primary.phone']" />
+                <div class="gender-field">
+                  <label class="hp-label">Sexe <span class="required-star">*</span></label>
+                  <div class="gender-btns">
+                    <button type="button" class="gender-btn" :class="{ 'gender-btn--active': healthPrimary.gender === 'M' }" @click="healthPrimary.gender = 'M'">♂ Homme</button>
+                    <button type="button" class="gender-btn" :class="{ 'gender-btn--active': healthPrimary.gender === 'F' }" @click="healthPrimary.gender = 'F'">♀ Femme</button>
+                  </div>
+                  <p v-if="healthErrors['primary.gender']" class="hp-error">{{ healthErrors['primary.gender'] }}</p>
+                </div>
+                <SInput v-model="healthPrimary.weight" label="Poids (kg)" placeholder="Ex : 70" :required="true" :error-message="healthErrors['primary.weight']" />
+                <SInput v-model="healthPrimary.height" label="Taille (cm)" placeholder="Ex : 170" :required="true" :error-message="healthErrors['primary.height']" />
+                <SInput v-model="healthPrimary.birthDate" label="Date de naissance" type="date" :required="true" :error-message="healthErrors['primary.birthDate']" :help-text="eligibilityNote" />
+              </div>
+            </section>
+
+            <!-- ── Conjoint(e) (Duo + Famille) ───────────────────────────────── -->
+            <template v-if="coverageType === 'duo' || coverageType === 'famille'">
+              <div class="form-divider" />
+              <section class="form-section">
+                <div class="form-section-header">
+                  <span class="form-section-icon">👫</span>
+                  <div>
+                    <h2 class="form-section-title">Conjoint(e)</h2>
+                    <p class="form-section-sub">Le/la conjoint(e) couvert(e) par le contrat</p>
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <SInput v-model="healthSpouse.name" label="Nom complet" placeholder="Ex : Kouassi Marie" :required="true" :error-message="healthErrors['spouse.name']" />
+                  <SInput v-model="healthSpouse.profession" label="Profession" placeholder="Ex : Infirmière, Commerçante…" :required="true" :error-message="healthErrors['spouse.profession']" />
+                  <div class="input-full">
+                    <SInput v-model="healthSpouse.address" label="Lieu de résidence" placeholder="Ex : Cocody Riviera 3, Abidjan" :required="true" :error-message="healthErrors['spouse.address']" />
+                  </div>
+                  <SInput v-model="healthSpouse.cmuNumber" label="N° CMU" placeholder="Ex : CMU123456789" :required="true" :error-message="healthErrors['spouse.cmuNumber']" />
+                  <SInput v-model="healthSpouse.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :required="true" :error-message="healthErrors['spouse.phone']" />
+                  <div class="gender-field">
+                    <label class="hp-label">Sexe <span class="required-star">*</span></label>
+                    <div class="gender-btns">
+                      <button type="button" class="gender-btn" :class="{ 'gender-btn--active': healthSpouse.gender === 'M' }" @click="healthSpouse.gender = 'M'">♂ Homme</button>
+                      <button type="button" class="gender-btn" :class="{ 'gender-btn--active': healthSpouse.gender === 'F' }" @click="healthSpouse.gender = 'F'">♀ Femme</button>
+                    </div>
+                    <p v-if="healthErrors['spouse.gender']" class="hp-error">{{ healthErrors['spouse.gender'] }}</p>
+                  </div>
+                  <SInput v-model="healthSpouse.weight" label="Poids (kg)" placeholder="Ex : 60" :required="true" :error-message="healthErrors['spouse.weight']" />
+                  <SInput v-model="healthSpouse.height" label="Taille (cm)" placeholder="Ex : 165" :required="true" :error-message="healthErrors['spouse.height']" />
+                  <SInput v-model="healthSpouse.birthDate" label="Date de naissance" type="date" :required="true" :error-message="healthErrors['spouse.birthDate']" />
+                </div>
+              </section>
+            </template>
+
+            <!-- ── Enfants (Famille uniquement) ──────────────────────────────── -->
+            <template v-if="coverageType === 'famille'">
+              <template v-for="(child, idx) in healthChildren" :key="idx">
+                <div class="form-divider" />
+                <section class="form-section">
+                  <div class="form-section-header">
+                    <span class="form-section-icon">{{ ['👦','👧','🧒'][idx] }}</span>
+                    <div>
+                      <h2 class="form-section-title">Enfant {{ idx + 1 }}</h2>
+                      <p class="form-section-sub">{{ ['Premier','Deuxième','Troisième'][idx] }} enfant couvert par le contrat</p>
+                    </div>
+                  </div>
+                  <div class="form-grid">
+                    <SInput v-model="child.name" label="Nom complet" placeholder="Ex : Kouassi Junior" :required="true" :error-message="healthErrors[`child${idx}.name`]" />
+                    <SInput v-model="child.profession" label="Profession / Scolarité" placeholder="Ex : Élève, Étudiant…" :error-message="healthErrors[`child${idx}.profession`]" />
+                    <div class="input-full">
+                      <SInput v-model="child.address" label="Lieu de résidence" placeholder="Ex : Cocody Riviera 3, Abidjan" :required="true" :error-message="healthErrors[`child${idx}.address`]" />
+                    </div>
+                    <SInput v-model="child.cmuNumber" label="N° CMU" placeholder="Ex : CMU123456789" :required="true" :error-message="healthErrors[`child${idx}.cmuNumber`]" />
+                    <SInput v-model="child.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :error-message="healthErrors[`child${idx}.phone`]" />
+                    <div class="gender-field">
+                      <label class="hp-label">Sexe <span class="required-star">*</span></label>
+                      <div class="gender-btns">
+                        <button type="button" class="gender-btn" :class="{ 'gender-btn--active': child.gender === 'M' }" @click="child.gender = 'M'">♂ Garçon</button>
+                        <button type="button" class="gender-btn" :class="{ 'gender-btn--active': child.gender === 'F' }" @click="child.gender = 'F'">♀ Fille</button>
+                      </div>
+                      <p v-if="healthErrors[`child${idx}.gender`]" class="hp-error">{{ healthErrors[`child${idx}.gender`] }}</p>
+                    </div>
+                    <SInput v-model="child.birthDate" label="Date de naissance" type="date" :required="true" :error-message="healthErrors[`child${idx}.birthDate`]" />
+                  </div>
+                </section>
+              </template>
+            </template>
+
+          </template>
 
           <div class="form-divider" />
 
@@ -267,6 +325,10 @@
                 <span class="recap-row-label">Classe de risque</span>
                 <span class="recap-row-value">Classe {{ form.activityClass }}</span>
               </div>
+              <div v-if="isHealthProduct" class="recap-row">
+                <span class="recap-row-label">Couverture</span>
+                <span class="recap-row-value">{{ { '1': 'Individuelle', '2': 'Duo', '3': 'Famille' }[form.activityClass] ?? '—' }}</span>
+              </div>
               <div class="recap-row" v-if="form.option1">
                 <span class="recap-row-label">Option Décès TC</span>
                 <span class="recap-row-value">Incluse (+{{ formatFCFA(Number(formula.option1Surcharge)) }})</span>
@@ -300,53 +362,90 @@
             </div>
           </div>
 
-          <!-- Assuré -->
-          <div class="recap-card">
-            <div class="recap-card-header">
-              <span class="recap-card-icon">🛡️</span>
-              <h3 class="recap-card-title">Assuré</h3>
-            </div>
-            <div class="recap-rows">
-              <div class="recap-row">
-                <span class="recap-row-label">Nom</span>
-                <span class="recap-row-value">{{ form.insuredName }}</span>
+          <!-- ── Assuré + Bénéficiaire (non-santé) ──────────────────────────── -->
+          <template v-if="!isHealthProduct">
+            <div class="recap-card">
+              <div class="recap-card-header">
+                <span class="recap-card-icon">🛡️</span>
+                <h3 class="recap-card-title">Assuré</h3>
               </div>
-              <div class="recap-row">
-                <span class="recap-row-label">Téléphone</span>
-                <span class="recap-row-value">{{ form.insuredPhone }}</span>
-              </div>
-              <div class="recap-row">
-                <span class="recap-row-label">Date de naissance</span>
-                <span class="recap-row-value">{{ formatDate(form.insuredBirthDate) }}</span>
-              </div>
-              <div class="recap-row">
-                <span class="recap-row-label">CNI</span>
-                <span class="recap-row-value">{{ form.insuredCniNumber }}</span>
-              </div>
-              <div class="recap-row">
-                <span class="recap-row-label">Profession</span>
-                <span class="recap-row-value">{{ form.activityType }}</span>
+              <div class="recap-rows">
+                <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ form.insuredName }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ form.insuredPhone }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Date de naissance</span><span class="recap-row-value">{{ formatDate(form.insuredBirthDate) }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">CNI</span><span class="recap-row-value">{{ form.insuredCniNumber }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Profession</span><span class="recap-row-value">{{ form.activityType }}</span></div>
               </div>
             </div>
-          </div>
+            <div class="recap-card">
+              <div class="recap-card-header">
+                <span class="recap-card-icon">🤝</span>
+                <h3 class="recap-card-title">Bénéficiaire</h3>
+              </div>
+              <div class="recap-rows">
+                <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ form.beneficiaryName }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ form.beneficiaryPhone }}</span></div>
+              </div>
+            </div>
+          </template>
 
-          <!-- Bénéficiaire -->
-          <div class="recap-card">
-            <div class="recap-card-header">
-              <span class="recap-card-icon">🤝</span>
-              <h3 class="recap-card-title">Bénéficiaire</h3>
-            </div>
-            <div class="recap-rows">
-              <div class="recap-row">
-                <span class="recap-row-label">Nom</span>
-                <span class="recap-row-value">{{ form.beneficiaryName }}</span>
+          <!-- ── Assurés santé ──────────────────────────────────────────────── -->
+          <template v-else>
+            <!-- Assuré principal -->
+            <div class="recap-card">
+              <div class="recap-card-header">
+                <span class="recap-card-icon">🛡️</span>
+                <h3 class="recap-card-title">Assuré principal</h3>
               </div>
-              <div class="recap-row">
-                <span class="recap-row-label">Téléphone</span>
-                <span class="recap-row-value">{{ form.beneficiaryPhone }}</span>
+              <div class="recap-rows">
+                <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ healthPrimary.name }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Profession</span><span class="recap-row-value">{{ healthPrimary.profession }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ healthPrimary.address }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ healthPrimary.cmuNumber }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ healthPrimary.phone }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ healthPrimary.gender === 'M' ? 'Homme' : 'Femme' }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Poids / Taille</span><span class="recap-row-value">{{ healthPrimary.weight }} kg / {{ healthPrimary.height }} cm</span></div>
+                <div class="recap-row"><span class="recap-row-label">Date de naissance</span><span class="recap-row-value">{{ formatDate(healthPrimary.birthDate) }}</span></div>
               </div>
             </div>
-          </div>
+
+            <!-- Conjoint(e) -->
+            <div v-if="coverageType === 'duo' || coverageType === 'famille'" class="recap-card">
+              <div class="recap-card-header">
+                <span class="recap-card-icon">👫</span>
+                <h3 class="recap-card-title">Conjoint(e)</h3>
+              </div>
+              <div class="recap-rows">
+                <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ healthSpouse.name }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Profession</span><span class="recap-row-value">{{ healthSpouse.profession }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ healthSpouse.address }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ healthSpouse.cmuNumber }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ healthSpouse.phone }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ healthSpouse.gender === 'M' ? 'Homme' : 'Femme' }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Poids / Taille</span><span class="recap-row-value">{{ healthSpouse.weight }} kg / {{ healthSpouse.height }} cm</span></div>
+                <div class="recap-row"><span class="recap-row-label">Date de naissance</span><span class="recap-row-value">{{ formatDate(healthSpouse.birthDate) }}</span></div>
+              </div>
+            </div>
+
+            <!-- Enfants -->
+            <template v-if="coverageType === 'famille'">
+              <div v-for="(child, idx) in healthChildren" :key="idx" class="recap-card">
+                <div class="recap-card-header">
+                  <span class="recap-card-icon">{{ ['👦','👧','🧒'][idx] }}</span>
+                  <h3 class="recap-card-title">Enfant {{ idx + 1 }}</h3>
+                </div>
+                <div class="recap-rows">
+                  <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ child.name }}</span></div>
+                  <div v-if="child.profession" class="recap-row"><span class="recap-row-label">Scolarité / Profession</span><span class="recap-row-value">{{ child.profession }}</span></div>
+                  <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ child.address }}</span></div>
+                  <div class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ child.cmuNumber }}</span></div>
+                  <div v-if="child.phone" class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ child.phone }}</span></div>
+                  <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ child.gender === 'M' ? 'Garçon' : 'Fille' }}</span></div>
+                  <div class="recap-row"><span class="recap-row-label">Date de naissance</span><span class="recap-row-value">{{ formatDate(child.birthDate) }}</span></div>
+                </div>
+              </div>
+            </template>
+          </template>
 
           <!-- Évaluation médicale (produits santé) -->
           <div v-if="isHealthProduct && riskAssessment" class="recap-card">
@@ -501,6 +600,23 @@ const declaredPathologies = ref<string[]>([]);
 
 const isHealthProduct = computed(() => formula.value?.product?.category === 'health');
 
+const coverageType = computed(() => {
+  const cls = form.activityClass;
+  if (cls === '2') return 'duo';
+  if (cls === '3') return 'famille';
+  return 'individuelle';
+});
+
+// ── Données assurés santé ──────────────────────────────────────────────────
+const healthPrimary = reactive({ name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', weight: '', height: '', birthDate: '' });
+const healthSpouse  = reactive({ name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', weight: '', height: '', birthDate: '' });
+const healthChildren = reactive([
+  { name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', birthDate: '' },
+  { name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', birthDate: '' },
+  { name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', birthDate: '' },
+]);
+const healthErrors = reactive<Record<string, string>>({});
+
 const steps = computed(() => {
   const base = [
     { key: 'info',    label: 'Informations' },
@@ -573,22 +689,80 @@ function toggleIJ(daily: number) {
 }
 
 // ── Validation ────────────────────────────────────────────────────────────
+function validateHealth(): boolean {
+  Object.keys(healthErrors).forEach(k => delete (healthErrors as any)[k]);
+
+  // Assuré principal (toujours requis)
+  if (!healthPrimary.name)      healthErrors['primary.name']      = 'Nom requis';
+  if (!healthPrimary.profession) healthErrors['primary.profession'] = 'Profession requise';
+  if (!healthPrimary.address)   healthErrors['primary.address']   = 'Lieu de résidence requis';
+  if (!healthPrimary.cmuNumber) healthErrors['primary.cmuNumber'] = 'N° CMU requis';
+  if (!healthPrimary.phone)     healthErrors['primary.phone']     = 'Téléphone requis';
+  if (!healthPrimary.gender)    healthErrors['primary.gender']    = 'Sexe requis';
+  if (!healthPrimary.weight)    healthErrors['primary.weight']    = 'Poids requis';
+  if (!healthPrimary.height)    healthErrors['primary.height']    = 'Taille requise';
+  if (!healthPrimary.birthDate) healthErrors['primary.birthDate'] = 'Date de naissance requise';
+
+  // Conjoint(e) (Duo + Famille)
+  if (coverageType.value === 'duo' || coverageType.value === 'famille') {
+    if (!healthSpouse.name)      healthErrors['spouse.name']      = 'Nom requis';
+    if (!healthSpouse.profession) healthErrors['spouse.profession'] = 'Profession requise';
+    if (!healthSpouse.address)   healthErrors['spouse.address']   = 'Lieu de résidence requis';
+    if (!healthSpouse.cmuNumber) healthErrors['spouse.cmuNumber'] = 'N° CMU requis';
+    if (!healthSpouse.phone)     healthErrors['spouse.phone']     = 'Téléphone requis';
+    if (!healthSpouse.gender)    healthErrors['spouse.gender']    = 'Sexe requis';
+    if (!healthSpouse.weight)    healthErrors['spouse.weight']    = 'Poids requis';
+    if (!healthSpouse.height)    healthErrors['spouse.height']    = 'Taille requise';
+    if (!healthSpouse.birthDate) healthErrors['spouse.birthDate'] = 'Date de naissance requise';
+  }
+
+  // Enfants (Famille uniquement)
+  if (coverageType.value === 'famille') {
+    healthChildren.forEach((child, idx) => {
+      if (!child.name)      healthErrors[`child${idx}.name`]      = 'Nom requis';
+      if (!child.address)   healthErrors[`child${idx}.address`]   = 'Lieu de résidence requis';
+      if (!child.cmuNumber) healthErrors[`child${idx}.cmuNumber`] = 'N° CMU requis';
+      if (!child.gender)    healthErrors[`child${idx}.gender`]    = 'Sexe requis';
+      if (!child.birthDate) healthErrors[`child${idx}.birthDate`] = 'Date de naissance requise';
+    });
+  }
+
+  return Object.keys(healthErrors).length === 0;
+}
+
+function buildHealthPersons(): Record<string, any>[] {
+  const persons: Record<string, any>[] = [];
+  persons.push({ type: 'principal', ...healthPrimary });
+  if (coverageType.value === 'duo' || coverageType.value === 'famille') {
+    persons.push({ type: 'conjoint', ...healthSpouse });
+  }
+  if (coverageType.value === 'famille') {
+    healthChildren.forEach((child, idx) => {
+      persons.push({ type: `enfant_${idx + 1}`, ...child });
+    });
+  }
+  return persons;
+}
+
 function validate(): boolean {
   Object.keys(errors).forEach(k => delete (errors as any)[k]);
-  const required: Array<[keyof typeof form, string]> = [
-    ['subscriberName', 'Nom du souscripteur requis'],
-    ['subscriberPhone', 'Téléphone du souscripteur requis'],
-    ['insuredName', "Nom de l'assuré requis"],
-    ['insuredPhone', "Téléphone de l'assuré requis"],
-    ['insuredBirthDate', 'Date de naissance requise'],
-    ['insuredCniNumber', 'Numéro CNI requis'],
-    ['activityType', 'Profession requise'],
-    ['beneficiaryName', 'Nom du bénéficiaire requis'],
-    ['beneficiaryPhone', 'Téléphone du bénéficiaire requis'],
-  ];
-  required.forEach(([field, msg]) => {
-    if (!form[field]) errors[field] = msg;
-  });
+  if (!form.subscriberName)  errors['subscriberName']  = 'Nom du souscripteur requis';
+  if (!form.subscriberPhone) errors['subscriberPhone'] = 'Téléphone du souscripteur requis';
+
+  if (isHealthProduct.value) {
+    const healthOk = validateHealth();
+    return Object.keys(errors).length === 0 && healthOk;
+  }
+
+  // Produits non-santé
+  if (!form.insuredName)      errors['insuredName']      = "Nom de l'assuré requis";
+  if (!form.insuredPhone)     errors['insuredPhone']     = "Téléphone de l'assuré requis";
+  if (!form.insuredBirthDate) errors['insuredBirthDate'] = 'Date de naissance requise';
+  if (!form.insuredCniNumber) errors['insuredCniNumber'] = 'Numéro CNI requis';
+  if (!form.activityType)     errors['activityType']     = 'Profession requise';
+  if (!form.beneficiaryName)  errors['beneficiaryName']  = 'Nom du bénéficiaire requis';
+  if (!form.beneficiaryPhone) errors['beneficiaryPhone'] = 'Téléphone du bénéficiaire requis';
+
   return Object.keys(errors).length === 0;
 }
 
@@ -648,23 +822,29 @@ async function submitPayment() {
   submitting.value = true;
   try {
     // Construire le payload de souscription
-    const payload = {
+    const payload: Record<string, any> = {
       formulaId: formula.value!.id,
       subscriberName: form.subscriberName,
       subscriberPhone: form.subscriberPhone,
-      insuredName: form.insuredName,
-      insuredPhone: form.insuredPhone,
-      insuredBirthDate: form.insuredBirthDate,
-      insuredCniNumber: form.insuredCniNumber,
-      activityType: form.activityType,
       activityClass: form.activityClass,
-      beneficiaryName: form.beneficiaryName,
-      beneficiaryPhone: form.beneficiaryPhone,
       option1: form.option1,
       option2DailyAmount: form.option2DailyAmount,
       wavePhone: wavePhone.value,
       healthAssessment: riskAssessment.value || undefined,
     };
+
+    if (isHealthProduct.value) {
+      payload['healthInsuredPersons'] = buildHealthPersons();
+      payload['coverageType'] = coverageType.value;
+    } else {
+      payload['insuredName']      = form.insuredName;
+      payload['insuredPhone']     = form.insuredPhone;
+      payload['insuredBirthDate'] = form.insuredBirthDate;
+      payload['insuredCniNumber'] = form.insuredCniNumber;
+      payload['activityType']     = form.activityType;
+      payload['beneficiaryName']  = form.beneficiaryName;
+      payload['beneficiaryPhone'] = form.beneficiaryPhone;
+    }
 
     // Appel API pour créer la souscription
     const response = await productsService.createSubscription(payload);
@@ -762,6 +942,22 @@ onMounted(async () => {
 .input-full { grid-column: 1 / -1; }
 .form-divider { height: 1px; background: var(--color-border); margin: var(--space-8) 0; }
 
+
+/* ── Gender selector (produits santé) ──────────────────────────────────────── */
+.gender-field { display: flex; flex-direction: column; gap: var(--space-2); }
+.hp-label { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); }
+.required-star { color: #EF4444; margin-left: 2px; }
+.gender-btns { display: flex; gap: var(--space-3); }
+.gender-btn {
+  flex: 1; padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-border); border-radius: var(--radius-lg);
+  background: var(--color-bg); cursor: pointer; font-family: inherit;
+  font-size: var(--text-sm); font-weight: var(--font-semibold);
+  color: var(--color-text-secondary); transition: all .15s;
+}
+.gender-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.gender-btn--active { border-color: var(--color-primary); background: var(--color-primary-light); color: var(--color-primary); }
+.hp-error { font-size: var(--text-xs); color: #EF4444; margin-top: var(--space-1); }
 
 /* ── Options ───────────────────────────────────────────────────────────────── */
 .options-list { display: flex; flex-direction: column; gap: var(--space-4); }

@@ -9,7 +9,7 @@ const ADMIN_PASSWORD = 'Admin@2026';
 const products = [
   {
     slug: 'individuel-accident',
-    name: 'Individuel Accident',
+    name: 'Assurance Individuelle Accidents',
     description: 'Assurance individuelle accident conçue pour protéger les travailleurs, artisans et indépendants contre les risques du quotidien.',
     accentColor: '#F97316',
     sortOrder: 1,
@@ -17,7 +17,7 @@ const products = [
   },
   {
     slug: 'deces',
-    name: 'Couverture Décès',
+    name: 'Assurance Décès',
     description: 'Protection financière pour votre famille en cas de décès. Garantissez leur avenir sereinement.',
     accentColor: '#6366F1',
     sortOrder: 2,
@@ -25,7 +25,7 @@ const products = [
   },
   {
     slug: 'secupro',
-    name: 'SecuPro',
+    name: 'Assurance multi-professions',
     description: 'Solution complète de protection pour les professionnels et entrepreneurs avec couverture responsabilité civile.',
     accentColor: '#10B981',
     sortOrder: 3,
@@ -33,7 +33,7 @@ const products = [
   },
   {
     slug: 'home',
-    name: 'Home Assurance',
+    name: 'Assurance Habitation',
     description: 'Protégez votre maison et vos biens contre les risques du quotidien : incendie, vol, dégâts des eaux.',
     accentColor: '#EC4899',
     sortOrder: 4,
@@ -41,7 +41,7 @@ const products = [
   },
   {
     slug: 'relax-sante',
-    name: 'RelaxSanté',
+    name: 'Assurance Maladie',
     description:
       "Couverture santé familiale complète en Côte d'Ivoire : consultations, pharmacie, hospitalisation, maternité, dentaire et optique. 4 barèmes au choix (Essentiel, Équilibre, Confort, VIP) pour s'adapter à chaque budget. Âge limite de souscription : 60 ans.",
     accentColor: '#14B8A6',
@@ -443,8 +443,7 @@ const formulasByProduct = {
     {
       id: 'relax-sante-essentiel',
       name: 'Essentiel',
-      description:
-        "Barème 1 — Collège 70% (territorialité Côte d'Ivoire). Plafond annuel 500 000 FCFA/personne, 1 000 000 FCFA/famille. pricingGrid: [Individuel, Duo, Famille (5 pers), Enfant supplémentaire] TTC annuel.",
+      description: '',
       guarantees: [
         { label: 'Consultation Généraliste & Spécialiste (70%)', included: true, amount: '120 000 / AN (dont 75 000 spécialistes)' },
         { label: 'Frais Pharmaceutiques & Produits (70%)', included: true, amount: '100 000 / AN' },
@@ -478,8 +477,7 @@ const formulasByProduct = {
     {
       id: 'relax-sante-equilibre',
       name: 'Équilibre',
-      description:
-        "Barème 2 — Collège 80% (territorialité Côte d'Ivoire). Plafond annuel 500 000 FCFA/personne, 1 000 000 FCFA/famille. pricingGrid: [Individuel, Duo, Famille (5 pers), Enfant supplémentaire] TTC annuel.",
+      description: '',
       guarantees: [
         { label: 'Consultation Généraliste & Spécialiste (80%)', included: true, amount: '120 000 / AN (dont 75 000 spécialistes)' },
         { label: 'Frais Pharmaceutiques & Produits (80%)', included: true, amount: '100 000 / AN' },
@@ -513,8 +511,7 @@ const formulasByProduct = {
     {
       id: 'relax-sante-confort',
       name: 'Confort',
-      description:
-        "Barème 3 — Collège 80% élargi (territorialité Côte d'Ivoire). Plafond annuel 750 000 FCFA/personne, 1 500 000 FCFA/famille. Disponible uniquement en Famille ou Enfant supplémentaire. pricingGrid: [Individuel (n/a), Duo (n/a), Famille (5 pers), Enfant supplémentaire] TTC annuel.",
+      description: '',
       guarantees: [
         { label: 'Consultation Généraliste & Spécialiste (80%)', included: true, amount: '150 000 / AN (dont 100 000 spécialistes)' },
         { label: 'Consultation Urgence / Garde (80%)', included: true },
@@ -549,8 +546,7 @@ const formulasByProduct = {
     {
       id: 'relax-sante-vip',
       name: 'VIP',
-      description:
-        "Barème 4 — Collège 80% VIP (territorialité Côte d'Ivoire). Plafond annuel 1 000 000 FCFA/personne, 2 500 000 FCFA/famille. Disponible uniquement en Famille ou Enfant supplémentaire. pricingGrid: [Individuel (n/a), Duo (n/a), Famille (5 pers), Enfant supplémentaire] TTC annuel.",
+      description: '',
       guarantees: [
         { label: 'Consultation Généraliste & Spécialiste (80%)', included: true, amount: '250 000 / AN (dont 150 000 spécialistes)' },
         { label: 'Consultation Urgence / Garde (80%)', included: true },

@@ -11,18 +11,11 @@ import type { ActivityClass, SubscriptionStatus } from '@prisma/client';
  * Créer une souscription et retourner l'URL de redirection Wave
  */
 export const createSubscription = asyncHandler(async (req: Request, res: Response) => {
-  // ── Validation ────────────────────────────────────────────────────────────
+  // ── Validation de base (toujours requise) ─────────────────────────────────
   await body('formulaId').notEmpty().isString().run(req);
   await body('subscriberName').notEmpty().isString().trim().run(req);
   await body('subscriberPhone').notEmpty().isString().run(req);
-  await body('insuredName').notEmpty().isString().trim().run(req);
-  await body('insuredPhone').notEmpty().isString().run(req);
-  await body('insuredBirthDate').notEmpty().isISO8601().run(req);
-  await body('insuredCniNumber').notEmpty().isString().run(req);
-  await body('activityType').notEmpty().isString().trim().run(req);
   await body('activityClass').notEmpty().isIn(['1', '2', '3', '4']).run(req);
-  await body('beneficiaryName').notEmpty().isString().trim().run(req);
-  await body('beneficiaryPhone').notEmpty().isString().run(req);
   await body('wavePhone').notEmpty().isString().run(req);
   await body('option1').isBoolean().run(req);
   await body('option2DailyAmount').optional().isNumeric().run(req);
@@ -36,19 +29,26 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
     formulaId,
     subscriberName,
     subscriberPhone,
+    // Champs non-santé (optionnels)
     insuredName,
     insuredPhone,
     insuredBirthDate,
     insuredCniNumber,
     activityType,
-    activityClass,
     beneficiaryName,
     beneficiaryPhone,
+    // Champs santé
+    healthInsuredPersons,
+    coverageType,
+    // Communs
+    activityClass,
     option1,
     option2DailyAmount,
     wavePhone,
     healthAssessment,
   } = req.body;
+
+  const isHealthProduct = Array.isArray(healthInsuredPersons) && healthInsuredPersons.length > 0;
 
   try {
     // ── Vérifier que la formule existe ────────────────────────────────────
@@ -62,18 +62,22 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
     }
 
     // ── Calculer l'âge et vérifier l'éligibilité ──────────────────────────
-    const birthDate = new Date(insuredBirthDate);
-    const age = Math.floor(
-      (Date.now() - birthDate.getTime()) / (365.25 * 24 * 3600 * 1000)
-    );
+    // Pour les produits santé, on utilise la date de naissance de l'assuré principal
+    const primaryBirthDateStr = isHealthProduct
+      ? (healthInsuredPersons[0] as any)?.birthDate
+      : insuredBirthDate;
 
+    let age = 0;
     let isEligible = true;
     let eligibilityReason: string | null = null;
 
-    // Éligibilité standard : 15-65 ans
-    if (age < 15 || age > 65) {
-      isEligible = false;
-      eligibilityReason = `Âge ${age} ans — Éligibilité : 15–65 ans`;
+    if (primaryBirthDateStr) {
+      const birthDate = new Date(primaryBirthDateStr);
+      age = Math.floor((Date.now() - birthDate.getTime()) / (365.25 * 24 * 3600 * 1000));
+      if (age < 15 || age > 65) {
+        isEligible = false;
+        eligibilityReason = `Âge ${age} ans — Éligibilité : 15–65 ans`;
+      }
     }
 
     // ── Calculer la prime totale ─────────────────────────────────────────
@@ -111,20 +115,28 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
         status: isEligible ? 'PENDING_PAYMENT' : 'NOT_ELIGIBLE',
         subscriberName,
         subscriberPhone,
-        insuredName,
-        insuredPhone,
-        insuredBirthDate: birthDate,
-        insuredCniNumber,
-        activityType,
+        // Champs non-santé
+        ...(isHealthProduct ? {} : {
+          insuredName,
+          insuredPhone,
+          insuredBirthDate: insuredBirthDate ? new Date(insuredBirthDate) : undefined,
+          insuredCniNumber,
+          activityType,
+          beneficiaryName,
+          beneficiaryPhone,
+        }),
+        // Champs santé
+        ...(isHealthProduct ? {
+          healthInsuredPersons: healthInsuredPersons as any,
+          coverageType: coverageType ?? null,
+        } : {}),
         activityClass: activityClassMap[classKey],
-        beneficiaryName,
-        beneficiaryPhone,
         selectedOptions: {
           option1,
           option2: option2DailyAmount ? { selected: true, dailyAmount: option2DailyAmount } : null,
         },
         isEligible,
-        eligibilityAge: age,
+        eligibilityAge: age || null,
         eligibilityReason,
         wavePhoneNumber: wavePhone,
         declaredPathologies: healthAssessment?.declaredPathologies ?? [],

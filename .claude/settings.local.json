@@ -38,7 +38,20 @@
       "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\)['data']; print\\('product:', d.get\\('product'\\)\\)\")",
       "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\)['data']; [print\\(f['id'], f['name'], f['pricingGrid']\\) for f in d['formulas']]\")",
       "Bash(npx vue-tsc *)",
-      "Bash(python -c \"import json,sys; [print\\(i, f['id'], f['name']\\) for i,f in enumerate\\(json.load\\(sys.stdin\\)['data']['formulas']\\)]\")"
+      "Bash(python -c \"import json,sys; [print\\(i, f['id'], f['name']\\) for i,f in enumerate\\(json.load\\(sys.stdin\\)['data']['formulas']\\)]\")",
+      "Bash(curl -s http://localhost:3000/api/products)",
+      "Bash(python -c \"import json,sys; [print\\(p['id'], '|', p['slug'], '|', p['name']\\) for p in json.load\\(sys.stdin\\)['data']]\")",
+      "Bash(curl -s -X POST http://localhost:3000/api/auth/admin/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@simassurance.com\",\"password\":\"Admin@2026\"}')",
+      "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\('RelaxSanté:', d.get\\('message','?'\\)\\)\")",
+      "Bash(python -c \"import json,sys; [print\\('✓', p['slug'].ljust\\(22\\), p['name']\\) for p in json.load\\(sys.stdin\\)['data']]\")",
+      "Bash(python -c \"import json,sys; [print\\(p['slug'].ljust\\(22\\), '->', p['name']\\) for p in json.load\\(sys.stdin\\)['data']]\")",
+      "Bash(python -c \"import sys; sys.stdout.buffer.write\\(__import__\\('json'\\).dumps\\(__import__\\('json'\\).load\\(sys.stdin\\)['data'][1], ensure_ascii=False\\).encode\\('utf-8'\\)\\)\")",
+      "Bash(netstat -ano)",
+      "Bash(findstr \":3000\")",
+      "Bash(findstr LISTENING)",
+      "Bash(taskkill /PID 12316 /F)",
+      "PowerShell(Stop-Process -Id 12316 -Force)",
+      "Bash(findstr \":5173\")"
     ]
   }
 }
