@@ -13,7 +13,7 @@
   </header>
 </template>
 <style scoped>
-.public-header { background: var(--color-primary); padding: 0 var(--space-6); }
+.public-header { background: var(--color-primary); padding: 0 var(--space-6); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
 .header-inner { max-width: var(--content-max-width); margin: 0 auto; height: var(--navbar-height); display: flex; align-items: center; justify-content: space-between; }
 .header-logo { text-decoration: none; }
 .logo-text { color: white; font-weight: var(--font-bold); font-size: var(--text-xl); }

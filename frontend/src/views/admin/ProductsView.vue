@@ -44,11 +44,21 @@
             <span class="count-badge">{{ product._count.subscriptions }} souscription(s)</span>
             <button class="btn-ghost" @click="openProductModal(product)">Modifier</button>
             <button
-              class="btn-ghost"
-              :class="product.isActive ? 'btn-ghost--danger' : ''"
+              class="btn-toggle"
+              :class="product.isActive ? 'btn-toggle--off' : 'btn-toggle--on'"
+              :disabled="togglingProductId === product.id"
               @click="toggleProduct(product)"
             >
-              {{ product.isActive ? 'Désactiver' : 'Activer' }}
+              <span v-if="togglingProductId === product.id" class="btn-spinner" />
+              <template v-else>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <line v-if="product.isActive" x1="18" y1="6" x2="6" y2="18" />
+                  <line v-if="product.isActive" x1="6" y1="6" x2="18" y2="18" />
+                  <polyline v-else points="20 6 9 17 4 12" />
+                </svg>
+                {{ product.isActive ? 'Désactiver' : 'Activer' }}
+              </template>
             </button>
           </div>
         </div>
@@ -237,9 +247,22 @@ const saveProduct = async () => {
   }
 };
 
+const togglingProductId = ref<string | null>(null);
+
 const toggleProduct = async (p: Product) => {
-  await adminService.toggleProduct(p.id);
-  await loadProducts();
+  const action = p.isActive ? 'désactiver' : 'activer';
+  const consequence = p.isActive
+    ? 'Il ne sera plus affiché sur le site vitrine.'
+    : 'Il sera à nouveau visible sur le site vitrine.';
+  if (!confirm(`Voulez-vous ${action} le produit « ${p.name} » ?\n${consequence}`)) return;
+
+  togglingProductId.value = p.id;
+  try {
+    await adminService.toggleProduct(p.id);
+    await loadProducts();
+  } finally {
+    togglingProductId.value = null;
+  }
 };
 
 // ── Modal Formule ──────────────────────────────
@@ -451,8 +474,36 @@ h1 { margin: 0; font-size: 1.5rem; color: #004B9C; }
   cursor: pointer;
 }
 .btn-ghost:hover { background: var(--color-bg); }
-.btn-ghost--danger:hover { border-color: #ef4444; color: #ef4444; background: #fee2e2; }
 .btn-xs { font-size: var(--text-xs); padding: 2px 8px; }
+
+.btn-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs); font-weight: var(--font-semibold);
+  border: 1.5px solid transparent;
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.btn-toggle svg { width: 13px; height: 13px; }
+.btn-toggle--off {
+  background: #fee2e2; color: #991b1b; border-color: #fca5a5;
+}
+.btn-toggle--off:hover:not(:disabled) {
+  background: #fca5a5; border-color: #ef4444;
+}
+.btn-toggle--on {
+  background: #d1fae5; color: #065f46; border-color: #6ee7b7;
+}
+.btn-toggle--on:hover:not(:disabled) {
+  background: #6ee7b7; border-color: #10b981;
+}
+.btn-toggle:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-spinner {
+  width: 12px; height: 12px;
+  border: 2px solid currentColor; border-top-color: transparent;
+  border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
 .btn-sm {
   padding: 4px 10px;

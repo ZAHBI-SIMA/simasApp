@@ -9,9 +9,19 @@ export interface AdminStats {
   accessories: number;
   taxes: number;
   contracts: number;
+  totalContracts: number;
   claims: number;
   clients: number;
   products: number;
+  productList: ProductSummary[];
+}
+
+export interface DashboardData {
+  monthly: { label: string; premiums: number; taxes: number; claims: number }[];
+  quarterly: { label: string; active: number; expired: number }[];
+  claimsPaid: number;
+  churnRate: number;
+  compensatedClaims: number;
 }
 
 export type SubscriptionStatus =
@@ -194,6 +204,10 @@ export const adminService = {
   // Stats
   getStats(): Promise<ApiResponse<AdminStats>> {
     return api.get('/admin/stats');
+  },
+
+  getDashboard(): Promise<ApiResponse<DashboardData>> {
+    return api.get('/admin/dashboard');
   },
 
   // Contrats

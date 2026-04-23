@@ -51,7 +51,9 @@
       "Bash(findstr LISTENING)",
       "Bash(taskkill /PID 12316 /F)",
       "PowerShell(Stop-Process -Id 12316 -Force)",
-      "Bash(findstr \":5173\")"
+      "Bash(findstr \":5173\")",
+      "Bash(git remote *)",
+      "Bash(grep -i \"Séeding complété\\\\|voyage\\\\|error\" C:\\\\\\\\Users\\\\\\\\HP\\\\\\\\.claude\\\\\\\\projects\\\\\\\\C--Users-HP-OneDrive-Desktop-SimasApp\\\\\\\\86be76ad-34de-4f86-af31-8d26875a4270\\\\\\\\tool-results\\\\\\\\bs45gfgzu.txt)"
     ]
   }
 }

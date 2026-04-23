@@ -165,8 +165,8 @@
                 <div class="formula-price-box">
                   <div class="formula-price">{{ formatFCFA(getBasePremium(formula, selectedClass!)) }}</div>
                   <div class="formula-price-label">
-                    / an
-                    <span v-if="!isHealthProduct"> · Classe {{ selectedClass }}</span>
+                    {{ isTravelProduct ? '/ voyage' : '/ an' }}
+                    <span v-if="!isHealthProduct && !isTravelProduct"> · Classe {{ selectedClass }}</span>
                   </div>
                 </div>
 
@@ -227,7 +227,7 @@
                 <!-- Total & CTA -->
                 <div class="formula-footer">
                   <div class="formula-total">
-                    <span class="total-label">Total annuel</span>
+                    <span class="total-label">{{ isTravelProduct ? 'Total par voyage' : 'Total annuel' }}</span>
                     <span class="total-amount" :style="{ color: product.accentColor }">
                       {{ formatFCFA(getTotalPremium(formula)) }}
                     </span>
@@ -277,6 +277,7 @@ const currentStep = ref(1);
 
 // ── Produit santé ─────────────────────────────────────────────────────────
 const isHealthProduct = computed(() => product.value?.slug === 'relax-sante');
+const isTravelProduct = computed(() => product.value?.slug === 'voyage');
 
 /** Couvertures disponibles pour RelaxSanté */
 const coverageTypes = [
@@ -373,7 +374,7 @@ const activityClasses = [
 ];
 
 function productIcon(slug: string): string {
-  return ({ 'individuel-accident': '🦺', 'deces': '🕊️', 'secupro': '💼', 'home': '🏠', 'relax-sante': '🩺' } as any)[slug] ?? '🛡️';
+  return ({ 'individuel-accident': '🦺', 'deces': '🕊️', 'secupro': '💼', 'home': '🏠', 'relax-sante': '🩺', 'voyage': '✈️' } as any)[slug] ?? '🛡️';
 }
 
 async function loadProduct() {

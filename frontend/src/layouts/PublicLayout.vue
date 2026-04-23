@@ -20,6 +20,7 @@ import PublicFooter from '@/components/layout/PublicFooter.vue';
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 .public-main {

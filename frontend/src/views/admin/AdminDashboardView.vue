@@ -103,21 +103,25 @@
       <!-- Product filter -->
       <article class="panel filter-panel">
         <header class="filter-head">
-          <h3 class="panel-title">Produit</h3>
+          <h3 class="panel-title">Produits ({{ productList.length }})</h3>
           <span class="info-dot" aria-hidden="true">i</span>
         </header>
-        <label class="filter-item">
+        <label v-if="productList.length > 0" class="filter-item filter-item--all">
           <input type="checkbox" v-model="filters.all" @change="toggleAll" />
           <span>Tous</span>
         </label>
-        <label class="filter-item">
-          <input type="checkbox" v-model="filters.products['auto']" />
-          <span>Auto</span>
-        </label>
-        <label class="filter-item">
-          <input type="checkbox" v-model="filters.products['santé']" />
-          <span>Santé</span>
-        </label>
+        <div class="filter-list" v-if="productList.length > 0">
+          <label
+            v-for="product in productList"
+            :key="product.id"
+            class="filter-item"
+          >
+            <input type="checkbox" v-model="filters.products[product.id]" @change="syncAllFlag" />
+            <span class="product-dot" :style="{ background: product.accentColor }" aria-hidden="true"></span>
+            <span class="product-name">{{ product.name }}</span>
+          </label>
+        </div>
+        <p v-if="productList.length === 0" class="filter-empty">Aucun produit actif</p>
       </article>
 
       <article class="panel mini-kpi accent-green">
@@ -258,31 +262,36 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import { adminService } from '@/services/admin.service';
+import { adminService, type ProductSummary } from '@/services/admin.service';
 
 const loading = ref(true);
 const error = ref('');
 
 const stats = reactive({
-  netPremiums: 41_000_000,
-  accessories: 4_230_000,
-  taxes: 7_200_000,
-  contracts: 312,
-  claims: 24,
-  clients: 278,
-  products: 6,
-  claimsPaid: 8_450_000,
-  acquisitionCost: 12_500,
-  churnRate: 0.048,
+  netPremiums: 0,
+  accessories: 0,
+  taxes: 0,
+  contracts: 0,
+  claims: 0,
+  clients: 0,
+  products: 0,
+  claimsPaid: 0,
+  acquisitionCost: 12_500, // pas de donnée en BD — valeur indicative
+  churnRate: 0,
 });
 
+// Filtre produit (front uniquement) — alimenté dynamiquement depuis stats.productList
+const productList = ref<ProductSummary[]>([]);
 const filters = reactive({
   all: true,
-  products: { auto: true, 'santé': true } as Record<string, boolean>,
+  products: {} as Record<string, boolean>,
 });
-
 const toggleAll = () => {
   Object.keys(filters.products).forEach((k) => (filters.products[k] = filters.all));
+};
+const syncAllFlag = () => {
+  const values = Object.values(filters.products);
+  filters.all = values.length > 0 && values.every(Boolean);
 };
 
 const totalRevenue = computed(() => stats.netPremiums + stats.accessories + stats.taxes);
@@ -293,27 +302,28 @@ const fmtCurrency = (v: number) => currency.format(v);
 const fmtNumber = (v: number) => new Intl.NumberFormat('fr-FR').format(v);
 const fmtPercent = (v: number) => `${(v * 100).toFixed(1).replace('.', ',')} %`;
 
-// ── Revenue/cost monthly chart
-const monthly = [
-  { label: 'Jan', premiums: 3500, taxes: 600, claims: 1200 },
-  { label: 'Fév', premiums: 3800, taxes: 650, claims: 1300 },
-  { label: 'Mar', premiums: 3200, taxes: 550, claims: 900 },
-  { label: 'Avr', premiums: 4100, taxes: 700, claims: 1400 },
-  { label: 'Mai', premiums: 4500, taxes: 780, claims: 1500 },
-  { label: 'Juin', premiums: 4300, taxes: 740, claims: 1350 },
-  { label: 'Juil', premiums: 4600, taxes: 790, claims: 1550 },
-  { label: 'Août', premiums: 4400, taxes: 760, claims: 1420 },
-  { label: 'Sep', premiums: 4800, taxes: 820, claims: 1600 },
-  { label: 'Oct', premiums: 5000, taxes: 860, claims: 1700 },
-  { label: 'Nov', premiums: 4700, taxes: 810, claims: 1580 },
-  { label: 'Déc', premiums: 5200, taxes: 900, claims: 1750 },
-];
-const maxMonthly = Math.max(...monthly.map((m) => m.premiums + m.taxes + m.claims));
-const barY = (v: number) => 40 + (1 - v / maxMonthly) * 200;
-const barH = (v: number) => (v / maxMonthly) * 200;
-const gridLabels = ['600K', '500K', '400K', '300K', '200K', '100K'];
+// Format compact axe Y (1.2M, 450K)
+const fmtAxis = (v: number) => {
+  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(v >= 10_000_000 ? 0 : 1)}M`;
+  if (v >= 1_000)     return `${Math.round(v / 1_000)}K`;
+  return String(Math.round(v));
+};
+const buildGridLabels = (max: number) => {
+  if (max <= 0) return ['0', '0', '0', '0', '0', '0'];
+  // 6 labels du haut vers le bas (max → 0)
+  return Array.from({ length: 6 }, (_, i) => fmtAxis(max * (1 - i / 5)));
+};
 
-// ── Donut chart (feedback)
+// ── Évolution primes/sinistres (chargée depuis le backend)
+const monthly = ref<{ label: string; premiums: number; taxes: number; claims: number }[]>([]);
+const maxMonthly = computed(() =>
+  Math.max(1, ...monthly.value.map((m) => m.premiums + m.taxes + m.claims)),
+);
+const barY = (v: number) => 40 + (1 - v / maxMonthly.value) * 200;
+const barH = (v: number) => (v / maxMonthly.value) * 200;
+const gridLabels = computed(() => buildGridLabels(maxMonthly.value));
+
+// ── Donut Satisfaction (mocké — pas de table feedback en BD)
 const feedback = [
   { label: 'Excellent', pct: 42, color: '#2563EB' },
   { label: 'Bon', pct: 33, color: '#38BDF8' },
@@ -332,62 +342,80 @@ const donutSegments = computed(() => {
 });
 const feedbackScore = computed(() => (feedback[0].pct + feedback[1].pct) / 100);
 
-// ── Management cost chart
-const costMonthly = [
-  { label: 'Jan', ops: 45, support: 30, marketing: 22 },
-  { label: 'Fév', ops: 55, support: 35, marketing: 28 },
-  { label: 'Mar', ops: 60, support: 40, marketing: 30 },
-  { label: 'Avr', ops: 58, support: 38, marketing: 27 },
-  { label: 'Mai', ops: 40, support: 28, marketing: 20 },
-  { label: 'Juin', ops: 44, support: 30, marketing: 22 },
-  { label: 'Juil', ops: 46, support: 32, marketing: 24 },
-  { label: 'Août', ops: 42, support: 28, marketing: 21 },
-  { label: 'Sep', ops: 50, support: 34, marketing: 26 },
-  { label: 'Oct', ops: 55, support: 36, marketing: 28 },
-  { label: 'Nov', ops: 48, support: 32, marketing: 24 },
-  { label: 'Déc', ops: 52, support: 34, marketing: 26 },
-];
-const maxCost = Math.max(...costMonthly.map((m) => m.ops + m.support + m.marketing));
-const costBarY = (v: number) => 40 + (1 - v / maxCost) * 200;
-const costBarH = (v: number) => (v / maxCost) * 200;
-const costGridLabels = ['250K', '200K', '150K', '100K', '50K', 'K'];
+// ── Coûts de gestion : pas de table en BD → on dérive un proxy à partir des primes mensuelles
+const costMonthly = computed(() =>
+  monthly.value.map((m) => ({
+    label: m.label,
+    ops:       Math.round(m.premiums * 0.04), // 4% des primes (estimation)
+    support:   Math.round(m.premiums * 0.025),
+    marketing: Math.round(m.premiums * 0.02),
+  })),
+);
+const maxCost = computed(() =>
+  Math.max(1, ...costMonthly.value.map((m) => m.ops + m.support + m.marketing)),
+);
+const costBarY = (v: number) => 40 + (1 - v / maxCost.value) * 200;
+const costBarH = (v: number) => (v / maxCost.value) * 200;
+const costGridLabels = computed(() => buildGridLabels(maxCost.value));
 
-// ── Area chart (contracts)
-const quarterly = [
-  { label: 'T1', active: 44, expired: 16 },
-  { label: 'T2', active: 44, expired: 15 },
-  { label: 'T3', active: 45, expired: 15 },
-  { label: 'T4', active: 44, expired: 15 },
-];
-const maxQ = 60;
-const quarterX = (i: number) => 80 + i * 150;
-const activeY = (v: number) => 40 + (1 - v / maxQ) * 180;
-const expiredY = (v: number) => 40 + (1 - v / maxQ) * 180;
+// ── Area chart (contrats actifs/expirés trimestriels)
+const quarterly = ref<{ label: string; active: number; expired: number }[]>([]);
+const maxQ = computed(() =>
+  Math.max(10, ...quarterly.value.flatMap((q) => [q.active, q.expired])),
+);
+const quarterX = (i: number) => {
+  const n = Math.max(quarterly.value.length, 1);
+  if (n === 1) return 300;
+  return 80 + i * (440 / (n - 1));
+};
+const activeY = (v: number) => 40 + (1 - v / maxQ.value) * 180;
+const expiredY = (v: number) => 40 + (1 - v / maxQ.value) * 180;
 const toPath = (pts: [number, number][]) => {
+  if (pts.length === 0) return '';
   const base = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
   const first = pts[0];
   const last = pts[pts.length - 1];
   return `${base} L ${last[0]} 220 L ${first[0]} 220 Z`;
 };
-const activePath = computed(() => toPath(quarterly.map((p, i) => [quarterX(i), activeY(p.active)])));
-const expiredPath = computed(() => toPath(quarterly.map((p, i) => [quarterX(i), expiredY(p.expired)])));
+const activePath = computed(() =>
+  toPath(quarterly.value.map((p, i) => [quarterX(i), activeY(p.active)])),
+);
+const expiredPath = computed(() =>
+  toPath(quarterly.value.map((p, i) => [quarterX(i), expiredY(p.expired)])),
+);
 
 // ── Data loading
-const loadStats = async () => {
+const loadAll = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await adminService.getStats();
-    if (res?.data) {
-      Object.assign(stats, {
-        netPremiums: res.data.netPremiums ?? stats.netPremiums,
-        accessories: res.data.accessories ?? stats.accessories,
-        taxes: res.data.taxes ?? stats.taxes,
-        contracts: res.data.contracts ?? stats.contracts,
-        claims: res.data.claims ?? stats.claims,
-        clients: res.data.clients ?? stats.clients,
-        products: res.data.products ?? stats.products,
-      });
+    const [statsRes, dashRes] = await Promise.all([
+      adminService.getStats(),
+      adminService.getDashboard(),
+    ]);
+
+    if (statsRes?.data) {
+      stats.netPremiums = statsRes.data.netPremiums ?? 0;
+      stats.accessories = statsRes.data.accessories ?? 0;
+      stats.taxes       = statsRes.data.taxes       ?? 0;
+      stats.contracts   = statsRes.data.contracts   ?? 0;
+      stats.claims      = statsRes.data.claims      ?? 0;
+      stats.clients     = statsRes.data.clients     ?? 0;
+      stats.products    = statsRes.data.products    ?? 0;
+
+      // Liste dynamique des produits actifs pour le filtre
+      productList.value = statsRes.data.productList ?? [];
+      const next: Record<string, boolean> = {};
+      productList.value.forEach((p) => (next[p.id] = true));
+      filters.products = next;
+      filters.all = productList.value.length > 0;
+    }
+
+    if (dashRes?.data) {
+      monthly.value   = dashRes.data.monthly   ?? [];
+      quarterly.value = dashRes.data.quarterly ?? [];
+      stats.claimsPaid = dashRes.data.claimsPaid ?? 0;
+      stats.churnRate  = dashRes.data.churnRate  ?? 0;
     }
   } catch (err: any) {
     error.value = err.message || 'Impossible de charger les statistiques';
@@ -396,7 +424,7 @@ const loadStats = async () => {
   }
 };
 
-onMounted(loadStats);
+onMounted(loadAll);
 </script>
 
 <style scoped>
@@ -527,7 +555,34 @@ onMounted(loadStats);
 .dot-purple { background: #A78BFA; }
 
 /* ── Filter panel */
+.filter-panel {
+  /* hauteur alignée sur les autres mini-KPI de la ligne du milieu */
+  max-height: 100%;
+  overflow: hidden;
+}
 .filter-head { display: flex; align-items: center; justify-content: space-between; }
+.filter-item--all {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px dashed var(--color-border);
+}
+.filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 110px;
+  overflow-y: auto;
+  padding-right: 4px;
+  /* Scrollbar discrète */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+.filter-list::-webkit-scrollbar { width: 6px; }
+.filter-list::-webkit-scrollbar-track { background: transparent; }
+.filter-list::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+.filter-list::-webkit-scrollbar-thumb:hover { background: var(--color-text-secondary); }
 .info-dot {
   width: 16px; height: 16px; border-radius: 50%;
   background: var(--color-primary-light); color: var(--color-primary);
@@ -539,6 +594,23 @@ onMounted(loadStats);
   font-size: var(--text-sm); cursor: pointer;
 }
 .filter-item input { accent-color: var(--color-primary); width: 16px; height: 16px; }
+.product-dot {
+  width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+.product-name {
+  font-weight: var(--font-medium);
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.filter-empty {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
 
 /* ── Mini KPI */
 .mini-kpi { align-items: center; justify-content: center; text-align: center; }

@@ -7,20 +7,151 @@ import { AuthRequest } from '../../types';
 import bcrypt from 'bcryptjs';
 
 // ─────────────────────────────────────────────
-// STATS
+// STATS / DASHBOARD
 // ─────────────────────────────────────────────
 
+// Décomposition standard du chiffre d'affaires (assurance CI)
+const NET_PREMIUM_RATE = 0.84;
+const ACCESSORIES_RATE = 0.04;
+const TAXES_RATE = 0.12;
+
+const FRENCH_MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+
 export const getAdminStats = asyncHandler(async (_req: Request, res: Response) => {
-  const [products, formulas, subscriptions, claims, clients, admins] = await Promise.all([
-    prisma.product.count(),
-    prisma.formula.count(),
-    prisma.subscription.count(),
+  const [
+    revenueAgg,
+    contractsCount,
+    activeContractsCount,
+    claimsCount,
+    clientsCount,
+    productList,
+  ] = await Promise.all([
+    prisma.subscription.aggregate({
+      _sum: { premiumPaid: true },
+      where: { contractNumber: { not: null }, premiumPaid: { not: null } },
+    }),
+    prisma.subscription.count({ where: { contractNumber: { not: null } } }),
+    prisma.subscription.count({ where: { status: 'ACTIVE' } }),
     prisma.claim.count(),
     prisma.client.count(),
-    prisma.adminUser.count({ where: { isActive: true } }),
+    prisma.product.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, slug: true, name: true, accentColor: true },
+    }),
   ]);
 
-  sendSuccess(res, { products, formulas, subscriptions, claims, clients, admins });
+  const revenue = Number(revenueAgg._sum.premiumPaid || 0);
+
+  sendSuccess(res, {
+    netPremiums: Math.round(revenue * NET_PREMIUM_RATE),
+    accessories: Math.round(revenue * ACCESSORIES_RATE),
+    taxes: Math.round(revenue * TAXES_RATE),
+    contracts: activeContractsCount,
+    totalContracts: contractsCount,
+    claims: claimsCount,
+    clients: clientsCount,
+    products: productList.length,
+    productList,
+  });
+});
+
+// Données graphiques + KPIs étendus pour le dashboard admin
+export const getDashboardData = asyncHandler(async (_req: Request, res: Response) => {
+  const now = new Date();
+
+  // ── Évolution mensuelle (12 derniers mois)
+  const startOfMonth = (offset: number) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    return d;
+  };
+  const monthBuckets: { from: Date; to: Date; label: string }[] = [];
+  for (let i = 11; i >= 0; i--) {
+    const from = startOfMonth(i);
+    const to = startOfMonth(i - 1);
+    monthBuckets.push({
+      from,
+      to,
+      label: FRENCH_MONTHS[from.getMonth()],
+    });
+  }
+
+  const monthly = await Promise.all(
+    monthBuckets.map(async (bucket) => {
+      const [premAgg, claimsCount] = await Promise.all([
+        prisma.subscription.aggregate({
+          _sum: { premiumPaid: true },
+          where: {
+            contractNumber: { not: null },
+            premiumPaid: { not: null },
+            startDate: { gte: bucket.from, lt: bucket.to },
+          },
+        }),
+        prisma.claim.count({
+          where: { createdAt: { gte: bucket.from, lt: bucket.to } },
+        }),
+      ]);
+      const total = Number(premAgg._sum.premiumPaid || 0);
+      return {
+        label: bucket.label,
+        premiums: Math.round(total * NET_PREMIUM_RATE),
+        taxes: Math.round(total * TAXES_RATE),
+        claims: claimsCount,
+      };
+    }),
+  );
+
+  // ── Trimestres (contrats actifs / expirés sur 4 derniers trimestres)
+  const startOfQuarter = (offset: number) => {
+    const month = Math.floor(now.getMonth() / 3) * 3 - offset * 3;
+    return new Date(now.getFullYear(), month, 1);
+  };
+  const quarterBuckets: { from: Date; to: Date; label: string }[] = [];
+  for (let i = 3; i >= 0; i--) {
+    const from = startOfQuarter(i);
+    const to = startOfQuarter(i - 1);
+    const q = Math.floor(from.getMonth() / 3) + 1;
+    quarterBuckets.push({ from, to, label: `T${q}` });
+  }
+
+  const quarterly = await Promise.all(
+    quarterBuckets.map(async (b) => {
+      const [active, expired] = await Promise.all([
+        prisma.subscription.count({
+          where: { status: 'ACTIVE', startDate: { gte: b.from, lt: b.to } },
+        }),
+        prisma.subscription.count({
+          where: { status: 'EXPIRED', startDate: { gte: b.from, lt: b.to } },
+        }),
+      ]);
+      return { label: b.label, active, expired };
+    }),
+  );
+
+  // ── KPIs étendus
+  const [compensatedClaims, cancelledCount, totalSubsCount, compensatedAvgRevenue] =
+    await Promise.all([
+      prisma.claim.count({ where: { status: 'COMPENSATED' } }),
+      prisma.subscription.count({ where: { status: 'CANCELLED' } }),
+      prisma.subscription.count({ where: { contractNumber: { not: null } } }),
+      // Approx. sinistres payés = nb sinistres compensés × moyenne prime
+      prisma.subscription.aggregate({
+        _avg: { premiumPaid: true },
+        where: { contractNumber: { not: null }, premiumPaid: { not: null } },
+      }),
+    ]);
+
+  const avgPremium = Number(compensatedAvgRevenue._avg.premiumPaid || 0);
+  const claimsPaid = Math.round(compensatedClaims * avgPremium * 0.6); // estimation
+  const churnRate = totalSubsCount > 0 ? cancelledCount / totalSubsCount : 0;
+
+  sendSuccess(res, {
+    monthly,
+    quarterly,
+    claimsPaid,
+    churnRate,
+    compensatedClaims,
+  });
 });
 
 // ─────────────────────────────────────────────

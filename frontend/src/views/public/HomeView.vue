@@ -29,7 +29,28 @@
           </div>
           <div class="hero-card">
             <div class="hero-card-icon">💳</div>
-            <p class="hero-card-text">Paiement Wave / Mobile Money</p>
+            <p class="hero-card-text">Paiement par Mobile Money</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Comment ça marche ─────────────────────────────────────────────── -->
+    <section id="comment-ca-marche" class="how-section">
+      <div class="section-inner">
+        <div class="section-header">
+          <h2 class="section-title">Comment ça marche ?</h2>
+          <p class="section-subtitle">
+            Souscrivez à votre assurance en 4 étapes simples
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-item" v-for="(s, i) in steps" :key="s.title">
+            <div class="step-number">{{ String(i + 1).padStart(2, '0') }}</div>
+            <div class="step-icon">{{ s.icon }}</div>
+            <h3 class="step-title">{{ s.title }}</h3>
+            <p class="step-text">{{ s.text }}</p>
           </div>
         </div>
       </div>
@@ -84,7 +105,7 @@
     <!-- ── Avantages ──────────────────────────────────────────────────────── -->
     <section class="advantages-section">
       <div class="section-inner">
-        <h2 class="section-title">Pourquoi choisir SIM Assurances ?</h2>
+        <h2 class="section-title advantages-title">Pourquoi choisir SIM Assurances ?</h2>
         <div class="advantages-grid">
           <div class="advantage-item" v-for="a in advantages" :key="a.title">
             <span class="advantage-icon">{{ a.icon }}</span>
@@ -121,9 +142,17 @@ const productIcon = (slug: string): string => {
     'secupro': '💼',
     'home': '🏠',
     'relax-sante': '🩺',
+    'voyage': '✈️',
   };
   return icons[slug] ?? '🛡️';
 };
+
+const steps = [
+  { icon: '🔍', title: 'Choisissez votre produit', text: "Parcourez nos offres et sélectionnez la couverture qui correspond à vos besoins." },
+  { icon: '📝', title: 'Remplissez le formulaire', text: "Renseignez vos informations personnelles en quelques minutes, en toute simplicité." },
+  { icon: '💳', title: 'Payez en ligne', text: "Réglez votre prime via Wave ou Mobile Money, de manière sécurisée." },
+  { icon: '✅', title: 'Recevez votre contrat', text: "Votre attestation d'assurance est générée instantanément et envoyée par email." },
+];
 
 const advantages = [
   { icon: '⚡', title: 'Souscription 100% en ligne', text: 'Obtenez votre couverture sans vous déplacer, depuis votre téléphone ou ordinateur.' },
@@ -395,12 +424,72 @@ onMounted(loadProducts);
   align-items: center;
 }
 
+/* ── How it works ─────────────────────────────────────────────────────────── */
+.how-section {
+  padding: var(--space-16) 0;
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-6);
+  position: relative;
+}
+
+.step-item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-6);
+  text-align: center;
+  position: relative;
+  transition: all var(--transition-base);
+}
+
+.step-item:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--color-secondary);
+}
+
+.step-number {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-5);
+  font-size: var(--text-2xl, 1.5rem);
+  font-weight: var(--font-bold);
+  color: var(--color-secondary);
+  opacity: 0.3;
+}
+
+.step-icon {
+  font-size: 2.5rem;
+  margin-bottom: var(--space-4);
+}
+
+.step-title {
+  font-size: var(--text-base);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.step-text {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
 /* ── Advantages ───────────────────────────────────────────────────────────── */
 .advantages-section {
   padding: var(--space-16) 0;
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
 }
+
+.advantages-title { text-align: center; }
 
 .advantages-grid {
   display: grid;

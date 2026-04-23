@@ -56,7 +56,7 @@
   --color-accent-home:     var(--blue-500);
 
   /* Fond & surfaces */
-  --color-bg:      var(--gray-50);
+  --color-bg:      #edf2fb;
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
 
