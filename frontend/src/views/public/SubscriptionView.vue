@@ -22,14 +22,28 @@
               <span class="sub-product-name">{{ formula.product.name }}</span>
               <h1 class="sub-formula-name">{{ formula.name }}</h1>
             </div>
-            <div class="sub-hero-price" v-if="selectedClass">
-              <span class="sub-price-label">Prime annuelle</span>
-              <span class="sub-price-amount">{{ formatFCFA(totalPremium) }}</span>
-              <span class="sub-price-class">
-                {{ isHealthProduct
-                  ? ({ '1': 'Individuelle', '2': 'Duo', '3': 'Famille' } as Record<string,string>)[form.activityClass] ?? form.activityClass
-                  : 'Classe ' + selectedClass }}
-              </span>
+            <div class="sub-hero-actions" v-if="selectedClass">
+              <div class="sub-hero-price">
+                <span class="sub-price-label">Prime annuelle</span>
+                <span class="sub-price-amount">{{ formatFCFA(totalPremium) }}</span>
+                <span class="sub-price-class">
+                  {{ isHealthProduct
+                    ? ({ '1': 'Individuelle', '2': 'Duo', '3': 'Famille' } as Record<string,string>)[form.activityClass] ?? form.activityClass
+                    : 'Classe ' + selectedClass }}
+                </span>
+              </div>
+              <button
+                v-if="isHealthProduct && currentStepKey === 'info'"
+                type="button"
+                class="btn-add-child"
+                @click="addExtraChild"
+              >
+                <span class="btn-add-child-plus">+</span>
+                <span class="btn-add-child-body">
+                  <span class="btn-add-child-title">Ajouter un enfant</span>
+                  <span class="btn-add-child-sub">+{{ formatFCFA(extraChildPrice) }}/an</span>
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -221,6 +235,44 @@
               </template>
             </template>
 
+            <!-- ── Enfants supplémentaires (tous types de couverture) ────────── -->
+            <template v-for="(child, idx) in extraChildren" :key="`extra-${idx}`">
+              <div class="form-divider" />
+              <section class="form-section form-section--extra">
+                <div class="form-section-header form-section-header--with-action">
+                  <div class="form-section-header-left">
+                    <span class="form-section-icon">👶</span>
+                    <div>
+                      <h2 class="form-section-title">Enfant supplémentaire {{ idx + 1 }}</h2>
+                      <p class="form-section-sub">Enfant ajouté en option (+{{ formatFCFA(extraChildPrice) }}/an)</p>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-remove-child" @click="removeExtraChild(idx)">
+                    <span class="btn-remove-icon">🗑</span>
+                    <span>Supprimer</span>
+                  </button>
+                </div>
+                <div class="form-grid">
+                  <SInput v-model="child.name" label="Nom complet" placeholder="Ex : Kouassi Junior" :required="true" :error-message="healthErrors[`extra${idx}.name`]" />
+                  <SInput v-model="child.profession" label="Profession / Scolarité" placeholder="Ex : Élève, Étudiant…" :error-message="healthErrors[`extra${idx}.profession`]" />
+                  <div class="input-full">
+                    <SInput v-model="child.address" label="Lieu de résidence" placeholder="Ex : Cocody Riviera 3, Abidjan" :required="true" :error-message="healthErrors[`extra${idx}.address`]" />
+                  </div>
+                  <SInput v-model="child.cmuNumber" label="N° CMU" placeholder="Ex : CMU123456789" :required="true" :error-message="healthErrors[`extra${idx}.cmuNumber`]" />
+                  <SInput v-model="child.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :error-message="healthErrors[`extra${idx}.phone`]" />
+                  <div class="gender-field">
+                    <label class="hp-label">Sexe <span class="required-star">*</span></label>
+                    <div class="gender-btns">
+                      <button type="button" class="gender-btn" :class="{ 'gender-btn--active': child.gender === 'M' }" @click="child.gender = 'M'">♂ Garçon</button>
+                      <button type="button" class="gender-btn" :class="{ 'gender-btn--active': child.gender === 'F' }" @click="child.gender = 'F'">♀ Fille</button>
+                    </div>
+                    <p v-if="healthErrors[`extra${idx}.gender`]" class="hp-error">{{ healthErrors[`extra${idx}.gender`] }}</p>
+                  </div>
+                  <SInput v-model="child.birthDate" label="Date de naissance" type="date" :required="true" :error-message="healthErrors[`extra${idx}.birthDate`]" />
+                </div>
+              </section>
+            </template>
+
           </template>
 
           <div class="form-divider" />
@@ -337,6 +389,13 @@
                 <span class="recap-row-label">Indemnité Journalière</span>
                 <span class="recap-row-value">{{ formatFCFA(form.option2DailyAmount) }}/jour incluse</span>
               </div>
+              <div class="recap-row" v-if="isHealthProduct && extraChildren.length > 0">
+                <span class="recap-row-label">Enfants supplémentaires</span>
+                <span class="recap-row-value">
+                  {{ extraChildren.length }} × {{ formatFCFA(extraChildPrice) }}
+                  = +{{ formatFCFA(extraChildren.length * extraChildPrice) }}
+                </span>
+              </div>
               <div class="recap-row recap-row--total">
                 <span class="recap-row-label">Prime annuelle</span>
                 <span class="recap-row-value recap-total-amount">{{ formatFCFA(totalPremium) }}</span>
@@ -445,6 +504,24 @@
                 </div>
               </div>
             </template>
+
+            <!-- Enfants supplémentaires -->
+            <div v-for="(child, idx) in extraChildren" :key="`extra-${idx}`" class="recap-card">
+              <div class="recap-card-header">
+                <span class="recap-card-icon">👶</span>
+                <h3 class="recap-card-title">Enfant supplémentaire {{ idx + 1 }}</h3>
+              </div>
+              <div class="recap-rows">
+                <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ child.name }}</span></div>
+                <div v-if="child.profession" class="recap-row"><span class="recap-row-label">Scolarité / Profession</span><span class="recap-row-value">{{ child.profession }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ child.address }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ child.cmuNumber }}</span></div>
+                <div v-if="child.phone" class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ child.phone }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ child.gender === 'M' ? 'Garçon' : 'Fille' }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Date de naissance</span><span class="recap-row-value">{{ formatDate(child.birthDate) }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Surprime</span><span class="recap-row-value">+{{ formatFCFA(extraChildPrice) }}/an</span></div>
+              </div>
+            </div>
           </template>
 
           <!-- Évaluation médicale (produits santé) -->
@@ -615,6 +692,9 @@ const healthChildren = reactive([
   { name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', birthDate: '' },
   { name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', birthDate: '' },
 ]);
+// Enfants supplémentaires ajoutés par le client (+52 000 F CFA/an chacun)
+type ExtraChild = { name: string; profession: string; address: string; cmuNumber: string; phone: string; gender: string; birthDate: string };
+const extraChildren = reactive<ExtraChild[]>([]);
 const healthErrors = reactive<Record<string, string>>({});
 
 const steps = computed(() => {
@@ -657,6 +737,13 @@ const errors = reactive<Record<string, string>>({});
 // ── Classe d'activité passée depuis la page produit (query param) ─────────
 const selectedClass = computed(() => form.activityClass || route.query.class as string || '');
 
+// ── Prix par enfant supplémentaire (produit santé) ────────────────────────
+const extraChildPrice = computed(() => {
+  if (!formula.value) return 52000;
+  const grid = formula.value.pricingGrid as Record<string, number>;
+  return grid['4'] ?? 52000;
+});
+
 // ── Calcul prime totale ───────────────────────────────────────────────────
 const totalPremium = computed(() => {
   if (!formula.value || !form.activityClass) return 0;
@@ -667,6 +754,10 @@ const totalPremium = computed(() => {
   if (form.option2DailyAmount && formula.value.option2Surcharges) {
     const s = (formula.value.option2Surcharges as any[]).find(x => x.dailyAmount === form.option2DailyAmount);
     if (s) total += s.byClass[cls] ?? 0;
+  }
+  // Enfants supplémentaires (produits santé)
+  if (isHealthProduct.value && extraChildren.length > 0) {
+    total += extraChildPrice.value * extraChildren.length;
   }
   return total;
 });
@@ -686,6 +777,19 @@ function formatDate(d: string) {
 
 function toggleIJ(daily: number) {
   form.option2DailyAmount = form.option2DailyAmount === daily ? null : daily;
+}
+
+// ── Enfants supplémentaires ───────────────────────────────────────────────
+function addExtraChild() {
+  extraChildren.push({ name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', birthDate: '' });
+}
+
+function removeExtraChild(idx: number) {
+  extraChildren.splice(idx, 1);
+  // Nettoyer les erreurs associées à cet enfant (et ré-indexer les suivantes)
+  Object.keys(healthErrors).forEach(k => {
+    if (k.startsWith('extra')) delete healthErrors[k];
+  });
 }
 
 // ── Validation ────────────────────────────────────────────────────────────
@@ -727,6 +831,15 @@ function validateHealth(): boolean {
     });
   }
 
+  // Enfants supplémentaires (tous types de couverture)
+  extraChildren.forEach((child, idx) => {
+    if (!child.name)      healthErrors[`extra${idx}.name`]      = 'Nom requis';
+    if (!child.address)   healthErrors[`extra${idx}.address`]   = 'Lieu de résidence requis';
+    if (!child.cmuNumber) healthErrors[`extra${idx}.cmuNumber`] = 'N° CMU requis';
+    if (!child.gender)    healthErrors[`extra${idx}.gender`]    = 'Sexe requis';
+    if (!child.birthDate) healthErrors[`extra${idx}.birthDate`] = 'Date de naissance requise';
+  });
+
   return Object.keys(healthErrors).length === 0;
 }
 
@@ -741,6 +854,10 @@ function buildHealthPersons(): Record<string, any>[] {
       persons.push({ type: `enfant_${idx + 1}`, ...child });
     });
   }
+  // Enfants supplémentaires (tous types de couverture)
+  extraChildren.forEach((child, idx) => {
+    persons.push({ type: `enfant_supp_${idx + 1}`, ...child });
+  });
   return persons;
 }
 
@@ -916,10 +1033,32 @@ onMounted(async () => {
 .sub-hero-content { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); }
 .sub-product-name { font-size: var(--text-xs); font-weight: var(--font-bold); color: var(--color-secondary); text-transform: uppercase; letter-spacing: .1em; display: block; margin-bottom: var(--space-1); }
 .sub-formula-name { font-size: 1.75rem; font-weight: var(--font-bold); color: white; }
+.sub-hero-actions { display: flex; align-items: stretch; gap: var(--space-3); flex-wrap: wrap; }
 .sub-hero-price { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: var(--radius-xl); padding: var(--space-4) var(--space-6); text-align: center; }
 .sub-price-label { font-size: var(--text-xs); color: rgba(255,255,255,0.7); display: block; margin-bottom: 2px; }
 .sub-price-amount { font-size: 1.5rem; font-weight: var(--font-bold); color: white; display: block; }
 .sub-price-class { font-size: var(--text-xs); color: rgba(255,255,255,0.6); display: block; margin-top: 2px; }
+
+/* Bouton « Ajouter un enfant » à côté de la carte Prime annuelle */
+.btn-add-child {
+  display: inline-flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  background: white; color: #14B8A6;
+  border: 2px solid white; border-radius: var(--radius-xl);
+  cursor: pointer; font-family: inherit;
+  font-size: var(--text-sm); font-weight: var(--font-bold);
+  transition: all .15s; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+}
+.btn-add-child:hover { background: #F0FDFA; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.btn-add-child:active { transform: translateY(0); }
+.btn-add-child-plus {
+  width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+  background: #14B8A6; color: white; border-radius: 50%;
+  font-size: 1.25rem; font-weight: var(--font-bold); line-height: 1; flex-shrink: 0;
+}
+.btn-add-child-body { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.btn-add-child-title { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-text); }
+.btn-add-child-sub { font-size: var(--text-xs); font-weight: var(--font-semibold); color: #14B8A6; margin-top: 2px; }
 
 /* ── Steps bar ─────────────────────────────────────────────────────────────── */
 .steps-bar { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-6); }
@@ -944,6 +1083,32 @@ onMounted(async () => {
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
 .input-full { grid-column: 1 / -1; }
 .form-divider { height: 1px; background: var(--color-border); margin: var(--space-8) 0; }
+
+/* Section enfant supplémentaire */
+.form-section--extra {
+  background: #F0FDFA;
+  border: 1px solid #99F6E4;
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+}
+.form-section-header--with-action {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.form-section-header-left { display: flex; align-items: flex-start; gap: var(--space-3); flex: 1; }
+.btn-remove-child {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px;
+  background: white; color: #DC2626;
+  border: 1.5px solid #FECACA; border-radius: var(--radius-lg);
+  cursor: pointer; font-family: inherit;
+  font-size: var(--text-sm); font-weight: var(--font-semibold);
+  transition: all .15s; flex-shrink: 0;
+}
+.btn-remove-child:hover { background: #FEF2F2; border-color: #DC2626; }
+.btn-remove-icon { font-size: 1rem; }
 
 
 /* ── Gender selector (produits santé) ──────────────────────────────────────── */
@@ -1039,9 +1204,14 @@ onMounted(async () => {
 @media (max-width: 640px) {
   .form-grid { grid-template-columns: 1fr; }
   .sub-hero-content { flex-direction: column; align-items: flex-start; }
+  .sub-hero-actions { width: 100%; flex-direction: column; }
+  .sub-hero-price { width: 100%; }
+  .btn-add-child { width: 100%; justify-content: center; }
   .step { padding: 0 var(--space-2); }
   .step-label { display: none; }
   .form-actions { flex-direction: column-reverse; }
   .form-actions .btn { width: 100%; }
+  .form-section-header--with-action { flex-direction: column; align-items: stretch; }
+  .btn-remove-child { align-self: flex-end; }
 }
 </style>

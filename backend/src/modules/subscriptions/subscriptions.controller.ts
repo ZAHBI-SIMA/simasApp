@@ -100,6 +100,17 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
       }
     }
 
+    // Enfants supplémentaires (produits santé) — surprime par enfant (clé '4' du pricingGrid)
+    if (isHealthProduct && Array.isArray(healthInsuredPersons)) {
+      const extraChildrenCount = (healthInsuredPersons as any[]).filter(
+        (p) => typeof p?.type === 'string' && p.type.startsWith('enfant_supp_'),
+      ).length;
+      if (extraChildrenCount > 0) {
+        const extraUnitPrice = pricingGrid['4'] ?? 0;
+        totalPremium += extraUnitPrice * extraChildrenCount;
+      }
+    }
+
     // ── Créer la souscription en base ────────────────────────────────────
     const activityClassMap: Record<string, ActivityClass> = {
       '1': 'CLASS_1',
