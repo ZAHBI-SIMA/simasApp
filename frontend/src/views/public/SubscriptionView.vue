@@ -604,7 +604,7 @@
         <div class="payment-wrapper">
           <div class="payment-card">
             <div class="payment-header">
-              <span class="payment-icon">💳</span>
+              <img :src="waveLogo" alt="Wave" class="payment-logo" />
               <h2 class="payment-title">Paiement par Wave</h2>
               <p class="payment-subtitle">Vous allez être redirigé vers Wave CI pour finaliser votre paiement</p>
             </div>
@@ -658,9 +658,12 @@
                 size="lg"
                 :loading="submitting"
                 @click="submitPayment"
-                style="background: #1DA1F2; border-color: #1DA1F2;"
+                style="background: #1CB6FF; border-color: #1CB6FF;"
               >
-                💳 Payer {{ formatFCFA(totalPremium) }} avec Wave
+                <span class="wave-btn-content">
+                  <img :src="waveLogo" alt="" class="wave-btn-logo" />
+                  <span>Payer {{ formatFCFA(totalPremium) }} avec Wave</span>
+                </span>
               </SButton>
             </div>
 
@@ -684,6 +687,7 @@ import HealthRiskQuestionnaire from '@/components/products/HealthRiskQuestionnai
 import HealthRiskResult from '@/components/products/HealthRiskResult.vue';
 import { productsService, formatFCFA } from '@/services/products.service';
 import type { Formula, HealthRiskAssessment } from '@/services/products.service';
+import waveLogo from '@/assets/wave-logo.svg';
 
 const route = useRoute();
 const router = useRouter();
@@ -1277,7 +1281,15 @@ onMounted(async () => {
 
 /* ── Payment ───────────────────────────────────────────────────────────────── */
 .payment-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-2xl); padding: var(--space-10); max-width: 560px; margin: 0 auto; text-align: center; }
-.payment-icon { font-size: 3rem; display: block; margin-bottom: var(--space-4); }
+.payment-logo {
+  display: block;
+  width: 180px; height: auto;
+  margin: 0 auto var(--space-5);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 4px 12px rgba(28, 182, 255, 0.25);
+}
+.wave-btn-content { display: inline-flex; align-items: center; gap: var(--space-3); }
+.wave-btn-logo { height: 28px; width: auto; border-radius: 6px; background: white; padding: 2px 4px; }
 .payment-title { font-size: var(--text-2xl); font-weight: var(--font-bold); color: var(--color-text); margin-bottom: var(--space-2); }
 .payment-subtitle { font-size: var(--text-base); color: var(--color-text-secondary); margin-bottom: var(--space-8); }
 .payment-amount-box { background: var(--color-primary-light); border-radius: var(--radius-xl); padding: var(--space-6); margin-bottom: var(--space-8); }

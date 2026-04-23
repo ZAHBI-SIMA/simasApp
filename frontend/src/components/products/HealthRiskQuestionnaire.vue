@@ -8,6 +8,7 @@
         <p class="hrq-sub">
           Cochez les pathologies dont l'assuré est actuellement atteint.
           Cette déclaration est obligatoire (grille d'assurabilité CIMA).
+          <strong class="hrq-warning">⚠️ En cas de fausse déclaration ou de mensonge, cela annule automatiquement le contrat.</strong>
         </p>
       </div>
     </div>
@@ -27,7 +28,7 @@
     <!-- Pathology grid -->
     <div v-else class="hrq-body">
       <!-- Légende des personnes couvertes (multi-personnes uniquement) -->
-      <div v-if="persons.length > 1" class="persons-legend">
+      <div v-if="persons.length > 1 && !noneSelected" class="persons-legend">
         <div class="persons-legend-header">
           <span class="persons-legend-icon">👥</span>
           <div>
@@ -52,12 +53,12 @@
         </div>
       </label>
 
-      <!-- Categories -->
+      <!-- Categories — masquées quand "Aucune pathologie" est coché -->
+      <template v-if="!noneSelected">
       <fieldset
         v-for="group in groupedPathologies"
         :key="group.category"
         class="category"
-        :disabled="noneSelected"
       >
         <legend class="category-title">{{ group.category }}</legend>
         <div class="path-list">
@@ -121,6 +122,7 @@
           </div>
         </div>
       </fieldset>
+      </template>
     </div>
 
     <!-- Actions -->
@@ -342,7 +344,8 @@ async function submit() {
 }
 .hrq-icon { font-size: 2rem; }
 .hrq-title { font-size: var(--text-xl); font-weight: var(--font-bold); color: white; margin: 0 0 4px; }
-.hrq-sub { color: rgba(255,255,255,0.9); font-size: var(--text-sm); margin: 0; line-height: 1.5; }
+.hrq-sub { color: rgba(255,255,255,0.9); font-size: var(--text-sm); margin: 0; line-height: 1.7; }
+.hrq-warning { display: block; margin-top: 6px; color: #FEF08A; font-size: var(--text-sm); font-weight: var(--font-bold); }
 
 /* States */
 .hrq-loader { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-8); justify-content: center; color: var(--color-text-secondary); }
@@ -418,7 +421,6 @@ async function submit() {
   border: 1px solid var(--color-border); border-radius: var(--radius-xl);
   padding: var(--space-5); background: var(--color-surface);
 }
-.category[disabled] { opacity: 0.45; pointer-events: none; }
 .category-title {
   font-size: var(--text-sm); font-weight: var(--font-bold); color: #14B8A6;
   text-transform: uppercase; letter-spacing: .05em;

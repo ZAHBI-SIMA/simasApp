@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" width="320" height="160">
+  <!-- Fond cyan Wave -->
+  <rect width="320" height="160" rx="20" fill="#1CB6FF"/>
+
+  <!-- Pingouin -->
+  <g transform="translate(22, 20)">
+    <!-- Bras gauche levé (salutation) -->
+    <path d="M 8 50 Q -6 30 2 18 Q 12 10 22 22 L 22 50 Z" fill="#111"/>
+    <!-- Corps (ovale noir) -->
+    <ellipse cx="48" cy="60" rx="34" ry="50" fill="#111"/>
+    <!-- Ventre blanc -->
+    <ellipse cx="48" cy="72" rx="20" ry="32" fill="#FFFFFF"/>
+    <!-- Œil gauche -->
+    <circle cx="38" cy="30" r="4" fill="#FFFFFF"/>
+    <circle cx="39" cy="31" r="1.6" fill="#111"/>
+    <!-- Œil droit -->
+    <circle cx="56" cy="30" r="4" fill="#FFFFFF"/>
+    <circle cx="57" cy="31" r="1.6" fill="#111"/>
+    <!-- Bec orange -->
+    <path d="M 42 38 L 60 38 L 50 45 Z" fill="#FF8C1A"/>
+    <!-- Pied gauche -->
+    <ellipse cx="34" cy="112" rx="9" ry="5" fill="#FF8C1A"/>
+    <!-- Pied droit -->
+    <ellipse cx="60" cy="112" rx="9" ry="5" fill="#FF8C1A"/>
+  </g>
+
+  <!-- Texte "wave" -->
+  <text x="120" y="108"
+        font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif"
+        font-size="78"
+        font-weight="900"
+        fill="#FFFFFF"
+        letter-spacing="-3">wave</text>
+</svg>
