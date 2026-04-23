@@ -6,6 +6,15 @@
         <h1>Sinistres</h1>
         <p class="subtitle">Gestion et traitement des déclarations de sinistres.</p>
       </div>
+      <button class="btn-export" :disabled="claims.length === 0" @click="exportClaims">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="12" y1="18" x2="12" y2="12" />
+          <polyline points="9 15 12 18 15 15" />
+        </svg>
+        Exporter Excel
+      </button>
     </div>
 
     <!-- Filtres -->
@@ -199,6 +208,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { adminService, type Claim, type ClaimStatus, type AdminUser } from '@/services/admin.service';
+import { useExportExcel } from '@/composables/useExportExcel';
 
 const STATUSES: { value: ClaimStatus; label: string }[] = [
   { value: 'DECLARED', label: 'Déclaré' },
@@ -243,6 +253,23 @@ const formatDate = (d: string) =>
 
 const formatDateTime = (d: string) =>
   new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+const { exportData } = useExportExcel();
+
+const exportClaims = () => {
+  const rows = claims.value.map((c) => ({
+    'Numéro': c.claimNumber,
+    'Client': c.client.fullName,
+    'Téléphone': c.client.phone,
+    'Nature': c.nature,
+    'Date incident': formatDate(c.incidentDate),
+    'Contrat': c.contractNumber,
+    'Statut': statusLabel(c.status),
+    'Affecté à': c.assignedTo ? c.assignedTo.slice(0, 8) + '…' : 'Non affecté',
+    'Date déclaration': formatDate(c.createdAt),
+  }));
+  exportData(rows, `sinistres_${new Date().toISOString().split('T')[0]}`, 'Sinistres');
+};
 
 const loadClaims = async (page = 1) => {
   loading.value = true;
@@ -334,6 +361,19 @@ onMounted(async () => {
 .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
 h1 { margin: 0; font-size: 1.5rem; color: #004B9C; }
 .subtitle { margin-top: var(--space-1); color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+.btn-export {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary); color: white;
+  border: none; border-radius: var(--radius-md);
+  font-size: var(--text-sm); font-weight: var(--font-medium);
+  cursor: pointer; transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+.btn-export:hover:not(:disabled) { background: var(--color-primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+.btn-export:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-export svg { width: 16px; height: 16px; }
 
 .filters-bar { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 

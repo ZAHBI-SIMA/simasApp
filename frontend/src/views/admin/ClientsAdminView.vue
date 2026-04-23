@@ -5,6 +5,15 @@
         <h1>Clients</h1>
         <p class="subtitle">Liste de l'ensemble des clients enregistrés.</p>
       </div>
+      <button class="btn-export" :disabled="clients.length === 0" @click="exportClients">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="12" y1="18" x2="12" y2="12" />
+          <polyline points="9 15 12 18 15 15" />
+        </svg>
+        Exporter Excel
+      </button>
     </div>
 
     <!-- Filtres -->
@@ -123,6 +132,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { adminService, type ClientAdmin, type Product } from '@/services/admin.service';
+import { useExportExcel } from '@/composables/useExportExcel';
 
 const clients = ref<ClientAdmin[]>([]);
 const products = ref<Product[]>([]);
@@ -175,6 +185,22 @@ const resetFilters = () => {
 const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
+const { exportData } = useExportExcel();
+
+const exportClients = () => {
+  const rows = clients.value.map((c) => ({
+    'Nom': c.fullName,
+    'Username': c.username,
+    'Téléphone': c.phone,
+    'Email': c.email || '—',
+    'Type d\'activité': c.activityType,
+    'Souscriptions': c._count.subscriptions,
+    'Sinistres': c._count.claims,
+    'Inscrit le': fmtDate(c.createdAt),
+  }));
+  exportData(rows, `clients_${new Date().toISOString().split('T')[0]}`, 'Clients');
+};
+
 onMounted(async () => {
   const [, prods] = await Promise.all([
     load(1),
@@ -193,6 +219,18 @@ onMounted(async () => {
   color: var(--color-primary); margin: 0;
 }
 .subtitle { margin: var(--space-1) 0 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+.btn-export {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary); color: white;
+  border: none; border-radius: var(--radius-md);
+  font-size: var(--text-sm); font-weight: var(--font-medium);
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.btn-export:hover:not(:disabled) { background: var(--color-primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+.btn-export:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-export svg { width: 16px; height: 16px; }
 
 /* Filtres */
 .filters-bar {

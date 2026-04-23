@@ -6,7 +6,18 @@
         <h1>Produits & Formules</h1>
         <p class="subtitle">Gérez les produits d'assurance et leurs formules.</p>
       </div>
-      <button class="btn-primary" @click="openProductModal()">+ Nouveau produit</button>
+      <div class="header-actions">
+        <button class="btn-export" :disabled="products.length === 0" @click="exportProducts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="12" y1="18" x2="12" y2="12" />
+            <polyline points="9 15 12 18 15 15" />
+          </svg>
+          Exporter Excel
+        </button>
+        <button class="btn-primary" @click="openProductModal()">+ Nouveau produit</button>
+      </div>
     </div>
 
     <div v-if="loading" class="loading-state">
@@ -178,6 +189,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { adminService, type Product } from '@/services/admin.service';
+import { useExportExcel } from '@/composables/useExportExcel';
 
 const loading = ref(false);
 const saving = ref(false);
@@ -293,6 +305,21 @@ const toggleFormula = async (formulaId: string, _productId: string) => {
   await loadProducts();
 };
 
+// ── Export ─────────────────────────────────
+const { exportData } = useExportExcel();
+
+const exportProducts = () => {
+  const rows = products.value.map((p) => ({
+    'Nom': p.name,
+    'Slug': p.slug,
+    'Description': p.description,
+    'Statut': p.isActive ? 'Actif' : 'Inactif',
+    'Souscriptions': p._count.subscriptions,
+    'Nombre de formules': p.formulas.length,
+  }));
+  exportData(rows, `produits_${new Date().toISOString().split('T')[0]}`, 'Produits');
+};
+
 // ── Chargement ─────────────────────────────────
 const loadProducts = async () => {
   loading.value = true;
@@ -318,6 +345,21 @@ onMounted(loadProducts);
 }
 h1 { margin: 0; font-size: 1.5rem; color: #004B9C; }
 .subtitle { margin-top: var(--space-1); color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+.header-actions { display: flex; gap: var(--space-3); }
+
+.btn-export {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary); color: white;
+  border: none; border-radius: var(--radius-md);
+  font-size: var(--text-sm); font-weight: var(--font-medium);
+  cursor: pointer; transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+.btn-export:hover:not(:disabled) { background: var(--color-primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+.btn-export:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-export svg { width: 16px; height: 16px; }
 
 .loading-state {
   display: flex; align-items: center; justify-content: center;
