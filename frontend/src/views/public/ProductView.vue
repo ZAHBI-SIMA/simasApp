@@ -34,18 +34,18 @@
           <template v-if="product.slug === 'individuel-accident' || isHealthProduct">
             <div class="step" :class="{ active: currentStep === 1, done: currentStep > 1 }">
               <span class="step-num">{{ currentStep > 1 ? '✓' : '1' }}</span>
-              {{ isHealthProduct ? 'Couverture' : "Classe d'activité" }}
+              <span class="step-label">{{ isHealthProduct ? 'Couverture' : "Classe d'activité" }}</span>
             </div>
             <span class="step-sep">›</span>
           </template>
           <div class="step" :class="{ active: currentStep === 2, done: currentStep > 2 }">
             <span class="step-num">{{ (product.slug === 'individuel-accident' || isHealthProduct) ? '2' : '1' }}</span>
-            Choisir une formule
+            <span class="step-label">Choisir une formule</span>
           </div>
           <span class="step-sep">›</span>
           <div class="step" :class="{ active: currentStep === 3 }">
             <span class="step-num">{{ (product.slug === 'individuel-accident' || isHealthProduct) ? '3' : '2' }}</span>
-            Souscrire
+            <span class="step-label">Souscrire</span>
           </div>
         </div>
       </div>
@@ -99,6 +99,21 @@
               </div>
               <span class="coverage-check" v-if="selectedClass === cov.key">✓</span>
             </button>
+          </div>
+
+          <!-- Bannière enfants supplémentaires -->
+          <div class="extra-child-notice">
+            <span class="extra-child-icon">👶</span>
+            <div class="extra-child-body">
+              <p class="extra-child-title">Enfants supplémentaires</p>
+              <p class="extra-child-desc">
+                Pour chaque formule choisie, vous avez la possibilité d'ajouter des enfants
+                supplémentaires lors de la souscription. Chaque ajout, entièrement
+                <strong>optionnel</strong>, représente une majoration de
+                <strong class="extra-child-price">52&nbsp;000&nbsp;F&nbsp;CFA</strong>
+                sur la prime.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -460,12 +475,27 @@ onMounted(loadProduct);
   .coverage-grid { grid-template-columns: 1fr; }
 }
 
+/* ── Bannière enfants supplémentaires ─────────────────────────────────────── */
+.extra-child-notice {
+  display: flex; align-items: flex-start; gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  background: #FFFBEB; border: 1.5px solid #FCD34D;
+  border-radius: var(--radius-xl);
+  max-width: 820px; margin-left: auto; margin-right: auto;
+}
+.extra-child-icon { font-size: 1.6rem; flex-shrink: 0; margin-top: 2px; }
+.extra-child-body { flex: 1; }
+.extra-child-title { font-size: var(--text-sm); font-weight: var(--font-bold); color: #92400E; margin-bottom: var(--space-1); }
+.extra-child-desc { font-size: var(--text-sm); color: #78350F; line-height: 1.6; margin: 0; }
+.extra-child-price { color: #B45309; }
+
 /* ── Formulas section ─────────────────────────────────────────────────────── */
 .formulas-section { padding: var(--space-12) var(--space-4); background: var(--color-bg); border-top: 1px solid var(--color-border); }
 .formulas-section .section-inner { max-width: 1440px; padding: 0 var(--space-4); }
 .formulas-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 310px);
   justify-content: center;
   gap: var(--space-5);
 }
@@ -540,6 +570,7 @@ onMounted(loadProduct);
   .class-grid { grid-template-columns: 1fr 1fr; }
   .formulas-grid { grid-template-columns: 1fr; }
   .steps-bar-inner { overflow-x: auto; }
-  .step { white-space: nowrap; font-size: var(--text-xs); padding: 0 var(--space-3); }
+  .step { padding: 0 var(--space-3); }
+  .step-label { display: none; }
 }
 </style>

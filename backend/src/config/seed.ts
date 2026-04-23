@@ -43,7 +43,7 @@ const products = [
     slug: 'relax-sante',
     name: 'Assurance Maladie',
     description:
-      "Couverture santé familiale complète en Côte d'Ivoire : consultations, pharmacie, hospitalisation, maternité, dentaire et optique. 4 barèmes au choix (Essentiel, Équilibre, Confort, VIP) pour s'adapter à chaque budget. Âge limite de souscription : 60 ans.",
+      "Couverture santé familiale complète en Côte d'Ivoire : consultations, pharmacie, hospitalisation, maternité, dentaire et optique. 4 formules au choix (Essentiel, Équilibre, Confort, VIP) pour s'adapter à chaque budget. Âge limite de souscription : 60 ans.",
     accentColor: '#14B8A6',
     sortOrder: 5,
     category: 'health',

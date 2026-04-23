@@ -42,7 +42,7 @@
             class="step"
             :class="{ active: currentStep === i + 1, done: currentStep > i + 1 }">
             <span class="step-num">{{ currentStep > i + 1 ? '✓' : i + 1 }}</span>
-            {{ s.label }}
+            <span class="step-label">{{ s.label }}</span>
           </div>
         </div>
       </div>
@@ -800,9 +800,12 @@ async function goToStep3() {
 }
 
 // ── Handlers questionnaire santé ──────────────────────────────────────────
-function onHealthSubmit(payload: { assessment: HealthRiskAssessment; pathologyCodes: string[] }) {
+function onHealthSubmit(payload: { assessment: HealthRiskAssessment; pathologyCodes: string[]; otherTexts?: Record<string, string> }) {
   riskAssessment.value = payload.assessment;
-  declaredPathologies.value = payload.pathologyCodes;
+  declaredPathologies.value = payload.pathologyCodes.map(code => {
+    const custom = payload.otherTexts?.[code];
+    return custom ? `${code} (${custom})` : code;
+  });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1036,7 +1039,8 @@ onMounted(async () => {
 @media (max-width: 640px) {
   .form-grid { grid-template-columns: 1fr; }
   .sub-hero-content { flex-direction: column; align-items: flex-start; }
-  .step { font-size: var(--text-xs); padding: 0 var(--space-2); }
+  .step { padding: 0 var(--space-2); }
+  .step-label { display: none; }
   .form-actions { flex-direction: column-reverse; }
   .form-actions .btn { width: 100%; }
 }

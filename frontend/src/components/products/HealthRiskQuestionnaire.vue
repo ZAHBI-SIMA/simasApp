@@ -44,24 +44,34 @@
       >
         <legend class="category-title">{{ group.category }}</legend>
         <div class="path-list">
-          <label
+          <div
             v-for="p in group.items"
             :key="p.code"
-            class="path-item"
-            :class="{ 'path-item--active': selected.has(p.code) }"
+            class="path-item-wrap"
+            :class="{ 'path-item-wrap--expanded': isOtherPathology(p) && selected.has(p.code) }"
           >
+            <label
+              class="path-item"
+              :class="{ 'path-item--active': selected.has(p.code) }"
+            >
+              <input
+                type="checkbox"
+                :checked="selected.has(p.code)"
+                @change="toggle(p.code)"
+              />
+              <div class="path-body">
+                <span class="path-label">{{ p.label }}</span>
+              </div>
+            </label>
+            <!-- Champ libre — en dehors du <label> pour éviter tout conflit de clic -->
             <input
-              type="checkbox"
-              :checked="selected.has(p.code)"
-              @change="toggle(p.code)"
+              v-if="isOtherPathology(p) && selected.has(p.code)"
+              v-model="otherTexts[p.code]"
+              type="text"
+              class="other-input"
+              placeholder="Précisez le nom de la maladie…"
             />
-            <div class="path-body">
-              <span class="path-label">{{ p.label }}</span>
-              <span v-if="p.level" class="path-level" :data-level="p.level">
-                Niveau {{ p.level }}
-              </span>
-            </div>
-          </label>
+          </div>
         </div>
       </fieldset>
     </div>
@@ -88,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import SButton from '@/components/ui/SButton.vue';
 import { productsService } from '@/services/products.service';
 import type { HealthPathology, HealthRiskAssessment } from '@/services/products.service';
@@ -98,7 +108,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  submit: [payload: { assessment: HealthRiskAssessment; pathologyCodes: string[] }];
+  submit: [payload: { assessment: HealthRiskAssessment; pathologyCodes: string[]; otherTexts: Record<string, string> }];
   cancel: [];
 }>();
 
@@ -109,6 +119,8 @@ const submitting = ref(false);
 const pathologies = ref<HealthPathology[]>([]);
 const selected = ref<Set<string>>(new Set());
 const noneSelected = ref(false);
+// Textes libres pour les pathologies "Autres…"
+const otherTexts = reactive<Record<string, string>>({});
 
 // ── Data load ──────────────────────────────────────────────────────────────
 async function loadPathologies() {
@@ -144,17 +156,30 @@ function prettyCategory(raw: string): string {
   return raw.replace(/^\d+-\s*/, '');
 }
 
+// ── Helpers ────────────────────────────────────────────────────────────────
+/** Retourne true si la pathologie est de type "Autres…" (saisie libre) */
+function isOtherPathology(p: HealthPathology): boolean {
+  return p.label.toLowerCase().startsWith('autre');
+}
+
 // ── Interactions ───────────────────────────────────────────────────────────
 function toggle(code: string) {
   if (noneSelected.value) noneSelected.value = false;
-  if (selected.value.has(code)) selected.value.delete(code);
-  else selected.value.add(code);
+  if (selected.value.has(code)) {
+    selected.value.delete(code);
+    delete otherTexts[code]; // nettoie le texte libre si décoché
+  } else {
+    selected.value.add(code);
+  }
   selected.value = new Set(selected.value); // réactivité Set
 }
 
 function toggleNone() {
   noneSelected.value = !noneSelected.value;
-  if (noneSelected.value) selected.value = new Set();
+  if (noneSelected.value) {
+    selected.value = new Set();
+    Object.keys(otherTexts).forEach(k => delete otherTexts[k]);
+  }
 }
 
 const canSubmit = computed(() => noneSelected.value || selected.value.size > 0);
@@ -166,7 +191,7 @@ async function submit() {
   try {
     const codes = Array.from(selected.value);
     const res = await productsService.assessHealthRisk(props.productSlug, codes);
-    emit('submit', { assessment: res.data, pathologyCodes: codes });
+    emit('submit', { assessment: res.data, pathologyCodes: codes, otherTexts: { ...otherTexts } });
   } catch (e: any) {
     loadError.value = e?.message || "Erreur lors de l'évaluation du risque.";
   } finally {
@@ -232,6 +257,28 @@ async function submit() {
 .path-item input { width: 18px; height: 18px; accent-color: #14B8A6; margin-top: 2px; flex-shrink: 0; }
 .path-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .path-label { font-size: var(--text-sm); color: var(--color-text); line-height: 1.4; }
+/* Wrapper pour chaque pathologie (label + champ libre éventuel) */
+.path-item-wrap { display: flex; flex-direction: column; gap: var(--space-2); }
+.path-item-wrap--expanded { grid-column: 1 / -1; }
+
+/* Le label-checkbox prend toute la largeur dans le wrapper */
+.path-item-wrap .path-item { width: 100%; }
+
+.other-input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid #14B8A6;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-family: inherit;
+  background: white;
+  color: var(--color-text);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color .15s, box-shadow .15s;
+}
+.other-input::placeholder { color: var(--color-text-secondary); }
+.other-input:focus { border-color: #0F766E; box-shadow: 0 0 0 3px rgba(20,184,166,0.15); }
 .path-level {
   display: inline-block; align-self: flex-start;
   font-size: 0.65rem; font-weight: var(--font-bold); padding: 2px 6px; border-radius: var(--radius-sm);
