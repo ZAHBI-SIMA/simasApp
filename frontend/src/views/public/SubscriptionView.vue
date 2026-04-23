@@ -344,6 +344,7 @@
           <HealthRiskQuestionnaire
             v-else-if="formula"
             :product-slug="formula.product.slug"
+            :persons="healthPersonsList"
             @submit="onHealthSubmit"
             @cancel="currentStep = currentStep - 1"
           />
@@ -537,12 +538,36 @@
                   {{ riskAssessment.level }}/5 — {{ riskAssessment.label }}
                 </span>
               </div>
-              <div class="recap-row">
+              <div class="recap-row recap-row--stack" v-if="declaredPathologies.length === 0">
                 <span class="recap-row-label">Pathologies déclarées</span>
-                <span class="recap-row-value">
-                  {{ declaredPathologies.length > 0 ? declaredPathologies.join(', ') : 'Aucune' }}
-                </span>
+                <span class="recap-row-value">Aucune</span>
               </div>
+              <template v-else>
+                <div class="recap-row recap-row--stack">
+                  <span class="recap-row-label">Pathologies déclarées</span>
+                </div>
+                <div class="pathology-list">
+                  <div
+                    v-for="code in Object.keys(pathologyAssignments).length > 0
+                              ? Object.keys(pathologyAssignments)
+                              : declaredPathologies"
+                    :key="code"
+                    class="pathology-item"
+                  >
+                    <span class="pathology-code">{{ code }}</span>
+                    <div class="pathology-persons" v-if="(pathologyAssignments[code]?.length ?? 0) > 0">
+                      <span
+                        v-for="pid in pathologyAssignments[code]"
+                        :key="pid"
+                        class="pathology-person-chip"
+                        :style="{ background: personById(pid)?.color ?? '#9CA3AF' }"
+                      >
+                        {{ personById(pid)?.label ?? pid }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </template>
               <div v-if="riskAssessment.requiresReview" class="recap-row">
                 <span class="recap-row-label">Statut souscription</span>
                 <span class="recap-row-value" style="color: #B45309; font-weight: 600;">
@@ -696,6 +721,59 @@ const healthChildren = reactive([
 type ExtraChild = { name: string; profession: string; address: string; cmuNumber: string; phone: string; gender: string; birthDate: string };
 const extraChildren = reactive<ExtraChild[]>([]);
 const healthErrors = reactive<Record<string, string>>({});
+
+// Attributions pathologie → personnes (remplies après le questionnaire)
+const pathologyAssignments = ref<Record<string, string[]>>({});
+
+// ── Liste des personnes couvertes (avec couleur) pour le questionnaire ────
+const PERSON_COLORS = {
+  primary: '#14B8A6',   // teal
+  spouse:  '#F59E0B',   // amber
+  children: ['#3B82F6', '#EC4899', '#8B5CF6'] as string[], // blue / pink / violet
+  extra:    ['#10B981', '#F97316', '#06B6D4', '#EAB308', '#D946EF', '#0EA5E9'] as string[],
+};
+
+const healthPersonsList = computed(() => {
+  const list: Array<{ id: string; label: string; color: string; type: string }> = [];
+  list.push({
+    id: 'primary',
+    label: 'Assuré principal',
+    color: PERSON_COLORS.primary,
+    type: 'principal',
+  });
+  if (coverageType.value === 'duo' || coverageType.value === 'famille') {
+    list.push({
+      id: 'spouse',
+      label: 'Conjoint(e)',
+      color: PERSON_COLORS.spouse,
+      type: 'conjoint',
+    });
+  }
+  if (coverageType.value === 'famille') {
+    healthChildren.forEach((_c, i) => {
+      list.push({
+        id: `child${i}`,
+        label: `Enfant ${i + 1}`,
+        color: PERSON_COLORS.children[i] ?? '#6B7280',
+        type: `enfant_${i + 1}`,
+      });
+    });
+  }
+  extraChildren.forEach((_c, i) => {
+    list.push({
+      id: `extra${i}`,
+      label: `Enfant supp. ${i + 1}`,
+      color: PERSON_COLORS.extra[i % PERSON_COLORS.extra.length],
+      type: `enfant_supp_${i + 1}`,
+    });
+  });
+  return list;
+});
+
+// Accès rapide au label/couleur d'une personne par son ID
+function personById(id: string) {
+  return healthPersonsList.value.find(p => p.id === id);
+}
 
 const steps = computed(() => {
   const base = [
@@ -917,18 +995,25 @@ async function goToStep3() {
 }
 
 // ── Handlers questionnaire santé ──────────────────────────────────────────
-function onHealthSubmit(payload: { assessment: HealthRiskAssessment; pathologyCodes: string[]; otherTexts?: Record<string, string> }) {
+function onHealthSubmit(payload: {
+  assessment: HealthRiskAssessment;
+  pathologyCodes: string[];
+  otherTexts?: Record<string, string>;
+  pathologyAssignments?: Record<string, string[]>;
+}) {
   riskAssessment.value = payload.assessment;
   declaredPathologies.value = payload.pathologyCodes.map(code => {
     const custom = payload.otherTexts?.[code];
     return custom ? `${code} (${custom})` : code;
   });
+  pathologyAssignments.value = payload.pathologyAssignments ?? {};
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function retakeQuestionnaire() {
   riskAssessment.value = null;
   declaredPathologies.value = [];
+  pathologyAssignments.value = {};
 }
 
 function afterHealthAssessment() {
@@ -956,6 +1041,7 @@ async function submitPayment() {
     if (isHealthProduct.value) {
       payload['healthInsuredPersons'] = buildHealthPersons();
       payload['coverageType'] = coverageType.value;
+      payload['pathologyAssignments'] = pathologyAssignments.value;
     } else {
       payload['insuredName']      = form.insuredName;
       payload['insuredPhone']     = form.insuredPhone;
@@ -1166,6 +1252,23 @@ onMounted(async () => {
 .recap-row-value { font-size: var(--text-sm); color: var(--color-text); font-weight: var(--font-semibold); }
 .font-bold { font-weight: var(--font-bold) !important; }
 .recap-total-amount { font-size: var(--text-lg); font-weight: var(--font-bold); color: var(--color-primary); }
+.recap-row--stack { flex-direction: column; align-items: flex-start; gap: 4px; }
+
+/* Pathologies avec personnes attribuées */
+.pathology-list { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0; }
+.pathology-item {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); background: var(--color-bg);
+  border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+}
+.pathology-code { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); }
+.pathology-persons { display: flex; flex-wrap: wrap; gap: 4px; }
+.pathology-person-chip {
+  display: inline-flex; align-items: center;
+  padding: 3px 10px; border-radius: 999px;
+  font-size: var(--text-xs); font-weight: var(--font-semibold); color: white;
+  box-shadow: 0 1px 2px rgba(0,0,0,.1);
+}
 
 /* ── Eligibility notice ────────────────────────────────────────────────────── */
 .eligibility-notice { display: flex; gap: var(--space-3); align-items: flex-start; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-6); }

@@ -24,7 +24,7 @@ export interface RiskAssessment {
 
 // ── Libellés des niveaux (référentiel CIMA / médecin-conseil SIM Assurances) ──
 const LEVEL_META: Record<RiskLevel, { label: string; action: string }> = {
-  1: { label: 'Risque standard', action: 'Accepter sans réserve' },
+  1: { label: 'Félicitation, vous êtes éligible !', action: 'Accepter sans réserve' },
   2: { label: 'À surveiller', action: 'Accepter avec clause de suivi médical annuel' },
   3: { label: 'Analyse inférieure', action: 'Soumettre au médecin-conseil pour avis' },
   4: { label: 'Analyse supérieure', action: 'Analyse approfondie + certificat médical détaillé requis' },

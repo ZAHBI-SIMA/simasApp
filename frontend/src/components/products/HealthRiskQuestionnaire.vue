@@ -26,6 +26,23 @@
 
     <!-- Pathology grid -->
     <div v-else class="hrq-body">
+      <!-- Légende des personnes couvertes (multi-personnes uniquement) -->
+      <div v-if="persons.length > 1" class="persons-legend">
+        <div class="persons-legend-header">
+          <span class="persons-legend-icon">👥</span>
+          <div>
+            <p class="persons-legend-title">Personnes couvertes</p>
+            <p class="persons-legend-sub">Sur chaque pathologie cochée, indiquez la/les personne(s) concernée(s).</p>
+          </div>
+        </div>
+        <div class="persons-legend-list">
+          <span v-for="p in persons" :key="p.id" class="person-legend-item">
+            <span class="person-legend-dot" :style="{ background: p.color }"></span>
+            <span class="person-legend-label">{{ p.label }}</span>
+          </span>
+        </div>
+      </div>
+
       <!-- "No condition" shortcut -->
       <label class="none-card" :class="{ 'none-card--active': noneSelected }">
         <input type="checkbox" :checked="noneSelected" @change="toggleNone" />
@@ -48,7 +65,7 @@
             v-for="p in group.items"
             :key="p.code"
             class="path-item-wrap"
-            :class="{ 'path-item-wrap--expanded': isOtherPathology(p) && selected.has(p.code) }"
+            :class="{ 'path-item-wrap--expanded': selected.has(p.code) && (isOtherPathology(p) || persons.length > 1) }"
           >
             <label
               class="path-item"
@@ -61,6 +78,16 @@
               />
               <div class="path-body">
                 <span class="path-label">{{ p.label }}</span>
+                <!-- Pastilles des personnes assignées (aperçu) -->
+                <span v-if="selected.has(p.code) && persons.length > 1 && (assignments[p.code]?.length ?? 0) > 0" class="path-dots">
+                  <span
+                    v-for="pid in assignments[p.code]"
+                    :key="pid"
+                    class="path-dot"
+                    :style="{ background: personColor(pid) }"
+                    :title="personLabel(pid)"
+                  ></span>
+                </span>
               </div>
             </label>
             <!-- Champ libre — en dehors du <label> pour éviter tout conflit de clic -->
@@ -71,6 +98,26 @@
               class="other-input"
               placeholder="Précisez le nom de la maladie…"
             />
+            <!-- Attribution par personne (multi-personnes uniquement) -->
+            <div v-if="selected.has(p.code) && persons.length > 1" class="person-chips">
+              <span class="person-chips-label">Qui est concerné ? <span class="required-star">*</span></span>
+              <div class="person-chips-list">
+                <button
+                  v-for="person in persons"
+                  :key="person.id"
+                  type="button"
+                  class="color-chip"
+                  :class="{ 'color-chip--active': isAssigned(p.code, person.id) }"
+                  :style="{ background: person.color }"
+                  :title="person.label"
+                  :aria-label="person.label"
+                  @click.stop="toggleAssignment(p.code, person.id)"
+                >
+                  <span v-if="isAssigned(p.code, person.id)" class="color-chip-check">✓</span>
+                </button>
+              </div>
+              <p v-if="isMissingAssignment(p.code)" class="assignment-error">⚠️ Sélectionnez au moins une personne concernée.</p>
+            </div>
           </div>
         </div>
       </fieldset>
@@ -103,12 +150,22 @@ import SButton from '@/components/ui/SButton.vue';
 import { productsService } from '@/services/products.service';
 import type { HealthPathology, HealthRiskAssessment } from '@/services/products.service';
 
-const props = defineProps<{
+export type HealthPerson = { id: string; label: string; color: string; type: string };
+
+const props = withDefaults(defineProps<{
   productSlug: string;
-}>();
+  persons?: HealthPerson[];
+}>(), {
+  persons: () => [],
+});
 
 const emit = defineEmits<{
-  submit: [payload: { assessment: HealthRiskAssessment; pathologyCodes: string[]; otherTexts: Record<string, string> }];
+  submit: [payload: {
+    assessment: HealthRiskAssessment;
+    pathologyCodes: string[];
+    otherTexts: Record<string, string>;
+    pathologyAssignments: Record<string, string[]>;
+  }];
   cancel: [];
 }>();
 
@@ -121,6 +178,10 @@ const selected = ref<Set<string>>(new Set());
 const noneSelected = ref(false);
 // Textes libres pour les pathologies "Autres…"
 const otherTexts = reactive<Record<string, string>>({});
+// Attribution d'une pathologie à une ou plusieurs personnes (par ID)
+const assignments = reactive<Record<string, string[]>>({});
+// Marque les pathologies déjà tentées de valider pour afficher les erreurs
+const touchedSubmit = ref(false);
 
 // ── Data load ──────────────────────────────────────────────────────────────
 async function loadPathologies() {
@@ -162,16 +223,46 @@ function isOtherPathology(p: HealthPathology): boolean {
   return p.label.toLowerCase().startsWith('autre');
 }
 
+// ── Helpers personnes ──────────────────────────────────────────────────────
+function personColor(id: string): string {
+  return props.persons.find(p => p.id === id)?.color ?? '#9CA3AF';
+}
+function personLabel(id: string): string {
+  return props.persons.find(p => p.id === id)?.label ?? '';
+}
+function isAssigned(code: string, personId: string): boolean {
+  return assignments[code]?.includes(personId) ?? false;
+}
+function isMissingAssignment(code: string): boolean {
+  if (!touchedSubmit.value) return false;
+  if (props.persons.length <= 1) return false;
+  return !assignments[code] || assignments[code].length === 0;
+}
+
 // ── Interactions ───────────────────────────────────────────────────────────
 function toggle(code: string) {
   if (noneSelected.value) noneSelected.value = false;
   if (selected.value.has(code)) {
     selected.value.delete(code);
     delete otherTexts[code]; // nettoie le texte libre si décoché
+    delete assignments[code]; // nettoie les attributions
   } else {
     selected.value.add(code);
+    // Auto-attribution si une seule personne couverte
+    if (props.persons.length === 1) {
+      assignments[code] = [props.persons[0].id];
+    } else {
+      assignments[code] = [];
+    }
   }
   selected.value = new Set(selected.value); // réactivité Set
+}
+
+function toggleAssignment(code: string, personId: string) {
+  if (!assignments[code]) assignments[code] = [];
+  const idx = assignments[code].indexOf(personId);
+  if (idx >= 0) assignments[code].splice(idx, 1);
+  else assignments[code].push(personId);
 }
 
 function toggleNone() {
@@ -179,19 +270,58 @@ function toggleNone() {
   if (noneSelected.value) {
     selected.value = new Set();
     Object.keys(otherTexts).forEach(k => delete otherTexts[k]);
+    Object.keys(assignments).forEach(k => delete assignments[k]);
+    touchedSubmit.value = false;
   }
 }
 
+// Bouton autorisé si au moins quelque chose est coché (les erreurs fines seront
+// affichées à la soumission).
 const canSubmit = computed(() => noneSelected.value || selected.value.size > 0);
+
+// Validation réelle, utilisée à la soumission
+function isFormValid(): boolean {
+  if (noneSelected.value) return true;
+  if (selected.value.size === 0) return false;
+  if (props.persons.length > 1) {
+    for (const code of selected.value) {
+      if (!assignments[code] || assignments[code].length === 0) return false;
+    }
+  }
+  return true;
+}
 
 // ── Submit → API assess-risk ───────────────────────────────────────────────
 async function submit() {
-  if (!canSubmit.value) return;
+  touchedSubmit.value = true;
+  if (!isFormValid()) {
+    // Scrolle vers la première erreur pour que l'utilisateur la voie
+    setTimeout(() => {
+      document.querySelector('.assignment-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 0);
+    return;
+  }
   submitting.value = true;
   try {
     const codes = Array.from(selected.value);
     const res = await productsService.assessHealthRisk(props.productSlug, codes);
-    emit('submit', { assessment: res.data, pathologyCodes: codes, otherTexts: { ...otherTexts } });
+    // Construire les attributions finales
+    const finalAssignments: Record<string, string[]> = {};
+    codes.forEach(c => {
+      if (props.persons.length === 1) {
+        finalAssignments[c] = [props.persons[0].id];
+      } else if (props.persons.length > 1) {
+        finalAssignments[c] = [...(assignments[c] ?? [])];
+      } else {
+        finalAssignments[c] = [];
+      }
+    });
+    emit('submit', {
+      assessment: res.data,
+      pathologyCodes: codes,
+      otherTexts: { ...otherTexts },
+      pathologyAssignments: finalAssignments,
+    });
   } catch (e: any) {
     loadError.value = e?.message || "Erreur lors de l'évaluation du risque.";
   } finally {
@@ -233,6 +363,54 @@ async function submit() {
 .none-card input { width: 20px; height: 20px; accent-color: #059669; margin-top: 2px; flex-shrink: 0; }
 .none-title { display: block; font-weight: var(--font-bold); color: #065F46; font-size: var(--text-base); margin-bottom: 2px; }
 .none-desc { display: block; color: #047857; font-size: var(--text-sm); }
+
+/* Légende des personnes couvertes */
+.persons-legend {
+  background: #F8FAFC;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  display: flex; flex-direction: column; gap: var(--space-4);
+}
+.persons-legend-header { display: flex; gap: var(--space-3); align-items: flex-start; }
+.persons-legend-icon { font-size: 1.5rem; flex-shrink: 0; }
+.persons-legend-title { font-size: var(--text-base); font-weight: var(--font-bold); color: var(--color-text); margin: 0 0 2px; }
+.persons-legend-sub { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0; line-height: 1.4; }
+.persons-legend-list { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.person-legend-item {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; background: white;
+  border: 1px solid var(--color-border); border-radius: 999px;
+  font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text);
+}
+.person-legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 2px white, 0 0 0 3px rgba(0,0,0,.08); }
+
+/* Pastilles de personnes attribuées sur chaque pathologie */
+.path-dots { display: inline-flex; gap: 4px; margin-top: 6px; }
+.path-dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px white, 0 0 0 3px rgba(0,0,0,.1); }
+.required-star { color: #EF4444; margin-left: 2px; }
+
+/* Chips d'attribution par personne — pastilles colorées uniquement */
+.person-chips { display: flex; flex-direction: column; gap: 6px; padding-top: var(--space-2); border-top: 1px dashed var(--color-border); }
+.person-chips-label { font-size: var(--text-xs); font-weight: var(--font-bold); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.person-chips-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.color-chip {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.9);
+  box-shadow: 0 0 0 1.5px var(--color-border), 0 1px 2px rgba(0,0,0,.08);
+  cursor: pointer; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: transform .15s, box-shadow .15s;
+  color: white; font-size: 0.85rem; font-weight: var(--font-bold);
+}
+.color-chip:hover { transform: scale(1.1); }
+.color-chip--active {
+  box-shadow: 0 0 0 2px white, 0 0 0 4px currentColor, 0 2px 6px rgba(0,0,0,.2);
+  transform: scale(1.05);
+}
+.color-chip-check { line-height: 1; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.assignment-error { font-size: var(--text-xs); color: #EF4444; margin: 0; }
 
 /* Category grid */
 .hrq-body { display: grid; gap: var(--space-5); }

@@ -109,9 +109,7 @@
               <p class="extra-child-desc">
                 Pour chaque formule choisie, vous avez la possibilité d'ajouter des enfants
                 supplémentaires lors de la souscription. Chaque ajout, entièrement
-                <strong>optionnel</strong>, représente une majoration de
-                <strong class="extra-child-price">52&nbsp;000&nbsp;F&nbsp;CFA</strong>
-                sur la prime.
+                <strong>optionnel</strong>, représente une majoration sur la prime.
               </p>
             </div>
           </div>
