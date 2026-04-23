@@ -1,16 +1,5 @@
 <template>
   <div class="users-view">
-    <!-- Page Header -->
-    <header class="page-header">
-      <div class="header-content">
-        <h1>Utilisateurs Admin</h1>
-        <p class="header-subtitle">Gestion des comptes back-office et de leurs rôles.</p>
-      </div>
-      <SButton variant="primary" @click="openModal()" icon-left="➕">
-        Nouvel utilisateur
-      </SButton>
-    </header>
-
     <!-- Loading State -->
     <section v-if="loading" class="loading-container" aria-busy="true" aria-label="Chargement des utilisateurs">
       <SLoader />

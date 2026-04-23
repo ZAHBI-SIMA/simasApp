@@ -5,12 +5,13 @@ import api from './api';
 // ─────────────────────────────────────────────
 
 export interface AdminStats {
-  products: number;
-  formulas: number;
-  subscriptions: number;
+  netPremiums: number;
+  accessories: number;
+  taxes: number;
+  contracts: number;
   claims: number;
   clients: number;
-  admins: number;
+  products: number;
 }
 
 export type SubscriptionStatus =
@@ -53,6 +54,17 @@ export interface ClientSummary {
   username: string;
   fullName: string;
   phone: string;
+}
+
+export interface ClientAdmin {
+  id: string;
+  username: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  activityType: string;
+  createdAt: string;
+  _count: { subscriptions: number; claims: number };
 }
 
 export interface Subscription {
@@ -182,6 +194,31 @@ export const adminService = {
   // Stats
   getStats(): Promise<ApiResponse<AdminStats>> {
     return api.get('/admin/stats');
+  },
+
+  // Contrats
+  listContracts(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    productId?: string;
+    status?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }): Promise<PaginatedResponse<Subscription>> {
+    return api.get('/admin/contracts', { params });
+  },
+
+  // Clients
+  listClients(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    productId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }): Promise<PaginatedResponse<ClientAdmin>> {
+    return api.get('/admin/clients', { params });
   },
 
   // Souscriptions

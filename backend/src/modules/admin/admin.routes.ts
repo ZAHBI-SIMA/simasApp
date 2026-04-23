@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { authenticate, requireAdmin } from '../../middleware/auth.middleware';
 import {
   getAdminStats,
+  listContracts,
+  listClients,
   listSubscriptions,
   getSubscription,
   updateSubscriptionStatus,
@@ -32,6 +34,12 @@ router.use(authenticate, requireAdmin);
 
 // ── Stats ──────────────────────────────────────────────────────────────────────
 router.get('/stats', getAdminStats);
+
+// ── Contrats ───────────────────────────────────────────────────────────────────
+router.get('/contracts', listContracts);
+
+// ── Clients ────────────────────────────────────────────────────────────────────
+router.get('/clients', listClients);
 
 // ── Souscriptions ──────────────────────────────────────────────────────────────
 router.get('/subscriptions', listSubscriptions);

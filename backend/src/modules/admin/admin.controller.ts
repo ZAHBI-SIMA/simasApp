@@ -96,6 +96,133 @@ export const updateSubscriptionStatus = asyncHandler(async (req: AuthRequest, re
 });
 
 // ─────────────────────────────────────────────
+// CONTRATS
+// ─────────────────────────────────────────────
+
+export const listContracts = asyncHandler(async (req: Request, res: Response) => {
+  const page = Math.max(1, parseInt(String(req.query.page || '1')));
+  const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit || '20'))));
+  const skip = (page - 1) * limit;
+
+  const search    = typeof req.query.search    === 'string' ? req.query.search    : undefined;
+  const productId = typeof req.query.productId === 'string' ? req.query.productId : undefined;
+  const status    = typeof req.query.status    === 'string' ? req.query.status    : undefined;
+  const dateFrom  = typeof req.query.dateFrom  === 'string' ? req.query.dateFrom  : undefined;
+  const dateTo    = typeof req.query.dateTo    === 'string' ? req.query.dateTo    : undefined;
+
+  const where: Record<string, unknown> = {
+    contractNumber: { not: null },
+  };
+
+  if (status)    where.status    = status;
+  if (productId) where.productId = productId;
+
+  if (dateFrom || dateTo) {
+    where.startDate = {
+      ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
+      ...(dateTo   ? { lte: new Date(dateTo + 'T23:59:59.999Z') } : {}),
+    };
+  }
+
+  if (search) {
+    where.OR = [
+      { contractNumber:  { contains: search, mode: 'insensitive' } },
+      { subscriberName:  { contains: search, mode: 'insensitive' } },
+      { subscriberPhone: { contains: search, mode: 'insensitive' } },
+      { insuredName:     { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [total, data] = await Promise.all([
+    prisma.subscription.count({ where }),
+    prisma.subscription.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { startDate: 'desc' },
+      select: {
+        id: true,
+        contractNumber: true,
+        status: true,
+        subscriberName: true,
+        subscriberPhone: true,
+        insuredName: true,
+        insuredPhone: true,
+        premiumPaid: true,
+        premiumFrequency: true,
+        startDate: true,
+        endDate: true,
+        createdAt: true,
+        product: { select: { id: true, name: true, slug: true, accentColor: true } },
+        formula: { select: { id: true, name: true } },
+        client:  { select: { id: true, username: true, fullName: true, phone: true } },
+      },
+    }),
+  ]);
+
+  sendPaginated(res, data, { total, page, limit, totalPages: Math.ceil(total / limit) });
+});
+
+// ─────────────────────────────────────────────
+// CLIENTS
+// ─────────────────────────────────────────────
+
+export const listClients = asyncHandler(async (req: Request, res: Response) => {
+  const page = Math.max(1, parseInt(String(req.query.page || '1')));
+  const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit || '20'))));
+  const skip = (page - 1) * limit;
+
+  const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+  const productId = typeof req.query.productId === 'string' ? req.query.productId : undefined;
+  const dateFrom = typeof req.query.dateFrom === 'string' ? req.query.dateFrom : undefined;
+  const dateTo = typeof req.query.dateTo === 'string' ? req.query.dateTo : undefined;
+
+  const where: Record<string, unknown> = {};
+
+  if (search) {
+    where.OR = [
+      { fullName: { contains: search, mode: 'insensitive' } },
+      { phone: { contains: search, mode: 'insensitive' } },
+      { username: { contains: search, mode: 'insensitive' } },
+      { email: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  if (productId) {
+    where.subscriptions = { some: { productId } };
+  }
+
+  if (dateFrom || dateTo) {
+    where.createdAt = {
+      ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
+      ...(dateTo ? { lte: new Date(dateTo + 'T23:59:59.999Z') } : {}),
+    };
+  }
+
+  const [total, data] = await Promise.all([
+    prisma.client.count({ where }),
+    prisma.client.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        phone: true,
+        email: true,
+        activityType: true,
+        createdAt: true,
+        _count: { select: { subscriptions: true, claims: true } },
+      },
+    }),
+  ]);
+
+  sendPaginated(res, data, { total, page, limit, totalPages: Math.ceil(total / limit) });
+});
+
+// ─────────────────────────────────────────────
 // PRODUITS
 // ─────────────────────────────────────────────
 

@@ -184,7 +184,7 @@ onMounted(() => {
   gap: var(--space-4);
 }
 
-h1 { margin: 0; font-size: clamp(1.5rem, 2vw, 2rem); color: var(--color-text); }
+h1 { margin: 0; font-size: 1.5rem; color: #004B9C; }
 .subtitle { margin-top: var(--space-1); color: var(--color-text-secondary); font-size: var(--text-sm); }
 
 .filters-bar {

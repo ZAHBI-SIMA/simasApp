@@ -26,18 +26,6 @@
           <span class="nav-label">Tableau de bord</span>
         </RouterLink>
         <RouterLink 
-          to="/admin/subscriptions" 
-          class="nav-item" 
-          active-class="nav-item--active"
-          aria-label="Accéder à la gestion des souscriptions"
-        >
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 1v2m6-2v2M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"></path>
-            <line x1="4" y1="11" x2="20" y2="11"></line>
-          </svg>
-          <span class="nav-label">Souscriptions</span>
-        </RouterLink>
-        <RouterLink 
           to="/admin/products" 
           class="nav-item" 
           active-class="nav-item--active"
@@ -48,9 +36,23 @@
           </svg>
           <span class="nav-label">Produits & Formules</span>
         </RouterLink>
-        <RouterLink 
-          to="/admin/claims" 
-          class="nav-item" 
+        <RouterLink
+          to="/admin/clients"
+          class="nav-item"
+          active-class="nav-item--active"
+          aria-label="Accéder à la gestion des clients"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span class="nav-label">Clients</span>
+        </RouterLink>
+        <RouterLink
+          to="/admin/claims"
+          class="nav-item"
           active-class="nav-item--active"
           aria-label="Accéder à la gestion des sinistres"
         >
@@ -61,29 +63,57 @@
           </svg>
           <span class="nav-label">Sinistres</span>
         </RouterLink>
-        <RouterLink 
-          to="/admin/reports" 
-          class="nav-item" 
+        <RouterLink
+          to="/admin/contracts"
+          class="nav-item"
           active-class="nav-item--active"
-          aria-label="Accéder aux rapports et statistiques"
+          aria-label="Accéder à la gestion des contrats"
         >
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-            <polyline points="17 6 23 6 23 12"></polyline>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
           </svg>
-          <span class="nav-label">Rapports</span>
+          <span class="nav-label">Contrats</span>
         </RouterLink>
-        <RouterLink 
-          to="/admin/users" 
-          class="nav-item" 
+        <RouterLink
+          to="/admin/partners"
+          class="nav-item"
           active-class="nav-item--active"
-          aria-label="Accéder à la gestion des utilisateurs administrateur"
+          aria-label="Accéder à la gestion des partenaires"
         >
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
             <circle cx="9" cy="7" r="4"></circle>
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span class="nav-label">Partenaires</span>
+        </RouterLink>
+        <RouterLink
+          to="/admin/finances"
+          class="nav-item"
+          active-class="nav-item--active"
+          aria-label="Accéder aux finances"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          <span class="nav-label">Finances</span>
+        </RouterLink>
+        <RouterLink
+          to="/admin/users"
+          class="nav-item"
+          active-class="nav-item--active"
+          aria-label="Accéder à la gestion des utilisateurs administrateur"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M6 20v-2a6 6 0 0 1 12 0v2"></path>
+            <path d="M16 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"></path>
           </svg>
           <span class="nav-label">Utilisateurs Admin</span>
         </RouterLink>
