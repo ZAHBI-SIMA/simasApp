@@ -35,9 +35,9 @@ api.interceptors.response.use(
 
       const currentPath = window.location.pathname;
       if (currentPath.startsWith('/admin')) {
-        window.location.href = '/auth/admin/login';
+        window.location.href = '/';
       } else {
-        window.location.href = '/auth/login';
+        window.location.href = '/';
       }
     }
 

@@ -266,7 +266,7 @@ const showShortcuts = () => {
 const handleLogout = () => {
   isOpen.value = false;
   authStore.logout();
-  router.push('/auth/admin/login');
+  router.push('/');
 };
 
 // ── Accessibilité : fermeture sur Echap

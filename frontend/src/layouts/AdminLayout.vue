@@ -256,7 +256,7 @@ const currentPageTitle = computed(() => String(route.name || 'Admin'));
 
 const handleLogout = () => {
   authStore.logout();
-  router.push('/auth/admin/login');
+  router.push('/');
 };
 </script>
 
