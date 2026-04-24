@@ -23,10 +23,10 @@
         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
 
-      <!-- Unread Badge -->
+      <!-- Unread Badge : affiché en permanence, style atténué à 0 -->
       <span
-        v-if="notificationsStore.hasUnread"
         class="bell-badge"
+        :class="{ 'bell-badge--zero': !notificationsStore.hasUnread }"
         :aria-label="`${notificationsStore.unreadCount} notification(s) non lue(s)`"
       >
         {{ notificationsStore.unreadCount > 9 ? '9+' : notificationsStore.unreadCount }}
@@ -152,21 +152,34 @@ onBeforeUnmount(() => {
 
 .bell-badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  background: var(--color-error);
+  top: -2px;
+  right: -2px;
+  /* Rouge vif avec dégradé pour attirer l'œil */
+  background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
   color: white;
-  font-size: var(--text-xs);
+  font-size: 10px;
   font-weight: var(--font-bold);
-  padding: var(--space-1) var(--space-2);
-  border-radius: 12px;
-  min-width: 24px;
+  line-height: 1;
+  padding: 0 5px;
+  border-radius: 999px;
+  min-width: 18px;
+  height: 18px;
   text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
-  animation: pulse 2s ease-in-out infinite;
+  /* Anneau blanc qui détache le badge du fond de la navbar */
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.5);
+  animation: pulse-badge 2s ease-in-out infinite;
+  letter-spacing: 0;
+}
+
+/* État à 0 : gris neutre, pas de pulse — reste lisible mais discret */
+.bell-badge--zero {
+  background: #94A3B8;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  animation: none;
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════ */
@@ -197,12 +210,12 @@ onBeforeUnmount(() => {
 /* ANIMATIONS */
 /* ═════════════════════════════════════════════════════════════════════════════ */
 
-@keyframes pulse {
+@keyframes pulse-badge {
   0%, 100% {
-    opacity: 1;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.5), 0 0 0 0 rgba(220, 38, 38, 0.5);
   }
   50% {
-    opacity: 0.7;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.5), 0 0 0 6px rgba(220, 38, 38, 0);
   }
 }
 
@@ -250,7 +263,9 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bell-badge,
+  .bell-badge {
+    animation: none;
+  }
   .notification-panel {
     animation: none;
   }

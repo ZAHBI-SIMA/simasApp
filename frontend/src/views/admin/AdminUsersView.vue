@@ -1,21 +1,21 @@
 <template>
   <div class="users-view">
-    <!-- Header -->
-    <div class="page-header">
-      <div>
+
+    <!-- Header Section -->
+    <section class="page-header">
+      <div class="header-content">
         <h1>Utilisateurs Admin</h1>
-        <p class="subtitle">Gestion des utilisateurs administrateurs du back-office.</p>
+        <p class="header-subtitle">Gérez les comptes administrateur de l'application</p>
       </div>
-      <button class="btn-export" :disabled="users.length === 0" @click="exportUsers">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <polyline points="14 2 14 8 20 8" />
-          <line x1="12" y1="18" x2="12" y2="12" />
-          <polyline points="9 15 12 18 15 15" />
-        </svg>
-        Exporter Excel
-      </button>
-    </div>
+      <SButton
+        variant="primary"
+        size="sm"
+        @click="exportUsers"
+        class="btn-export"
+      >
+        📥 Exporter Excel
+      </SButton>
+    </section>
 
     <!-- Loading State -->
     <section v-if="loading" class="loading-container" aria-busy="true" aria-label="Chargement des utilisateurs">
@@ -305,15 +305,16 @@ const toggleActive = async (user: AdminUser) => {
 const { exportData } = useExportExcel();
 
 const exportUsers = () => {
-  const rows = users.value.map((u) => ({
-    'Nom complet': u.fullName,
-    'Email': u.email,
-    'Rôle': roleLabel(u.role),
-    'Statut': u.isActive ? 'Actif' : 'Inactif',
-    'Dernière connexion': u.lastLoginAt ? formatDate(u.lastLoginAt) : '—',
-    'Créé le': formatDate(u.createdAt),
-  }));
-  exportData(rows, `utilisateurs_admin_${new Date().toISOString().split('T')[0]}`, 'Utilisateurs Admin');
+  const headers = ['Utilisateur', 'Email', 'Rôle', 'Statut', 'Dernière connexion', 'Créé le'];
+  const data = users.value.map(user => [
+    user.fullName,
+    user.email,
+    roleLabel(user.role),
+    user.isActive ? 'Actif' : 'Inactif',
+    user.lastLoginAt ? formatDate(user.lastLoginAt) : '—',
+    formatDate(user.createdAt),
+  ]);
+  exportData('Utilisateurs Admin', headers, data);
 };
 
 const loadUsers = async () => {
@@ -333,26 +334,6 @@ onMounted(loadUsers);
 
 <style scoped>
 /* ═════════════════════════════════════════════════════════════════════════════ */
-/* PAGE HEADER */
-/* ═════════════════════════════════════════════════════════════════════════════ */
-
-.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-6); }
-.page-header h1 { font-size: var(--text-2xl); font-weight: var(--font-bold); color: var(--color-primary); margin: 0; }
-.subtitle { margin: var(--space-1) 0 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
-
-.btn-export {
-  display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-primary); color: white;
-  border: none; border-radius: var(--radius-md);
-  font-size: var(--text-sm); font-weight: var(--font-medium);
-  cursor: pointer; transition: all var(--transition-fast);
-  white-space: nowrap;
-}
-.btn-export:hover:not(:disabled) { background: var(--color-primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
-.btn-export:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-export svg { width: 16px; height: 16px; }
-
 /* ═════════════════════════════════════════════════════════════════════════════ */
 /* BUTTON STYLING */
 /* ═════════════════════════════════════════════════════════════════════════════ */
@@ -430,7 +411,7 @@ onMounted(loadUsers);
 .page-header h1 {
   margin: 0;
   padding: 0;
-  font-size: clamp(2rem, 2.5vw, 2.75rem);
+  font-size: 1.5rem;
   font-weight: var(--font-bold);
   color: var(--color-primary);
   line-height: var(--leading-snug);
@@ -443,6 +424,11 @@ onMounted(loadUsers);
   font-size: var(--text-base);
   color: var(--color-text-secondary);
   line-height: var(--leading-relaxed);
+}
+
+.btn-export {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════ */

@@ -5,7 +5,29 @@
       <!-- Date filter -->
       <article class="panel date-panel">
         <h3 class="panel-title">Période</h3>
-        <div class="date-pill">01/01/2025 — 31/12/2025</div>
+        <div class="date-inputs">
+          <div class="date-field">
+            <label class="date-label" for="date-from">De</label>
+            <input
+              id="date-from"
+              type="date"
+              v-model="dateFrom"
+              class="date-input"
+              :max="dateTo || undefined"
+            />
+          </div>
+          <span class="date-sep" aria-hidden="true">—</span>
+          <div class="date-field">
+            <label class="date-label" for="date-to">À</label>
+            <input
+              id="date-to"
+              type="date"
+              v-model="dateTo"
+              class="date-input"
+              :min="dateFrom || undefined"
+            />
+          </div>
+        </div>
       </article>
 
       <!-- Chiffre d'affaires = Primes nettes + Accessoires + Taxes -->
@@ -261,11 +283,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { adminService, type ProductSummary } from '@/services/admin.service';
 
 const loading = ref(true);
 const error = ref('');
+
+// ── Filtre période (YYYY-MM-DD)
+const currentYear = new Date().getFullYear();
+const dateFrom = ref(`${currentYear}-01-01`);
+const dateTo   = ref(`${currentYear}-12-31`);
 
 const stats = reactive({
   netPremiums: 0,
@@ -389,9 +416,13 @@ const loadAll = async () => {
   loading.value = true;
   error.value = '';
   try {
+    const params = {
+      dateFrom: dateFrom.value || undefined,
+      dateTo:   dateTo.value   || undefined,
+    };
     const [statsRes, dashRes] = await Promise.all([
-      adminService.getStats(),
-      adminService.getDashboard(),
+      adminService.getStats(params),
+      adminService.getDashboard(params),
     ]);
 
     if (statsRes?.data) {
@@ -423,6 +454,11 @@ const loadAll = async () => {
     loading.value = false;
   }
 };
+
+// Recharger les données dès que la période change (les deux champs remplis)
+watch([dateFrom, dateTo], ([from, to]) => {
+  if (from && to) loadAll();
+});
 
 onMounted(loadAll);
 </script>
@@ -472,16 +508,54 @@ onMounted(loadAll);
 .panel-title.center { text-align: center; }
 
 /* ── Date panel */
-.date-panel { align-items: center; }
-.date-pill {
+.date-panel { align-items: stretch; justify-content: center; }
+.date-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+.date-sep {
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.date-label {
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.date-input {
+  width: 100%;
+  padding: var(--space-2) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   background: var(--color-primary-light);
   color: var(--color-primary);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
   font-size: var(--text-xs);
   font-weight: var(--font-semibold);
-  width: 100%;
-  text-align: center;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--transition-fast, 150ms);
+  box-sizing: border-box;
+}
+.date-input:hover,
+.date-input:focus {
+  border-color: var(--color-primary);
+}
+.date-input::-webkit-calendar-picker-indicator {
+  opacity: 0.5;
+  cursor: pointer;
+  filter: invert(30%) sepia(100%) saturate(400%) hue-rotate(190deg);
 }
 
 /* ── Income panel */

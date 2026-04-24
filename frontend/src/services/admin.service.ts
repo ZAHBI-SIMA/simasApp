@@ -185,6 +185,27 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export type PartnerType   = 'DISTRIBUTOR' | 'PROVIDER';
+export type PartnerStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+
+export interface Partner {
+  id:          string;
+  type:        PartnerType;
+  name:        string;
+  code:        string;
+  contactName: string | null;
+  phone:       string | null;
+  email:       string | null;
+  city:        string | null;
+  address:     string | null;
+  description: string | null;
+  specialty:   string | null;
+  commission:  string | null;
+  status:      PartnerStatus;
+  createdAt:   string;
+  updatedAt:   string;
+}
+
 export interface PaginatedResponse<T> {
   success: boolean;
   data: T[];
@@ -202,12 +223,12 @@ export interface ApiResponse<T> {
 
 export const adminService = {
   // Stats
-  getStats(): Promise<ApiResponse<AdminStats>> {
-    return api.get('/admin/stats');
+  getStats(params?: { dateFrom?: string; dateTo?: string }): Promise<ApiResponse<AdminStats>> {
+    return api.get('/admin/stats', { params });
   },
 
-  getDashboard(): Promise<ApiResponse<DashboardData>> {
-    return api.get('/admin/dashboard');
+  getDashboard(params?: { dateFrom?: string; dateTo?: string }): Promise<ApiResponse<DashboardData>> {
+    return api.get('/admin/dashboard', { params });
   },
 
   // Contrats
@@ -343,6 +364,60 @@ export const adminService = {
     data: { content: string; isInternal?: boolean },
   ): Promise<ApiResponse<ClaimNote>> {
     return api.post(`/admin/claims/${id}/notes`, data);
+  },
+
+  // Partenaires
+  listPartners(params?: {
+    type?: PartnerType | '';
+    status?: PartnerStatus | '';
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<Partner>> {
+    return api.get('/admin/partners', { params });
+  },
+
+  getPartner(id: string): Promise<ApiResponse<Partner>> {
+    return api.get(`/admin/partners/${id}`);
+  },
+
+  createPartner(data: {
+    type: PartnerType;
+    name: string;
+    code: string;
+    contactName?: string;
+    phone?: string;
+    email?: string;
+    city?: string;
+    address?: string;
+    description?: string;
+    specialty?: string;
+    commission?: number;
+  }): Promise<ApiResponse<Partner>> {
+    return api.post('/admin/partners', data);
+  },
+
+  updatePartner(id: string, data: Partial<{
+    name: string;
+    contactName: string;
+    phone: string;
+    email: string;
+    city: string;
+    address: string;
+    description: string;
+    specialty: string;
+    commission: number;
+    status: PartnerStatus;
+  }>): Promise<ApiResponse<Partner>> {
+    return api.put(`/admin/partners/${id}`, data);
+  },
+
+  togglePartner(id: string): Promise<ApiResponse<Partner>> {
+    return api.patch(`/admin/partners/${id}/toggle`);
+  },
+
+  deletePartner(id: string): Promise<ApiResponse<null>> {
+    return api.delete(`/admin/partners/${id}`);
   },
 
   // Rapports

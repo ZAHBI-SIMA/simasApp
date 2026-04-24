@@ -53,7 +53,8 @@
       "PowerShell(Stop-Process -Id 12316 -Force)",
       "Bash(findstr \":5173\")",
       "Bash(git remote *)",
-      "Bash(grep -i \"Séeding complété\\\\|voyage\\\\|error\" C:\\\\\\\\Users\\\\\\\\HP\\\\\\\\.claude\\\\\\\\projects\\\\\\\\C--Users-HP-OneDrive-Desktop-SimasApp\\\\\\\\86be76ad-34de-4f86-af31-8d26875a4270\\\\\\\\tool-results\\\\\\\\bs45gfgzu.txt)"
+      "Bash(grep -i \"Séeding complété\\\\|voyage\\\\|error\" C:\\\\\\\\Users\\\\\\\\HP\\\\\\\\.claude\\\\\\\\projects\\\\\\\\C--Users-HP-OneDrive-Desktop-SimasApp\\\\\\\\86be76ad-34de-4f86-af31-8d26875a4270\\\\\\\\tool-results\\\\\\\\bs45gfgzu.txt)",
+      "PowerShell(cd \"C:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\SimasApp\\\\backend\"; $env:DATABASE_URL = \\(Get-Content .env | Where-Object { $_ -match \"^DATABASE_URL\" } | ForEach-Object { \\($_ -split \"=\", 2\\)[1] }\\); npx prisma migrate dev --name add_partners --skip-seed 2>&1)"
     ]
   }
 }

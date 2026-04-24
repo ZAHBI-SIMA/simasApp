@@ -21,6 +21,12 @@ import {
   updateClaimStatus,
   assignClaim,
   addClaimNote,
+  listPartners,
+  getPartner,
+  createPartner,
+  updatePartner,
+  togglePartnerStatus,
+  deletePartner,
   getReportsOverview,
   listAdminUsers,
   createAdminUser,
@@ -66,6 +72,14 @@ router.get('/claims/:id', getClaim);
 router.patch('/claims/:id/status', updateClaimStatus);
 router.patch('/claims/:id/assign', assignClaim);
 router.post('/claims/:id/notes', addClaimNote);
+
+// ── Partenaires ────────────────────────────────────────────────────────────────
+router.get('/partners',           listPartners);
+router.get('/partners/:id',       getPartner);
+router.post('/partners',          createPartner);
+router.put('/partners/:id',       updatePartner);
+router.patch('/partners/:id/toggle', togglePartnerStatus);
+router.delete('/partners/:id',    deletePartner);
 
 // ── Rapports ───────────────────────────────────────────────────────────────────
 router.get('/reports/overview', getReportsOverview);

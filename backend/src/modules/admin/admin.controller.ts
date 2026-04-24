@@ -17,7 +17,22 @@ const TAXES_RATE = 0.12;
 
 const FRENCH_MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 
-export const getAdminStats = asyncHandler(async (_req: Request, res: Response) => {
+export const getAdminStats = asyncHandler(async (req: Request, res: Response) => {
+  // ── Plage de dates (optionnelle)
+  const rangeFrom = typeof req.query.dateFrom === 'string' && req.query.dateFrom
+    ? new Date(req.query.dateFrom)
+    : null;
+  const rangeTo = typeof req.query.dateTo === 'string' && req.query.dateTo
+    ? new Date(req.query.dateTo + 'T23:59:59.999Z')
+    : null;
+
+  const subsDateWhere = rangeFrom || rangeTo
+    ? { startDate: { ...(rangeFrom && { gte: rangeFrom }), ...(rangeTo && { lte: rangeTo }) } }
+    : {};
+  const claimsDateWhere = rangeFrom || rangeTo
+    ? { createdAt: { ...(rangeFrom && { gte: rangeFrom }), ...(rangeTo && { lte: rangeTo }) } }
+    : {};
+
   const [
     revenueAgg,
     contractsCount,
@@ -28,11 +43,11 @@ export const getAdminStats = asyncHandler(async (_req: Request, res: Response) =
   ] = await Promise.all([
     prisma.subscription.aggregate({
       _sum: { premiumPaid: true },
-      where: { contractNumber: { not: null }, premiumPaid: { not: null } },
+      where: { contractNumber: { not: null }, premiumPaid: { not: null }, ...subsDateWhere },
     }),
-    prisma.subscription.count({ where: { contractNumber: { not: null } } }),
-    prisma.subscription.count({ where: { status: 'ACTIVE' } }),
-    prisma.claim.count(),
+    prisma.subscription.count({ where: { contractNumber: { not: null }, ...subsDateWhere } }),
+    prisma.subscription.count({ where: { status: 'ACTIVE', ...subsDateWhere } }),
+    prisma.claim.count({ where: claimsDateWhere }),
     prisma.client.count(),
     prisma.product.findMany({
       where: { isActive: true },
@@ -57,23 +72,41 @@ export const getAdminStats = asyncHandler(async (_req: Request, res: Response) =
 });
 
 // Données graphiques + KPIs étendus pour le dashboard admin
-export const getDashboardData = asyncHandler(async (_req: Request, res: Response) => {
+export const getDashboardData = asyncHandler(async (req: Request, res: Response) => {
   const now = new Date();
 
-  // ── Évolution mensuelle (12 derniers mois)
-  const startOfMonth = (offset: number) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-    return d;
-  };
+  // ── Plage de dates (optionnelle)
+  const rangeFrom = typeof req.query.dateFrom === 'string' && req.query.dateFrom
+    ? new Date(req.query.dateFrom)
+    : null;
+  const rangeTo = typeof req.query.dateTo === 'string' && req.query.dateTo
+    ? new Date(req.query.dateTo + 'T23:59:59.999Z')
+    : null;
+
+  // ── Buckets mensuels : plage fournie → couvre la période ; sinon 12 derniers mois
   const monthBuckets: { from: Date; to: Date; label: string }[] = [];
-  for (let i = 11; i >= 0; i--) {
-    const from = startOfMonth(i);
-    const to = startOfMonth(i - 1);
-    monthBuckets.push({
-      from,
-      to,
-      label: FRENCH_MONTHS[from.getMonth()],
-    });
+
+  if (rangeFrom && rangeTo) {
+    let cur = new Date(rangeFrom.getFullYear(), rangeFrom.getMonth(), 1);
+    const end = new Date(rangeTo.getFullYear(), rangeTo.getMonth() + 1, 1);
+    while (cur < end) {
+      const next = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
+      monthBuckets.push({ from: new Date(cur), to: next, label: FRENCH_MONTHS[cur.getMonth()] });
+      cur = next;
+    }
+    // Limite à 12 buckets (sous-échantillonnage si la plage est trop longue)
+    if (monthBuckets.length > 12) {
+      const step = Math.ceil(monthBuckets.length / 12);
+      monthBuckets.splice(0, monthBuckets.length,
+        ...monthBuckets.filter((_, i) => i % step === 0).slice(0, 12));
+    }
+  } else {
+    const startOfMonth = (offset: number) => new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    for (let i = 11; i >= 0; i--) {
+      const from = startOfMonth(i);
+      const to   = startOfMonth(i - 1);
+      monthBuckets.push({ from, to, label: FRENCH_MONTHS[from.getMonth()] });
+    }
   }
 
   const monthly = await Promise.all(
@@ -93,32 +126,49 @@ export const getDashboardData = asyncHandler(async (_req: Request, res: Response
       ]);
       const total = Number(premAgg._sum.premiumPaid || 0);
       return {
-        label: bucket.label,
+        label:    bucket.label,
         premiums: Math.round(total * NET_PREMIUM_RATE),
-        taxes: Math.round(total * TAXES_RATE),
-        claims: claimsCount,
+        taxes:    Math.round(total * TAXES_RATE),
+        claims:   claimsCount,
       };
     }),
   );
 
-  // ── Trimestres (contrats actifs / expirés sur 4 derniers trimestres)
-  const startOfQuarter = (offset: number) => {
-    const month = Math.floor(now.getMonth() / 3) * 3 - offset * 3;
-    return new Date(now.getFullYear(), month, 1);
-  };
+  // ── Buckets trimestriels : plage fournie → couvre la période ; sinon 4 derniers trimestres
   const quarterBuckets: { from: Date; to: Date; label: string }[] = [];
-  for (let i = 3; i >= 0; i--) {
-    const from = startOfQuarter(i);
-    const to = startOfQuarter(i - 1);
-    const q = Math.floor(from.getMonth() / 3) + 1;
-    quarterBuckets.push({ from, to, label: `T${q}` });
+
+  if (rangeFrom && rangeTo) {
+    const startQ = Math.floor(rangeFrom.getMonth() / 3);
+    let cur = new Date(rangeFrom.getFullYear(), startQ * 3, 1);
+    const end = new Date(rangeTo.getFullYear(), rangeTo.getMonth() + 1, 1);
+    while (cur < end) {
+      const next = new Date(cur.getFullYear(), cur.getMonth() + 3, 1);
+      const q    = Math.floor(cur.getMonth() / 3) + 1;
+      const yr   = cur.getFullYear() !== now.getFullYear() ? ` ${cur.getFullYear()}` : '';
+      quarterBuckets.push({ from: new Date(cur), to: next, label: `T${q}${yr}` });
+      cur = next;
+    }
+    if (quarterBuckets.length > 8) {
+      quarterBuckets.splice(0, quarterBuckets.length, ...quarterBuckets.slice(-8));
+    }
+  } else {
+    const startOfQuarter = (offset: number) => {
+      const month = Math.floor(now.getMonth() / 3) * 3 - offset * 3;
+      return new Date(now.getFullYear(), month, 1);
+    };
+    for (let i = 3; i >= 0; i--) {
+      const from = startOfQuarter(i);
+      const to   = startOfQuarter(i - 1);
+      const q    = Math.floor(from.getMonth() / 3) + 1;
+      quarterBuckets.push({ from, to, label: `T${q}` });
+    }
   }
 
   const quarterly = await Promise.all(
     quarterBuckets.map(async (b) => {
       const [active, expired] = await Promise.all([
         prisma.subscription.count({
-          where: { status: 'ACTIVE', startDate: { gte: b.from, lt: b.to } },
+          where: { status: 'ACTIVE',  startDate: { gte: b.from, lt: b.to } },
         }),
         prisma.subscription.count({
           where: { status: 'EXPIRED', startDate: { gte: b.from, lt: b.to } },
@@ -128,22 +178,26 @@ export const getDashboardData = asyncHandler(async (_req: Request, res: Response
     }),
   );
 
-  // ── KPIs étendus
+  // ── KPIs étendus (filtrés par la même plage si fournie)
+  const dateWhere = rangeFrom || rangeTo
+    ? { createdAt: { ...(rangeFrom && { gte: rangeFrom }), ...(rangeTo && { lte: rangeTo }) } }
+    : {};
+
   const [compensatedClaims, cancelledCount, totalSubsCount, compensatedAvgRevenue] =
     await Promise.all([
-      prisma.claim.count({ where: { status: 'COMPENSATED' } }),
-      prisma.subscription.count({ where: { status: 'CANCELLED' } }),
-      prisma.subscription.count({ where: { contractNumber: { not: null } } }),
+      prisma.claim.count({ where: { status: 'COMPENSATED', ...dateWhere } }),
+      prisma.subscription.count({ where: { status: 'CANCELLED', ...dateWhere } }),
+      prisma.subscription.count({ where: { contractNumber: { not: null }, ...dateWhere } }),
       // Approx. sinistres payés = nb sinistres compensés × moyenne prime
       prisma.subscription.aggregate({
         _avg: { premiumPaid: true },
-        where: { contractNumber: { not: null }, premiumPaid: { not: null } },
+        where: { contractNumber: { not: null }, premiumPaid: { not: null }, ...dateWhere },
       }),
     ]);
 
   const avgPremium = Number(compensatedAvgRevenue._avg.premiumPaid || 0);
   const claimsPaid = Math.round(compensatedClaims * avgPremium * 0.6); // estimation
-  const churnRate = totalSubsCount > 0 ? cancelledCount / totalSubsCount : 0;
+  const churnRate  = totalSubsCount > 0 ? cancelledCount / totalSubsCount : 0;
 
   sendSuccess(res, {
     monthly,
@@ -610,6 +664,117 @@ export const addClaimNote = asyncHandler(async (req: AuthRequest, res: Response)
   });
 
   sendCreated(res, note, 'Note ajoutée');
+});
+
+// ─────────────────────────────────────────────
+// PARTENAIRES
+// ─────────────────────────────────────────────
+
+export const listPartners = asyncHandler(async (req: Request, res: Response) => {
+  const page  = Math.max(1, parseInt(String(req.query.page  || '1')));
+  const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit || '20'))));
+  const skip  = (page - 1) * limit;
+
+  const type   = typeof req.query.type   === 'string' ? req.query.type   : undefined;
+  const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+  const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+
+  const where: Record<string, unknown> = {};
+  if (type)   where.type   = type;
+  if (status) where.status = status;
+  if (search) {
+    where.OR = [
+      { name:        { contains: search, mode: 'insensitive' } },
+      { code:        { contains: search, mode: 'insensitive' } },
+      { contactName: { contains: search, mode: 'insensitive' } },
+      { city:        { contains: search, mode: 'insensitive' } },
+      { email:       { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [total, data] = await Promise.all([
+    prisma.partner.count({ where }),
+    prisma.partner.findMany({ where, skip, take: limit, orderBy: { createdAt: 'desc' } }),
+  ]);
+
+  sendPaginated(res, data, { total, page, limit, totalPages: Math.ceil(total / limit) });
+});
+
+export const getPartner = asyncHandler(async (req: Request, res: Response) => {
+  const partner = await prisma.partner.findUnique({ where: { id: req.params.id as string } });
+  if (!partner) throw AppError.notFound('Partenaire introuvable');
+  sendSuccess(res, partner);
+});
+
+export const createPartner = asyncHandler(async (req: Request, res: Response) => {
+  const { type, name, code, contactName, phone, email, city, address, description, specialty, commission } = req.body;
+  if (!type || !name || !code) throw AppError.badRequest('type, name et code sont requis');
+  if (!['DISTRIBUTOR', 'PROVIDER'].includes(type)) throw AppError.badRequest('type invalide');
+
+  const existing = await prisma.partner.findUnique({ where: { code } });
+  if (existing) throw AppError.conflict('Ce code partenaire est déjà utilisé');
+
+  const partner = await prisma.partner.create({
+    data: {
+      type, name, code,
+      contactName: contactName ?? null,
+      phone:       phone       ?? null,
+      email:       email       ?? null,
+      city:        city        ?? null,
+      address:     address     ?? null,
+      description: description ?? null,
+      specialty:   specialty   ?? null,
+      commission:  commission  ? parseFloat(commission) : null,
+    },
+  });
+
+  sendCreated(res, partner, 'Partenaire créé');
+});
+
+export const updatePartner = asyncHandler(async (req: Request, res: Response) => {
+  const { name, contactName, phone, email, city, address, description, specialty, commission, status } = req.body;
+
+  const partner = await prisma.partner.findUnique({ where: { id: req.params.id as string } });
+  if (!partner) throw AppError.notFound('Partenaire introuvable');
+
+  const updated = await prisma.partner.update({
+    where: { id: req.params.id as string },
+    data: {
+      ...(name        !== undefined && { name }),
+      ...(contactName !== undefined && { contactName }),
+      ...(phone       !== undefined && { phone }),
+      ...(email       !== undefined && { email }),
+      ...(city        !== undefined && { city }),
+      ...(address     !== undefined && { address }),
+      ...(description !== undefined && { description }),
+      ...(specialty   !== undefined && { specialty }),
+      ...(commission  !== undefined && { commission: commission ? parseFloat(commission) : null }),
+      ...(status      !== undefined && { status }),
+    },
+  });
+
+  sendSuccess(res, updated, 'Partenaire mis à jour');
+});
+
+export const togglePartnerStatus = asyncHandler(async (req: Request, res: Response) => {
+  const partner = await prisma.partner.findUnique({ where: { id: req.params.id as string } });
+  if (!partner) throw AppError.notFound('Partenaire introuvable');
+
+  const newStatus = partner.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+  const updated   = await prisma.partner.update({
+    where: { id: req.params.id as string },
+    data:  { status: newStatus },
+  });
+
+  sendSuccess(res, updated, `Partenaire ${newStatus === 'ACTIVE' ? 'activé' : 'désactivé'}`);
+});
+
+export const deletePartner = asyncHandler(async (req: Request, res: Response) => {
+  const partner = await prisma.partner.findUnique({ where: { id: req.params.id as string } });
+  if (!partner) throw AppError.notFound('Partenaire introuvable');
+
+  await prisma.partner.delete({ where: { id: req.params.id as string } });
+  sendSuccess(res, null, 'Partenaire supprimé');
 });
 
 // ─────────────────────────────────────────────

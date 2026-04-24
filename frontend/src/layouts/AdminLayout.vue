@@ -1,5 +1,5 @@
 <template>
-  <div class="admin-layout">
+  <div class="admin-layout" :class="{ 'admin-layout--collapsed': collapsed }">
     <!-- Sidebar Admin -->
     <aside class="sidebar" role="navigation" aria-label="Navigation principale">
       <div class="sidebar-header">
@@ -11,10 +11,11 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Menu de navigation back-office">
-        <RouterLink 
-          to="/admin/dashboard" 
-          class="nav-item" 
+        <RouterLink
+          to="/admin/dashboard"
+          class="nav-item"
           active-class="nav-item--active"
+          data-label="Tableau de bord"
           aria-label="Accéder au tableau de bord"
         >
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -25,10 +26,11 @@
           </svg>
           <span class="nav-label">Tableau de bord</span>
         </RouterLink>
-        <RouterLink 
-          to="/admin/products" 
-          class="nav-item" 
+        <RouterLink
+          to="/admin/products"
+          class="nav-item"
           active-class="nav-item--active"
+          data-label="Produits & Formules"
           aria-label="Accéder à la gestion des produits et formules"
         >
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -40,6 +42,7 @@
           to="/admin/clients"
           class="nav-item"
           active-class="nav-item--active"
+          data-label="Clients"
           aria-label="Accéder à la gestion des clients"
         >
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -54,6 +57,7 @@
           to="/admin/claims"
           class="nav-item"
           active-class="nav-item--active"
+          data-label="Sinistres"
           aria-label="Accéder à la gestion des sinistres"
         >
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -67,6 +71,7 @@
           to="/admin/contracts"
           class="nav-item"
           active-class="nav-item--active"
+          data-label="Contrats"
           aria-label="Accéder à la gestion des contrats"
         >
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -78,24 +83,65 @@
           </svg>
           <span class="nav-label">Contrats</span>
         </RouterLink>
-        <RouterLink
-          to="/admin/partners"
-          class="nav-item"
-          active-class="nav-item--active"
-          aria-label="Accéder à la gestion des partenaires"
-        >
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-          <span class="nav-label">Partenaires</span>
-        </RouterLink>
+        <!-- Partenaires — menu avec sous-items -->
+        <div class="nav-group" :class="{ 'nav-group--open': partnersOpen }">
+          <button
+            class="nav-item nav-item--parent"
+            :class="{ 'nav-item--active': isPartnersActive }"
+            @click="togglePartners"
+            data-label="Partenaires"
+            aria-label="Menu Partenaires"
+            :aria-expanded="partnersOpen"
+            type="button"
+          >
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span class="nav-label">Partenaires</span>
+            <svg class="nav-chevron nav-label" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <!-- Sous-menu : accordion en mode expanded, flottant en mode collapsed -->
+          <div class="nav-submenu" role="menu">
+            <RouterLink
+              to="/admin/partners/distributors"
+              class="nav-subitem"
+              active-class="nav-subitem--active"
+              data-label="Distributeurs"
+              role="menuitem"
+            >
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M6 20v-2a6 6 0 0 1 12 0v2"/>
+                <path d="M18 11.5a2.5 2.5 0 1 0 0-5"/>
+              </svg>
+              <span class="nav-label">Distributeurs</span>
+            </RouterLink>
+            <RouterLink
+              to="/admin/partners/providers"
+              class="nav-subitem"
+              active-class="nav-subitem--active"
+              data-label="Prestataires"
+              role="menuitem"
+            >
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+              </svg>
+              <span class="nav-label">Prestataires</span>
+            </RouterLink>
+          </div>
+        </div>
         <RouterLink
           to="/admin/finances"
           class="nav-item"
           active-class="nav-item--active"
+          data-label="Finances"
           aria-label="Accéder aux finances"
         >
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -108,6 +154,7 @@
           to="/admin/users"
           class="nav-item"
           active-class="nav-item--active"
+          data-label="Utilisateurs Admin"
           aria-label="Accéder à la gestion des utilisateurs administrateur"
         >
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -126,9 +173,10 @@
             {{ authStore.adminUser?.role }}
           </p>
         </div>
-        <button 
-          class="nav-item nav-item--danger" 
+        <button
+          class="nav-item nav-item--danger"
           @click="handleLogout"
+          data-label="Déconnexion"
           aria-label="Se déconnecter"
           type="button"
         >
@@ -142,13 +190,28 @@
       </div>
     </aside>
 
+    <!-- Bouton toggle : positionné en fixed à l'arête droite de la sidebar,
+         toujours visible quel que soit l'état collapsed -->
+    <button
+      class="sidebar-toggle"
+      @click="collapsed = !collapsed"
+      :aria-label="collapsed ? 'Agrandir la barre latérale' : 'Réduire la barre latérale'"
+      type="button"
+    >
+      <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline v-if="!collapsed" points="15 18 9 12 15 6"></polyline>
+        <polyline v-else            points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </button>
+
     <!-- Main -->
     <div class="main-wrapper">
       <header class="navbar" role="banner">
         <h1 class="navbar-title">{{ currentPageTitle }}</h1>
         <div class="navbar-badges">
           <NotificationBell />
-          <span class="env-badge">Admin</span>
+          <div class="navbar-separator" aria-hidden="true"></div>
+          <UserProfileMenu />
         </div>
       </header>
 
@@ -162,14 +225,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import NotificationBell from '@/components/admin/NotificationBell.vue';
+import UserProfileMenu from '@/components/admin/UserProfileMenu.vue';
 
 const router = useRouter();
-const route = useRoute();
+const route  = useRoute();
 const authStore = useAuthStore();
+
+// État réduit / développé de la sidebar
+const collapsed = ref(false);
+
+// ── Sous-menu Partenaires ─────────────────────────────────────────────────────
+const PARTNERS_ROUTES = ['/admin/partners/distributors', '/admin/partners/providers'];
+const isPartnersActive = computed(() => PARTNERS_ROUTES.some(r => route.path.startsWith(r)));
+const partnersOpen = ref(isPartnersActive.value);
+
+// Auto-ouvrir le sous-menu quand on navigue vers une route partenaire
+watch(isPartnersActive, (val) => { if (val) partnersOpen.value = true; });
+
+const togglePartners = () => {
+  // En mode collapsed, expander la sidebar d'abord
+  if (collapsed.value) { collapsed.value = false; partnersOpen.value = true; return; }
+  partnersOpen.value = !partnersOpen.value;
+};
 
 const currentPageTitle = computed(() => String(route.name || 'Admin'));
 
@@ -205,6 +286,9 @@ const handleLogout = () => {
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: var(--shadow-lg);
   overflow-y: auto;
+  overflow-x: hidden;
+  /* Transition fluide collapse / expand */
+  transition: width 250ms ease;
 }
 
 .sidebar-header {
@@ -251,6 +335,58 @@ const handleLogout = () => {
   margin: 0;
 }
 
+/* ── Bouton toggle sidebar (fixed, à l'arête droite de la sidebar) */
+.sidebar-brand-section {
+  min-width: 0;
+  transition: opacity 200ms ease, width 250ms ease;
+}
+
+.sidebar-toggle {
+  /* Toujours positionné sur l'arête droite de la sidebar */
+  position: fixed;
+  /* 260px (sidebar) - 14px (moitié du bouton) = centré sur la bordure */
+  left: calc(var(--sidebar-width) - 14px);
+  /* Centré verticalement dans la navbar header (64px / 2 - 14px) */
+  top: 18px;
+  z-index: 200;
+
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  /* Suit la transition de la sidebar */
+  transition: left 250ms ease, background var(--transition-fast), box-shadow var(--transition-fast);
+  padding: 0;
+}
+
+.sidebar-toggle:hover {
+  background: var(--color-primary-light);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.sidebar-toggle:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb, 37, 99, 235), 0.25);
+}
+
+.toggle-icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+/* En mode collapsed : déplacer le bouton avec la sidebar */
+.admin-layout--collapsed .sidebar-toggle {
+  left: calc(68px - 14px); /* = 54px */
+}
+
 .sidebar-nav {
   flex: 1;
   padding: var(--space-4) var(--space-2);
@@ -287,6 +423,7 @@ const handleLogout = () => {
 }
 
 .admin-info {
+  display: none;
   padding: var(--space-3) var(--space-4);
   background: rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-lg);
@@ -391,6 +528,142 @@ const handleLogout = () => {
   overflow: hidden;
   text-overflow: ellipsis;
   flex: 1;
+  transition: opacity 200ms ease;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════ */
+/* SOUS-MENU PARTENAIRES */
+/* ═════════════════════════════════════════════════════════════════════════════ */
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Bouton parent : même style que nav-item mais sans RouterLink */
+.nav-item--parent {
+  width: 100%;
+  text-align: left;
+  position: relative;
+}
+
+/* Chevron rotatif */
+.nav-chevron {
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0;
+  flex: 0 !important;
+  margin-left: auto;
+  transition: transform 250ms ease;
+}
+
+.nav-group--open .nav-chevron {
+  transform: rotate(180deg);
+}
+
+/* Sous-menu accordion */
+.nav-submenu {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 280ms ease;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) 0 var(--space-3);
+}
+
+.nav-group--open .nav-submenu {
+  max-height: 200px;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+/* Sous-item */
+.nav-subitem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  color: rgba(255, 255, 255, 0.65);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+  border: 2px solid transparent;
+  transition: all var(--transition-fast);
+  min-height: 38px;
+  border-left: 2px solid rgba(255, 255, 255, 0.15);
+  margin-left: var(--space-2);
+}
+
+.nav-subitem:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border-left-color: rgba(255, 255, 255, 0.4);
+}
+
+.nav-subitem--active {
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border-left-color: white;
+  font-weight: var(--font-semibold);
+}
+
+/* ─── Mode collapsed : sous-menu flottant au hover ──────── */
+.admin-layout--collapsed .nav-group {
+  position: relative;
+}
+
+/* Masquer l'accordéon en mode collapsed */
+.admin-layout--collapsed .nav-submenu {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 0;
+  min-width: 180px;
+  max-height: none !important;
+  overflow: visible;
+  padding: var(--space-2) !important;
+  background: rgba(0, 20, 55, 0.97);
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(8px);
+  transition: opacity 150ms ease, transform 150ms ease;
+  z-index: 300;
+  gap: var(--space-1);
+}
+
+.admin-layout--collapsed .nav-group:hover .nav-submenu {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateX(0);
+}
+
+/* Sous-items en mode collapsed */
+.admin-layout--collapsed .nav-subitem {
+  border-left: none;
+  margin-left: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: var(--text-xs);
+}
+
+.admin-layout--collapsed .nav-subitem:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-left: none;
+}
+
+.admin-layout--collapsed .nav-subitem--active {
+  background: rgba(255, 255, 255, 0.18);
+  border-left: none;
+}
+
+/* Masquer le chevron en mode collapsed (déjà masqué via .nav-label) */
+.admin-layout--collapsed .nav-chevron {
+  display: none;
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════ */
@@ -402,7 +675,7 @@ const handleLogout = () => {
   margin-left: var(--sidebar-width);
   display: flex;
   flex-direction: column;
-  transition: margin-left var(--transition-normal);
+  transition: margin-left 250ms ease;
 }
 
 .navbar {
@@ -434,16 +707,11 @@ const handleLogout = () => {
   align-items: center;
 }
 
-.env-badge {
-  font-size: var(--text-xs);
-  font-weight: var(--font-bold);
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-full);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  line-height: var(--leading-tight);
+.navbar-separator {
+  width: 1px;
+  height: 28px;
+  background: var(--color-border);
+  margin: 0 var(--space-1);
 }
 
 .main-content {
@@ -454,6 +722,105 @@ const handleLogout = () => {
   margin-left: auto;
   margin-right: auto;
   animation: fadeIn var(--transition-normal) ease;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════ */
+/* SIDEBAR COLLAPSED                                                            */
+/* ═════════════════════════════════════════════════════════════════════════════ */
+
+.admin-layout--collapsed .sidebar {
+  width: 68px;
+}
+
+.admin-layout--collapsed .main-wrapper {
+  margin-left: 68px;
+}
+
+/* Masquer le texte de la marque */
+.admin-layout--collapsed .sidebar-brand-section {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+}
+
+/* Recentrer le header : logo seul */
+.admin-layout--collapsed .sidebar-header {
+  justify-content: center;
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+}
+
+/* Masquer le texte de chaque entrée de menu */
+.admin-layout--collapsed .nav-label {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  flex: 0;
+}
+
+/* Centrer l'icône et compacter le padding */
+.admin-layout--collapsed .nav-item {
+  justify-content: center;
+  padding: var(--space-3);
+}
+
+/* Corriger le border-left actif pour ne pas décaler l'icône */
+.admin-layout--collapsed .nav-item--active {
+  border-left-width: 2px;
+}
+
+
+/* Compacter le footer */
+.admin-layout--collapsed .sidebar-footer {
+  padding: var(--space-3) var(--space-2);
+}
+
+/* ── Tooltips CSS au survol en mode collapsed */
+.admin-layout--collapsed .nav-item {
+  position: relative;
+}
+
+.admin-layout--collapsed .nav-item::after {
+  content: attr(data-label);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) scale(0.9);
+  background: rgba(0, 20, 55, 0.96);
+  color: white;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+  z-index: 200;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  /* Petite flèche gauche */
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Flèche du tooltip */
+.admin-layout--collapsed .nav-item::before {
+  content: '';
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  border: 5px solid transparent;
+  border-right-color: rgba(0, 20, 55, 0.96);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  z-index: 200;
+}
+
+.admin-layout--collapsed .nav-item:hover::after,
+.admin-layout--collapsed .nav-item:hover::before {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════ */
