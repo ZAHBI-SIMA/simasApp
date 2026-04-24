@@ -4,7 +4,7 @@
     <aside class="sidebar" role="navigation" aria-label="Navigation principale">
       <div class="sidebar-header">
         <div class="sidebar-brand-section">
-          <img src="@/assets/logo_sim.webp" alt="Logo SIM Assurances" class="sidebar-logo" />
+          <img src="@/assets/logosim.webp" alt="Logo SIM Assurances" class="sidebar-logo" />
           <!-- <p class="sidebar-brand">SIM Assurances</p> -->
           <p class="sidebar-subtitle">Back-office</p>
         </div>
@@ -308,7 +308,7 @@ const handleLogout = () => {
 }
 
 .sidebar-logo {
- height: 180px;
+ height: 30px;
   width: auto;
   filter: brightness(0) invert(1);
   flex-shrink: 0;

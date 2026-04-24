@@ -1,14 +1,864 @@
 <template>
-  <div class="placeholder-view">
-    <h1>ContractsView</h1>
-    <p>🚧 Phase de développement à venir</p>
+  <div class="page">
+
+    <!-- ── En-tête ──────────────────────────────────────────────────── -->
+    <div class="page-header">
+      <div>
+        <h2 class="page-title">Mes Contrats</h2>
+        <p class="page-sub">Retrouvez l'ensemble de vos contrats d'assurance</p>
+      </div>
+      <RouterLink to="/" class="btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Nouveau contrat
+      </RouterLink>
+    </div>
+
+    <!-- ── Filtres ───────────────────────────────────────────────────── -->
+    <div class="filters-bar">
+      <div class="filter-tabs">
+        <button
+          v-for="f in STATUS_FILTERS"
+          :key="f.value"
+          :class="['filter-tab', { 'filter-tab--active': activeFilter === f.value }]"
+          @click="applyFilter(f.value)"
+          type="button"
+        >
+          {{ f.label }}
+          <span v-if="f.value === activeFilter && !loading" class="filter-count">{{ total }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Skeleton ──────────────────────────────────────────────────── -->
+    <div v-if="loading" class="contracts-grid">
+      <div v-for="i in 4" :key="i" class="contract-card skeleton-card"></div>
+    </div>
+
+    <!-- ── Vide ──────────────────────────────────────────────────────── -->
+    <div v-else-if="contracts.length === 0" class="empty-state">
+      <div class="empty-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+      </div>
+      <p class="empty-title">Aucun contrat trouvé</p>
+      <p class="empty-sub">{{ activeFilter ? 'Aucun contrat avec ce statut.' : 'Souscrivez votre premier produit.' }}</p>
+      <RouterLink to="/" class="btn-primary">Découvrir nos produits</RouterLink>
+    </div>
+
+    <!-- ── Grille de contrats ────────────────────────────────────────── -->
+    <div v-else class="contracts-grid">
+      <div
+        v-for="contract in contracts"
+        :key="contract.id"
+        class="contract-card"
+        @click="openDetail(contract.id)"
+      >
+        <!-- Bande colorée produit -->
+        <div class="card-accent" :style="{ background: contract.product.accentColor }"></div>
+
+        <div class="card-body">
+          <!-- Ligne produit + statut -->
+          <div class="card-top">
+            <div class="card-product">
+              <span class="card-product-dot" :style="{ background: contract.product.accentColor }"></span>
+              <span class="card-product-name">{{ contract.product.name }}</span>
+            </div>
+            <span :class="['status-badge', statusClass(contract.status)]">
+              {{ statusLabel(contract.status) }}
+            </span>
+          </div>
+
+          <!-- Formule -->
+          <p class="card-formula">{{ contract.formula.name }}</p>
+
+          <!-- Numéro -->
+          <p class="card-number">{{ contract.contractNumber }}</p>
+
+          <div class="card-divider"></div>
+
+          <!-- Dates + prime -->
+          <div class="card-footer">
+            <div class="card-dates" v-if="contract.startDate">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <span>{{ formatDate(contract.startDate) }} → {{ formatDate(contract.endDate) }}</span>
+            </div>
+            <div class="card-premium" v-if="contract.premiumPaid">
+              <span class="premium-amount">{{ formatAmount(Number(contract.premiumPaid)) }}</span>
+              <span class="premium-freq">{{ freqLabel(contract.premiumFrequency) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flèche détail -->
+        <div class="card-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Pagination ────────────────────────────────────────────────── -->
+    <div v-if="totalPages > 1" class="pagination">
+      <button class="page-btn" :disabled="page === 1" @click="goToPage(page - 1)" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+      <button
+        v-for="p in pageNumbers"
+        :key="p"
+        :class="['page-btn', { 'page-btn--active': p === page }]"
+        @click="goToPage(p)"
+        type="button"
+      >{{ p }}</button>
+      <button class="page-btn" :disabled="page === totalPages" @click="goToPage(page + 1)" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- ── Erreur ──────────────────────────────────────────────────── -->
+    <div v-if="error" class="error-banner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      {{ error }}
+    </div>
+
+    <!-- ── Modal détail ───────────────────────────────────────────────── -->
+    <Transition name="modal">
+      <div v-if="detailOpen" class="modal-overlay" @click.self="detailOpen = false">
+        <div class="modal" role="dialog" aria-modal="true">
+
+          <div v-if="detailLoading" class="modal-loading">
+            <div class="spinner"></div>
+          </div>
+
+          <template v-else-if="detail">
+            <!-- Header modal -->
+            <div class="modal-header" :style="{ borderTopColor: detail.product.accentColor }">
+              <div>
+                <h3 class="modal-title">{{ detail.product.name }}</h3>
+                <p class="modal-sub">{{ detail.formula.name }} · {{ detail.contractNumber }}</p>
+              </div>
+              <button class="modal-close" @click="detailOpen = false" type="button" aria-label="Fermer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="modal-body">
+              <!-- Statut + dates -->
+              <div class="detail-row">
+                <div class="detail-item">
+                  <span class="detail-label">Statut</span>
+                  <span :class="['status-badge', statusClass(detail.status)]">{{ statusLabel(detail.status) }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Début</span>
+                  <span class="detail-value">{{ formatDate(detail.startDate) }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Fin</span>
+                  <span class="detail-value">{{ formatDate(detail.endDate) }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Prime</span>
+                  <span class="detail-value detail-value--bold">
+                    {{ formatAmount(Number(detail.premiumPaid)) }}
+                    <span class="detail-freq">{{ freqLabel(detail.premiumFrequency) }}</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Assuré -->
+              <div class="detail-section">
+                <h4 class="detail-section-title">Informations assuré</h4>
+                <div class="detail-row">
+                  <div class="detail-item">
+                    <span class="detail-label">Souscripteur</span>
+                    <span class="detail-value">{{ detail.subscriberName }}</span>
+                  </div>
+                  <div class="detail-item" v-if="detail.insuredName">
+                    <span class="detail-label">Assuré</span>
+                    <span class="detail-value">{{ detail.insuredName }}</span>
+                  </div>
+                  <div class="detail-item" v-if="detail.beneficiaryName">
+                    <span class="detail-label">Bénéficiaire</span>
+                    <span class="detail-value">{{ detail.beneficiaryName }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Garanties -->
+              <div class="detail-section" v-if="detail.formula.guarantees?.length">
+                <h4 class="detail-section-title">Garanties incluses</h4>
+                <div class="guarantees-list">
+                  <div
+                    v-for="g in detail.formula.guarantees"
+                    :key="g.label"
+                    :class="['guarantee-item', { 'guarantee-item--excluded': !g.included }]"
+                  >
+                    <svg v-if="g.included" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14" class="g-icon g-icon--ok">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14" class="g-icon g-icon--no">
+                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                    <span class="g-label">{{ g.label }}</span>
+                    <span v-if="g.amount" class="g-amount">{{ g.amount }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Paiement -->
+              <div class="detail-section" v-if="detail.paidAt">
+                <h4 class="detail-section-title">Paiement</h4>
+                <div class="detail-row">
+                  <div class="detail-item">
+                    <span class="detail-label">Date de paiement</span>
+                    <span class="detail-value">{{ formatDate(detail.paidAt) }}</span>
+                  </div>
+                  <div class="detail-item" v-if="detail.waveTransactionId">
+                    <span class="detail-label">Réf. Wave</span>
+                    <span class="detail-value detail-value--mono">{{ detail.waveTransactionId }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pied modal -->
+            <div class="modal-footer">
+              <button class="btn-secondary" @click="detailOpen = false" type="button">Fermer</button>
+              <a
+                v-if="detail.contractPdfUrl"
+                :href="detail.contractPdfUrl"
+                target="_blank"
+                rel="noopener"
+                class="btn-primary"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Télécharger le contrat
+              </a>
+            </div>
+          </template>
+        </div>
+      </div>
+    </Transition>
+
   </div>
 </template>
 
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { clientService, type ClientContract, type ClientContractDetail } from '@/services/client.service';
+
+// ── État ─────────────────────────────────────────────────────────────────────
+const contracts   = ref<ClientContract[]>([]);
+const loading     = ref(true);
+const error       = ref('');
+const activeFilter = ref('');
+const page        = ref(1);
+const total       = ref(0);
+const totalPages  = ref(1);
+
+const detailOpen    = ref(false);
+const detailLoading = ref(false);
+const detail        = ref<ClientContractDetail | null>(null);
+
+const LIMIT = 9;
+
+const STATUS_FILTERS = [
+  { label: 'Tous',      value: '' },
+  { label: 'Actifs',    value: 'ACTIVE' },
+  { label: 'En attente', value: 'PENDING_PAYMENT' },
+  { label: 'Expirés',   value: 'EXPIRED' },
+  { label: 'Annulés',   value: 'CANCELLED' },
+];
+
+const pageNumbers = computed(() => {
+  const pages: number[] = [];
+  const start = Math.max(1, page.value - 2);
+  const end   = Math.min(totalPages.value, start + 4);
+  for (let i = start; i <= end; i++) pages.push(i);
+  return pages;
+});
+
+// ── Chargement ───────────────────────────────────────────────────────────────
+const load = async () => {
+  loading.value = true;
+  error.value   = '';
+  try {
+    const res = await clientService.getContracts({
+      page: page.value,
+      limit: LIMIT,
+      status: activeFilter.value || undefined,
+    });
+    contracts.value  = res.data;
+    total.value      = res.meta.total;
+    totalPages.value = res.meta.totalPages;
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : 'Erreur de chargement.';
+  } finally {
+    loading.value = false;
+  }
+};
+
+const applyFilter = (val: string) => {
+  activeFilter.value = val;
+  page.value = 1;
+  load();
+};
+
+const goToPage = (p: number) => {
+  page.value = p;
+  load();
+};
+
+const openDetail = async (id: string) => {
+  detailOpen.value    = true;
+  detailLoading.value = true;
+  detail.value        = null;
+  try {
+    const res    = await clientService.getContractDetail(id);
+    detail.value = res.data;
+  } catch {
+    detailOpen.value = false;
+  } finally {
+    detailLoading.value = false;
+  }
+};
+
+onMounted(load);
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const formatDate = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+const formatAmount = (n: number) =>
+  n ? new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n) + ' FCFA' : '—';
+
+const freqLabel = (f: string | null) =>
+  f === 'monthly' ? '/ mois' : f === 'annual' ? '/ an' : '';
+
+const CONTRACT_STATUS: Record<string, { label: string; cls: string }> = {
+  ACTIVE:                 { label: 'Actif',        cls: 'status--active'  },
+  PENDING_PAYMENT:        { label: 'En attente',   cls: 'status--pending' },
+  PENDING_MEDICAL_REVIEW: { label: 'En révision',  cls: 'status--pending' },
+  SUSPENDED:              { label: 'Suspendu',     cls: 'status--warning' },
+  EXPIRED:                { label: 'Expiré',       cls: 'status--error'   },
+  CANCELLED:              { label: 'Annulé',       cls: 'status--error'   },
+  NOT_ELIGIBLE:           { label: 'Non éligible', cls: 'status--error'   },
+  DRAFT:                  { label: 'Brouillon',    cls: 'status--neutral' },
+};
+
+const statusLabel = (s: string) => CONTRACT_STATUS[s]?.label ?? s;
+const statusClass = (s: string) => CONTRACT_STATUS[s]?.cls   ?? 'status--neutral';
+</script>
+
 <style scoped>
-.placeholder-view {
-  padding: var(--space-8);
-  text-align: center;
+.page { display: flex; flex-direction: column; gap: var(--space-6); }
+
+/* ── En-tête ──────────────────────────────────────────────────────── */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.page-title {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+  margin: 0 0 4px 0;
+}
+
+.page-sub { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0; }
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary);
+  color: white;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: opacity var(--transition-fast);
+}
+
+.btn-primary:hover { opacity: 0.85; }
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.btn-secondary:hover { background: var(--color-border); }
+
+/* ── Filtres ───────────────────────────────────────────────────────── */
+.filters-bar {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-2);
+  display: inline-flex;
+}
+
+.filter-tabs { display: flex; gap: var(--space-1); }
+
+.filter-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-radius: var(--radius-xl);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
   color: var(--color-text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.filter-tab:hover { background: var(--color-bg); color: var(--color-text); }
+
+.filter-tab--active {
+  background: var(--color-primary);
+  color: white;
+  font-weight: var(--font-semibold);
+}
+
+.filter-count {
+  background: rgba(255,255,255,0.25);
+  font-size: 11px;
+  font-weight: var(--font-bold);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+}
+
+.filter-tab:not(.filter-tab--active) .filter-count {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+/* ── Grille contrats ──────────────────────────────────────────────── */
+.contracts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+}
+
+.contract-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  position: relative;
+}
+
+.contract-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.card-accent {
+  width: 5px;
+  flex-shrink: 0;
+}
+
+.card-body {
+  flex: 1;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.card-product {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.card-product-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.card-product-name {
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-formula {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.card-number {
+  font-size: var(--text-xs);
+  font-family: ui-monospace, monospace;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.card-divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: var(--space-1) 0;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.card-dates {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.card-premium {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.premium-amount {
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+}
+
+.premium-freq {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+}
+
+.card-arrow {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2);
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+/* ── Skeleton ──────────────────────────────────────────────────────── */
+.skeleton-card {
+  min-height: 160px;
+  background: linear-gradient(90deg, var(--color-bg) 25%, var(--color-border) 50%, var(--color-bg) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  cursor: default;
+  border: none;
+}
+
+/* ── Status badges ─────────────────────────────────────────────────── */
+.status-badge {
+  font-size: 11px;
+  font-weight: var(--font-semibold);
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.status--active  { background: rgba(16,185,129,0.12); color: #059669; }
+.status--pending { background: rgba(245,158,11,0.12);  color: #D97706; }
+.status--warning { background: rgba(249,115,22,0.12);  color: #EA580C; }
+.status--error   { background: rgba(239,68,68,0.12);   color: #DC2626; }
+.status--neutral { background: var(--color-bg); color: var(--color-text-secondary); border: 1px solid var(--color-border); }
+
+/* ── Vide ──────────────────────────────────────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-16) var(--space-4);
+}
+
+.empty-icon-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-title { font-size: var(--text-lg); font-weight: var(--font-bold); color: var(--color-text); margin: 0; }
+.empty-sub   { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0; }
+
+/* ── Pagination ────────────────────────────────────────────────────── */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.page-btn {
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.page-btn:hover:not(:disabled) { background: var(--color-bg); border-color: var(--color-primary); color: var(--color-primary); }
+.page-btn--active { background: var(--color-primary); border-color: var(--color-primary); color: white; }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── Erreur ────────────────────────────────────────────────────────── */
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-radius: var(--radius-xl);
+  color: #DC2626;
+  font-size: var(--text-sm);
+}
+
+/* ── Modal ─────────────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-2xl);
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16);
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6) var(--space-4);
+  border-top: 4px solid var(--color-primary);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.modal-title { font-size: var(--text-xl); font-weight: var(--font-bold); color: var(--color-text); margin: 0 0 4px 0; }
+.modal-sub   { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0; font-family: ui-monospace, monospace; }
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+
+.modal-close:hover { background: var(--color-border); color: var(--color-text); }
+
+.modal-body {
+  flex: 1;
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.detail-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-label {
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.detail-value {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text);
+}
+
+.detail-value--bold { font-weight: var(--font-bold); }
+.detail-value--mono { font-family: ui-monospace, monospace; font-size: var(--text-xs); }
+.detail-freq { font-size: var(--text-xs); color: var(--color-text-secondary); margin-left: 4px; }
+
+.detail-section { display: flex; flex-direction: column; gap: var(--space-3); }
+.detail-section-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+  margin: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.guarantees-list { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.guarantee-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: rgba(16,185,129,0.05);
+}
+
+.guarantee-item--excluded { background: rgba(239,68,68,0.05); }
+
+.g-icon--ok  { color: #059669; flex-shrink: 0; }
+.g-icon--no  { color: #DC2626; flex-shrink: 0; }
+.g-label     { flex: 1; font-size: var(--text-sm); color: var(--color-text); }
+.g-amount    { font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--color-text-secondary); white-space: nowrap; }
+
+.guarantee-item--excluded .g-label { color: var(--color-text-secondary); }
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ── Modal transition ─────────────────────────────────────────────── */
+.modal-enter-active, .modal-leave-active { transition: opacity 200ms ease; }
+.modal-enter-from, .modal-leave-to { opacity: 0; }
+.modal-enter-active .modal, .modal-leave-active .modal { transition: transform 200ms ease; }
+.modal-enter-from .modal, .modal-leave-to .modal { transform: translateY(16px) scale(0.97); }
+
+@keyframes shimmer {
+  0%   { background-position:  200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 900px) {
+  .contracts-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .contracts-grid { grid-template-columns: 1fr; }
+  .detail-row     { grid-template-columns: 1fr; }
+  .filter-tabs    { flex-wrap: wrap; }
 }
 </style>
