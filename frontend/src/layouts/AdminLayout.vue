@@ -3,9 +3,9 @@
     <!-- Sidebar Admin -->
     <aside class="sidebar" role="navigation" aria-label="Navigation principale">
       <div class="sidebar-header">
-        <img src="@/assets/logo.svg" alt="Logo SIM Assurances" class="sidebar-logo" />
         <div class="sidebar-brand-section">
-          <p class="sidebar-brand">SIM Assurances</p>
+          <img src="@/assets/logo_sim.webp" alt="Logo SIM Assurances" class="sidebar-logo" />
+          <!-- <p class="sidebar-brand">SIM Assurances</p> -->
           <p class="sidebar-subtitle">Back-office</p>
         </div>
       </div>
@@ -308,8 +308,8 @@ const handleLogout = () => {
 }
 
 .sidebar-logo {
-  width: 32px;
-  height: 32px;
+ height: 180px;
+  width: auto;
   filter: brightness(0) invert(1);
   flex-shrink: 0;
   transition: transform var(--transition-normal);

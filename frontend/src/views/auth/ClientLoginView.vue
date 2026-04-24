@@ -5,8 +5,7 @@
     <div class="login-left">
       <!-- Logo -->
       <div class="left-logo">
-        <div class="logo-icon">🛡️</div>
-        <span class="logo-name">SIM Assurances</span>
+        <img src="@/assets/logo_sim.webp" alt="SIM Assurances" class="logo-image" />
       </div>
 
       <!-- Contenu central -->

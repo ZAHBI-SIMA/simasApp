@@ -3,8 +3,7 @@
     <!-- Sidebar -->
     <aside class="sidebar" :class="{ 'sidebar--collapsed': uiStore.sidebarCollapsed }">
       <div class="sidebar-header">
-        <img src="@/assets/logo.svg" alt="SIM Assurances" class="sidebar-logo" />
-        <span v-if="!uiStore.sidebarCollapsed" class="sidebar-brand">SIM Assurances</span>
+        <img src="@/assets/logo_sim.webp" alt="SIM Assurances" class="sidebar-logo" />
       </div>
 
       <nav class="sidebar-nav">

@@ -2,7 +2,7 @@
   <header class="public-header">
     <div class="header-inner">
       <RouterLink to="/" class="header-logo">
-        <span class="logo-text">SIM Assurances</span>
+        <img src="@/assets/logo_sim.webp" alt="SIM Assurances" class="logo-image" />
       </RouterLink>
       <nav class="header-nav">
         <RouterLink to="/" class="nav-link">Accueil</RouterLink>
@@ -22,4 +22,5 @@
 .nav-link:hover { color: white; }
 .nav-link--cta { background: rgba(255,255,255,0.15); padding: var(--space-2) var(--space-4); border-radius: var(--radius-lg); color: white; }
 .nav-link--cta:hover { background: rgba(255,255,255,0.25); }
+.logo-image { height: 180px; width: auto; }
 </style>
