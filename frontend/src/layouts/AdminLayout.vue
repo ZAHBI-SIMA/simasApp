@@ -3,11 +3,14 @@
     <!-- Sidebar Admin -->
     <aside class="sidebar" role="navigation" aria-label="Navigation principale">
       <div class="sidebar-header">
-        <div class="sidebar-brand-section">
-          <img src="@/assets/logosim.webp" alt="Logo SIM Assurances" class="sidebar-logo" />
-          <!-- <p class="sidebar-brand">SIM Assurances</p> -->
+        <img
+          :src="collapsed ? logoCompact : logoFull"
+          alt="Logo SIM Assurances"
+          class="sidebar-logo"
+        />
+        <!-- <div class="sidebar-brand-section">
           <p class="sidebar-subtitle">Back-office</p>
-        </div>
+        </div> -->
       </div>
 
       <nav class="sidebar-nav" aria-label="Menu de navigation back-office">
@@ -126,14 +129,14 @@
               to="/admin/partners/providers"
               class="nav-subitem"
               active-class="nav-subitem--active"
-              data-label="Prestataires"
+              data-label="Gestionnaire"
               role="menuitem"
             >
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                 <polyline points="9 22 9 12 15 12 15 22"/>
               </svg>
-              <span class="nav-label">Prestataires</span>
+              <span class="nav-label">Gestionnaire</span>
             </RouterLink>
           </div>
         </div>
@@ -230,6 +233,8 @@ import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import NotificationBell from '@/components/admin/NotificationBell.vue';
 import UserProfileMenu from '@/components/admin/UserProfileMenu.vue';
+import logoFull from '@/assets/logosim.webp';
+import logoCompact from '@/assets/logobr.webp';
 
 const router = useRouter();
 const route  = useRoute();
@@ -293,26 +298,31 @@ const handleLogout = () => {
 
 .sidebar-header {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-4);
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-4);
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   min-height: var(--navbar-height);
   background: rgba(0, 75, 156, 0.5);
+  overflow: hidden;
 }
 
 .sidebar-brand-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
+  transition: opacity 200ms ease, width 250ms ease;
 }
 
 .sidebar-logo {
- height: 30px;
+  height: 30px;
   width: auto;
   filter: brightness(0) invert(1);
   flex-shrink: 0;
-  transition: transform var(--transition-normal);
+  transition: height var(--transition-normal), transform var(--transition-normal);
 }
 
 .sidebar-logo:hover {
@@ -333,6 +343,7 @@ const handleLogout = () => {
   color: rgba(255, 255, 255, 0.8);
   line-height: var(--leading-snug);
   margin: 0;
+  text-align: center;
 }
 
 /* ── Bouton toggle sidebar (fixed, à l'arête droite de la sidebar) */
@@ -736,18 +747,20 @@ const handleLogout = () => {
   margin-left: 68px;
 }
 
-/* Masquer le texte de la marque */
 .admin-layout--collapsed .sidebar-brand-section {
   opacity: 0;
   width: 0;
   overflow: hidden;
 }
 
-/* Recentrer le header : logo seul */
 .admin-layout--collapsed .sidebar-header {
   justify-content: center;
   padding-left: var(--space-3);
   padding-right: var(--space-3);
+}
+
+.admin-layout--collapsed .sidebar-logo {
+  height: 36px;
 }
 
 /* Masquer le texte de chaque entrée de menu */

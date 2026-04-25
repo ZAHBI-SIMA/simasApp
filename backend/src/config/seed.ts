@@ -5,6 +5,9 @@ import { prisma } from './database';
 const ADMIN_EMAIL = 'admin@simassurance.com';
 const ADMIN_PASSWORD = 'Admin@2026';
 
+const GESTIONNAIRE_EMAIL = 'gestionnaire@gmail.com';
+const GESTIONNAIRE_PASSWORD = 'gest@123';
+
 // ── Produits ──────────────────────────────────────────────────────────────────
 const products = [
   {

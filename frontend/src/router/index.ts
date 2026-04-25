@@ -12,7 +12,6 @@ const router = createRouter({
       children: [
         { path: '', name: 'Home', component: () => import('@/views/public/HomeView.vue') },
         { path: 'produits/:slug', name: 'Product', component: () => import('@/views/public/ProductView.vue') },
-        // Parcours de souscription (le questionnaire santé est intégré dans SubscriptionView pour les produits category='health')
         { path: 'souscrire/:formulaId', name: 'Subscription', component: () => import('@/views/public/SubscriptionView.vue') },
         { path: 'eligibilite/:id', name: 'EligibilityResult', component: () => import('@/views/public/EligibilityResultView.vue') },
         { path: 'paiement/:id', name: 'Payment', component: () => import('@/views/public/PaymentView.vue') },
@@ -25,10 +24,9 @@ const router = createRouter({
       path: '/auth',
       component: () => import('@/layouts/AuthLayout.vue'),
       children: [
-        // Clients
         { path: 'login', name: 'Login', component: () => import('@/views/auth/ClientLoginView.vue'), meta: { guest: true } },
-        // Admins
         { path: 'admin/login', name: 'AdminLogin', component: () => import('@/views/auth/AdminLoginView.vue'), meta: { guest: true } },
+        { path: 'gestionnaire/login', name: 'GestionnaireLogin', component: () => import('@/views/auth/GestionnaireLoginView.vue'), meta: { guest: true } },
         { path: 'change-password', name: 'ChangePassword', component: () => import('@/views/auth/ChangePasswordView.vue'), meta: { requiresAuth: true } },
       ],
     },
@@ -65,9 +63,22 @@ const router = createRouter({
         { path: 'contracts', name: 'AdminContracts', component: () => import('@/views/admin/ContractsAdminView.vue') },
         { path: 'partners', name: 'AdminPartners', redirect: { name: 'AdminDistributors' } },
         { path: 'partners/distributors', name: 'AdminDistributors', component: () => import('@/views/admin/DistributorsView.vue') },
-        { path: 'partners/providers',    name: 'AdminProviders',    component: () => import('@/views/admin/ProvidersView.vue') },
+        { path: 'partners/providers', name: 'AdminProviders', component: () => import('@/views/admin/ProvidersView.vue') },
         { path: 'finances', name: 'AdminFinances', component: () => import('@/views/admin/FinancesAdminView.vue') },
         { path: 'users', name: 'AdminUsers', component: () => import('@/views/admin/AdminUsersView.vue') },
+      ],
+    },
+
+    // ── Portail Gestionnaire (RelaxSanté) ─────────────────────────────────────
+    {
+      path: '/gestionnaire',
+      component: () => import('@/layouts/GestionnaireLayout.vue'),
+      meta: { requiresAuth: true, requiresGestionnaire: true },
+      children: [
+        { path: '', redirect: { name: 'GestionnaireDashboard' } },
+        { path: 'dashboard', name: 'GestionnaireDashboard', component: () => import('@/views/gestionnaire/DashboardView.vue') },
+        { path: 'souscriptions', name: 'GestionnaireSubscriptions', component: () => import('@/views/gestionnaire/SubscriptionsView.vue') },
+        { path: 'souscriptions/:id', name: 'GestionnaireSubscriptionDetail', component: () => import('@/views/gestionnaire/SubscriptionDetailView.vue') },
       ],
     },
 
@@ -81,23 +92,20 @@ const router = createRouter({
 router.beforeEach((to) => {
   const auth = useAuthStore();
 
-  // Auth requise — point d'entrée unique
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
     return { path: '/auth/login', query: { redirect: to.fullPath } };
   }
 
-  // Client seulement
   if (to.meta.requiresClient && auth.isAuthenticated && !auth.isClient) return '/403';
-
-  // Admin seulement
   if (to.meta.requiresAdmin && auth.isAuthenticated && !auth.isAdmin) return '/403';
+  if (to.meta.requiresGestionnaire && auth.isAuthenticated && !auth.isGestionnaire) return '/403';
 
-  // Déjà connecté → rediriger vers le bon espace
   if (to.meta.guest && auth.isAuthenticated) {
-    return auth.isAdmin ? '/admin/dashboard' : '/client/dashboard';
+    if (auth.isAdmin) return '/admin/dashboard';
+    if (auth.isGestionnaire) return '/gestionnaire/dashboard';
+    return '/client/dashboard';
   }
 
-  // 1ère connexion client → forcer changement MDP
   if (auth.isClient && auth.clientUser?.mustChangePassword && to.name !== 'ChangePassword') {
     return { name: 'ChangePassword' };
   }

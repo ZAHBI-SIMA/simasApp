@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { loginSchema, changePasswordSchema, verifyOtpSchema } from './auth.validator';
-import { loginClient, loginAdmin, changeClientPassword, loginWithFirebase } from './auth.service';
+import { loginClient, loginAdmin, changeClientPassword, loginWithFirebase, loginGestionnaire } from './auth.service';
 import { sendSuccess } from '../../shared/response';
 import { AppError } from '../../shared/errors';
 import { AuthRequest } from '../../types';
@@ -60,6 +60,18 @@ export const adminLogin = async (req: Request, res: Response): Promise<void> => 
   }
 
   const result = await loginAdmin(parsed.data);
+  sendSuccess(res, result, 'Connexion réussie');
+};
+
+// ── Gestionnaire ─────────────────────────────────────────────────────────────
+
+export const gestionnaireLogin = async (req: Request, res: Response): Promise<void> => {
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    throw AppError.badRequest(parsed.error.issues[0].message);
+  }
+
+  const result = await loginGestionnaire(parsed.data);
   sendSuccess(res, result, 'Connexion réussie');
 };
 

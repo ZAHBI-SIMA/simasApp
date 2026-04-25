@@ -58,7 +58,8 @@
       "Bash(npx ts-node *)",
       "Bash(npx tsx *)",
       "Bash(xargs cat *)",
-      "Bash(find /c/Users/HP/OneDrive/Desktop/SimasApp/backend/src/modules -name \"*.controller.ts\" -exec grep -l \"clientId\\\\|client\\\\|getSubscriptions\\\\|getClaims\" {} \\\\;)"
+      "Bash(find /c/Users/HP/OneDrive/Desktop/SimasApp/backend/src/modules -name \"*.controller.ts\" -exec grep -l \"clientId\\\\|client\\\\|getSubscriptions\\\\|getClaims\" {} \\\\;)",
+      "Bash(find \"C:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\SimasApp\\\\frontend\\\\src\\\\components\" -type f -name \"*.vue\" -exec grep -l \"sidebar\\\\|Sidebar\" {} \\\\;)"
     ]
   }
 }

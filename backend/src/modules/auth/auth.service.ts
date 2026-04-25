@@ -8,7 +8,7 @@ import type { LoginInput } from './auth.validator';
 
 interface TokenPayload {
   id: string;
-  type: 'client' | 'admin';
+  type: 'client' | 'admin' | 'gestionnaire';
   role: string;
 }
 
@@ -128,6 +128,33 @@ export const loginAdmin = async ({ email, password }: LoginInput) => {
     }
     throw err;
   }
+};
+
+// ── Gestionnaire Auth (portail RelaxSanté) ───────────────────────────────────
+
+export const loginGestionnaire = async ({ email, password }: LoginInput) => {
+  const admin = await prisma.adminUser.findUnique({ where: { email } });
+
+  if (!admin || !admin.isActive || admin.role !== 'GESTIONNAIRE_SANTE') {
+    throw AppError.unauthorized('Email ou mot de passe incorrect');
+  }
+
+  if (!(await bcrypt.compare(password, admin.passwordHash))) {
+    throw AppError.unauthorized('Email ou mot de passe incorrect');
+  }
+
+  await prisma.adminUser.update({
+    where: { id: admin.id },
+    data: { lastLoginAt: new Date() },
+  });
+
+  const token = signToken(
+    { id: admin.id, type: 'gestionnaire', role: admin.role },
+    ENV.JWT_ADMIN_EXPIRES_IN
+  );
+
+  const { passwordHash: _, ...adminWithoutPassword } = admin;
+  return { token, user: adminWithoutPassword };
 };
 
 // ── Firebase Auth (Google + Email/Password) ─────────────────────────────────

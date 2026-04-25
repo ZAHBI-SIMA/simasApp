@@ -6,6 +6,7 @@ import {
   clientLogin,
   clientChangePassword,
   adminLogin,
+  gestionnaireLogin,
   firebaseLogin,
   sendOtp,
   verifyOtp,
@@ -22,6 +23,9 @@ router.post('/client/change-password', authenticate, asyncHandler(clientChangePa
 
 // ── Admin Auth ───────────────────────────────────────────────────────────────
 router.post('/admin/login', asyncHandler(adminLogin));
+
+// ── Gestionnaire Auth (portail RelaxSanté) ───────────────────────────────────
+router.post('/gestionnaire/login', asyncHandler(gestionnaireLogin));
 
 // ── Firebase (Google + Email/Password) ──────────────────────────────────────
 router.post('/firebase', asyncHandler(firebaseLogin));

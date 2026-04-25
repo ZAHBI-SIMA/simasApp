@@ -17,24 +17,32 @@ interface AdminUser {
   role: string;
 }
 
-type UserType = 'client' | 'admin';
+interface GestionnaireUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+}
+
+type UserType = 'client' | 'admin' | 'gestionnaire';
 
 export const useAuthStore = defineStore('auth', () => {
-  // Token en mémoire (pas localStorage — sécurité XSS)
-  // Le token JWT est rechargé via le refresh flow si la page est rechargée
   const token = ref<string | null>(null);
   const userType = ref<UserType | null>(null);
   const clientUser = ref<ClientUser | null>(null);
   const adminUser = ref<AdminUser | null>(null);
+  const gestionnaireUser = ref<GestionnaireUser | null>(null);
 
   // ── Getters ──────────────────────────────────────────────────────────────
   const isAuthenticated = computed(() => !!token.value);
   const isClient = computed(() => userType.value === 'client');
   const isAdmin = computed(() => userType.value === 'admin');
+  const isGestionnaire = computed(() => userType.value === 'gestionnaire');
 
   const user = computed(() => {
     if (userType.value === 'client') return clientUser.value;
     if (userType.value === 'admin') return adminUser.value;
+    if (userType.value === 'gestionnaire') return gestionnaireUser.value;
     return null;
   });
 
@@ -44,6 +52,7 @@ export const useAuthStore = defineStore('auth', () => {
     userType.value = 'client';
     clientUser.value = data.user;
     adminUser.value = null;
+    gestionnaireUser.value = null;
   };
 
   const setAdminSession = (data: { token: string; user: AdminUser }) => {
@@ -51,6 +60,15 @@ export const useAuthStore = defineStore('auth', () => {
     userType.value = 'admin';
     adminUser.value = data.user;
     clientUser.value = null;
+    gestionnaireUser.value = null;
+  };
+
+  const setGestionnaireSession = (data: { token: string; user: GestionnaireUser }) => {
+    token.value = data.token;
+    userType.value = 'gestionnaire';
+    gestionnaireUser.value = data.user;
+    clientUser.value = null;
+    adminUser.value = null;
   };
 
   const logout = () => {
@@ -58,6 +76,7 @@ export const useAuthStore = defineStore('auth', () => {
     userType.value = null;
     clientUser.value = null;
     adminUser.value = null;
+    gestionnaireUser.value = null;
   };
 
   return {
@@ -65,12 +84,15 @@ export const useAuthStore = defineStore('auth', () => {
     userType,
     clientUser,
     adminUser,
+    gestionnaireUser,
     isAuthenticated,
     isClient,
     isAdmin,
+    isGestionnaire,
     user,
     setClientSession,
     setAdminSession,
+    setGestionnaireSession,
     logout,
   };
 });

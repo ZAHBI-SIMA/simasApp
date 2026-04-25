@@ -4,7 +4,7 @@ import { Request } from 'express';
 
 export interface JwtPayload {
   id: string;
-  type: 'client' | 'admin';
+  type: 'client' | 'admin' | 'gestionnaire';
   role: string;
   iat?: number;
   exp?: number;

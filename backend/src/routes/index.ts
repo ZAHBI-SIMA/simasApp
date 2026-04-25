@@ -5,6 +5,7 @@ import adminRoutes from '../modules/admin/admin.routes';
 import healthRoutes from '../modules/health/health.routes';
 import subscriptionsRoutes from '../modules/subscriptions/subscriptions.routes';
 import clientRoutes from '../modules/client/client.routes';
+import gestionnaireRoutes from '../modules/gestionnaire/gestionnaire.routes';
 
 const router = Router();
 
@@ -25,5 +26,8 @@ router.use('/client', clientRoutes);
 
 // ── Phase 4 : Back-office Admin ──────────────────────────────────────────────
 router.use('/admin', adminRoutes);
+
+// ── Portail Gestionnaire (RelaxSanté) ─────────────────────────────────────────
+router.use('/gestionnaire', gestionnaireRoutes);
 
 export default router;

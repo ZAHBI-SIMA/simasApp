@@ -11,7 +11,7 @@
           </svg>
         </div>
         <div>
-          <h1>Prestataires</h1>
+          <h1>Gestionnaire</h1>
           <p class="header-subtitle">Cliniques, hôpitaux, pharmacies et réparateurs agréés</p>
         </div>
       </div>
@@ -29,7 +29,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          Nouveau prestataire
+          Nouveau gestionnaire
         </button>
       </div>
     </section>
@@ -60,7 +60,7 @@
 
     <!-- COUNTER -->
     <div v-if="meta && !loading" class="results-count">
-      {{ meta.total }} prestataire{{ meta.total > 1 ? 's' : '' }}
+      {{ meta.total }} gestionnaire{{ meta.total > 1 ? 's' : '' }}
     </div>
 
     <!-- TABLE -->
@@ -139,8 +139,8 @@
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
           <polyline points="9 22 9 12 15 12 15 22"/>
         </svg>
-        <p>Aucun prestataire trouvé</p>
-        <button class="btn-add" @click="openModal()">Ajouter le premier prestataire</button>
+        <p>Aucun gestionnaire trouvé</p>
+        <button class="btn-add" @click="openModal()">Ajouter le premier gestionnaire</button>
       </div>
     </div>
 
@@ -167,7 +167,7 @@
         <div class="modal">
           <header class="modal-header">
             <h3 :id="editing ? 'modal-edit-title' : 'modal-create-title'">
-              {{ editing ? `Modifier — ${editing.name}` : 'Nouveau prestataire' }}
+              {{ editing ? `Modifier — ${editing.name}` : 'Nouveau gestionnaire' }}
             </h3>
             <button class="modal-close" @click="closeModal" type="button" aria-label="Fermer">✕</button>
           </header>
@@ -176,7 +176,7 @@
             <div class="form-row">
               <div class="form-group">
                 <label class="form-label">Nom <span class="req">*</span></label>
-                <input v-model="form.name" type="text" class="form-input" required placeholder="Nom du prestataire" />
+                <input v-model="form.name" type="text" class="form-input" required placeholder="Nom du gestionnaire" />
               </div>
               <div class="form-group">
                 <label class="form-label">Code <span class="req">*</span></label>
@@ -443,8 +443,8 @@ const exportExcel = () => {
       Adresse: p.address ?? '—', Statut: statusLabel(p.status),
       'Créé le': new Date(p.createdAt).toLocaleDateString('fr-FR'),
     })),
-    'Prestataires',
-    'Prestataires',
+    'Gestionnaire',
+    'Gestionnaire',
   );
 };
 

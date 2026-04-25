@@ -3,8 +3,12 @@
     <!-- Sidebar Client -->
     <aside class="sidebar" role="navigation" aria-label="Navigation principale">
       <div class="sidebar-header">
+        <img
+          :src="collapsed ? logoCompact : logoFull"
+          alt="Logo SIM Assurances"
+          class="sidebar-logo"
+        />
         <div class="sidebar-brand-section">
-          <img src="@/assets/logosim.webp" alt="Logo SIM Assurances" class="sidebar-logo" />
           <p class="sidebar-subtitle">Espace Client</p>
         </div>
       </div>
@@ -132,6 +136,8 @@ import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import ClientProfileMenu from '@/components/client/ClientProfileMenu.vue';
+import logoFull from '@/assets/logosim.webp';
+import logoCompact from '@/assets/logobr.webp';
 
 const router = useRouter();
 const route  = useRoute();
@@ -189,12 +195,15 @@ const handleLogout = () => {
 
 .sidebar-header {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-4);
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-4);
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   min-height: var(--navbar-height);
   background: rgba(0, 75, 156, 0.5);
+  overflow: hidden;
 }
 
 .sidebar-brand-section {
@@ -210,7 +219,7 @@ const handleLogout = () => {
   width: auto;
   filter: brightness(0) invert(1);
   flex-shrink: 0;
-  transition: transform var(--transition-normal);
+  transition: height var(--transition-normal), transform var(--transition-normal);
 }
 
 .sidebar-logo:hover { transform: scale(1.05); }
@@ -220,6 +229,7 @@ const handleLogout = () => {
   color: rgba(255, 255, 255, 0.8);
   line-height: var(--leading-snug);
   margin: 0;
+  text-align: center;
 }
 
 /* Bouton toggle */
@@ -461,6 +471,10 @@ const handleLogout = () => {
   justify-content: center;
   padding-left: var(--space-3);
   padding-right: var(--space-3);
+}
+
+.client-layout--collapsed .sidebar-logo {
+  height: 36px;
 }
 
 .client-layout--collapsed .nav-label {
