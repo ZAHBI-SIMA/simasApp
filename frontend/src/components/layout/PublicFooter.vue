@@ -8,6 +8,7 @@
       </div>
       <nav class="footer-admin">
         <RouterLink to="/auth/admin/login" class="admin-link">Espace Admin</RouterLink>
+        <RouterLink to="/auth/partenaire/login" class="admin-link">Espace Partenaire</RouterLink>
       </nav>
     </div>
   </footer>
@@ -18,7 +19,7 @@
 .footer-content { text-align: center; display: flex; flex-direction: column; gap: var(--space-2); flex: 1; }
 .footer-legal, .footer-address { color: var(--gray-400); font-size: var(--text-sm); }
 .footer-copy { color: var(--gray-500); font-size: var(--text-xs); }
-.footer-admin { }
-.admin-link { color: var(--gray-400); font-size: var(--text-sm); text-decoration: none; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); transition: all 0.3s ease; }
+.footer-admin { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
+.admin-link { color: var(--gray-400); font-size: var(--text-sm); text-decoration: none; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); transition: all 0.3s ease; white-space: nowrap; }
 .admin-link:hover { color: var(--color-primary); background: rgba(0, 53, 128, 0.1); }
 </style>

@@ -109,7 +109,7 @@
           <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
         </svg>
         <p>Aucun gestionnaire santé trouvé</p>
-        <button class="btn-add" @click="openModal()">Ajouter le premier partenaire</button>
+        <button class="btn-add" @click="openModal()">Ajouter le premier gestionnaire</button>
       </div>
     </div>
 

@@ -491,11 +491,10 @@ onMounted(loadProduct);
 
 /* ── Formulas section ─────────────────────────────────────────────────────── */
 .formulas-section { padding: var(--space-12) var(--space-4); background: var(--color-bg); border-top: 1px solid var(--color-border); }
-.formulas-section .section-inner { max-width: 1440px; padding: 0 var(--space-4); }
+.formulas-section .section-inner { max-width: 1400px; padding: 0 var(--space-4); margin: 0 auto; }
 .formulas-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, 310px);
-  justify-content: center;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: var(--space-5);
 }
 

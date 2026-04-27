@@ -166,6 +166,19 @@
           </svg>
           <span class="nav-label">Utilisateurs Admin</span>
         </RouterLink>
+        <RouterLink
+          to="/admin/audit-logs"
+          class="nav-item"
+          active-class="nav-item--active"
+          data-label="Journal d'activité"
+          aria-label="Accéder au journal d'activité (connexions et actions)"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 8v4l3 2"></path>
+            <circle cx="12" cy="12" r="10"></circle>
+          </svg>
+          <span class="nav-label">Journal d'activité</span>
+        </RouterLink>
       </nav>
 
       <div class="sidebar-footer">

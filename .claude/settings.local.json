@@ -69,7 +69,8 @@
       "PowerShell(\"Done\")",
       "Bash(curl -s http://localhost:3000/api/auth/partenaire/login -X POST -H \"Content-Type: application/json\" -d '{\"email\":\"test@test.com\",\"password\":\"wrong\"}')",
       "Bash(curl -s http://localhost:3000/api/auth/partenaire/login -X POST -H \"Content-Type: application/json\" -d '{\"email\":\"partenaire@sante.ci\",\"password\":\"partenaire@123\"}')",
-      "Bash(curl -s http://localhost:5173/auth/partenaire/login)"
+      "Bash(curl -s http://localhost:5173/auth/partenaire/login)",
+      "Bash(tee /tmp/vuetsc.log)"
     ]
   }
 }

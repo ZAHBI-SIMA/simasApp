@@ -67,6 +67,7 @@ const router = createRouter({
         { path: 'partners/providers', name: 'AdminProviders', component: () => import('@/views/admin/ProvidersView.vue') },
         { path: 'finances', name: 'AdminFinances', component: () => import('@/views/admin/FinancesAdminView.vue') },
         { path: 'users', name: 'AdminUsers', component: () => import('@/views/admin/AdminUsersView.vue') },
+        { path: 'audit-logs', name: 'AdminAuditLogs', component: () => import('@/views/admin/AuditLogsView.vue') },
       ],
     },
 
