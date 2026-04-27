@@ -440,6 +440,27 @@ model AdminNotification {
   @@map("admin_notifications")
 }
 
+model PartnerNotification {
+  id          String   @id @default(cuid())
+  partnerId   String
+  partner     HealthPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  type        String   // prospect | subscription | payment | system | message
+  title       String
+  message     String
+  link        String?  // URL to navigate to
+  isRead      Boolean  @default(false)
+  data        Json?    // Extra metadata
+
+  createdAt DateTime @default(now())
+  readAt    DateTime?
+
+  @@index([partnerId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("partner_notifications")
+}
+
 // ─────────────────────────────────────────────
 // HEALTH PARTNERS (Entreprises gestionnaires RelaxSanté)
 // ─────────────────────────────────────────────
@@ -454,6 +475,8 @@ model HealthPartner {
   contactName  String?
   isActive     Boolean  @default(true)
   lastLoginAt  DateTime?
+
+  notifications PartnerNotification[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -85,6 +85,53 @@ export const getSubscription = asyncHandler(async (req: AuthRequest, res: Respon
   sendSuccess(res, sub);
 });
 
+// ── Liste des prospects (souscriptions incomplètes) ─────────────────────────────
+
+export const listProspects = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { skip, take } = parsePagination(req.query);
+  const searchTerm = req.query.search?.toString().toLowerCase() || '';
+
+  // Prospects = souscriptions sans contrat émis ET sans paiement finalisé
+  // ou celles en DRAFT/PENDING_PAYMENT/NOT_ELIGIBLE
+  const where: any = {
+    ...healthWhere,
+    contractNumber: null,
+    OR: [
+      { status: 'DRAFT' },
+      { status: 'PENDING_PAYMENT' },
+      { status: 'NOT_ELIGIBLE' },
+    ],
+  };
+
+  // Filtrage par recherche (nom ou téléphone du souscripteur)
+  if (searchTerm) {
+    where.AND = {
+      OR: [
+        { subscriberName: { contains: searchTerm, mode: 'insensitive' } },
+        { subscriberPhone: { contains: searchTerm } },
+      ],
+    };
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.subscription.findMany({
+      where,
+      include: subInclude,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take,
+    }),
+    prisma.subscription.count({ where }),
+  ]);
+
+  sendSuccess(res, data, undefined, {
+    total,
+    page: Math.floor(skip / take) + 1,
+    limit: take,
+    totalPages: Math.ceil(total / take),
+  } as any);
+});
+
 // ── Émettre le contrat ────────────────────────────────────────────────────────
 
 export const issueContract = asyncHandler(async (req: AuthRequest, res: Response) => {

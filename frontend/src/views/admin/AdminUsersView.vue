@@ -7,14 +7,22 @@
         <h1>Utilisateurs Admin</h1>
         <p class="header-subtitle">Gérez les comptes administrateur de l'application</p>
       </div>
-      <SButton
-        variant="primary"
-        size="sm"
-        @click="exportUsers"
-        class="btn-export"
-      >
-        📥 Exporter Excel
-      </SButton>
+      <div class="header-actions">
+        <SButton
+          variant="primary"
+          size="sm"
+          @click="openModal()"
+        >
+          + Nouvel utilisateur
+        </SButton>
+        <SButton
+          variant="outline"
+          size="sm"
+          @click="exportUsers"
+        >
+          📥 Exporter Excel
+        </SButton>
+      </div>
     </section>
 
     <!-- Loading State -->
@@ -270,14 +278,14 @@ const saveUser = async () => {
 
   try {
     if (editingUser.value) {
-      await adminService.updateUser(editingUser.value.id, {
+      await adminService.updateAdminUser(editingUser.value.id, {
         fullName: form.fullName,
         password: form.password || undefined,
         role: form.role,
         isActive: form.isActive,
       });
     } else {
-      await adminService.createUser({
+      await adminService.createAdminUser({
         fullName: form.fullName,
         email: form.email,
         password: form.password,
@@ -295,7 +303,7 @@ const saveUser = async () => {
 
 const toggleActive = async (user: AdminUser) => {
   try {
-    await adminService.updateUser(user.id, { isActive: !user.isActive });
+    await adminService.updateAdminUser(user.id, { isActive: !user.isActive });
     await loadUsers();
   } catch (err: any) {
     formError.value = err.message || 'Impossible de modifier le statut';
@@ -320,7 +328,7 @@ const exportUsers = () => {
 const loadUsers = async () => {
   loading.value = true;
   try {
-    const res = await adminService.listUsers();
+    const res = await adminService.listAdminUsers();
     users.value = res.data;
   } catch (err: any) {
     formError.value = err.message || 'Impossible de charger les utilisateurs';
@@ -426,9 +434,12 @@ onMounted(loadUsers);
   line-height: var(--leading-relaxed);
 }
 
-.btn-export {
+.header-actions {
+  display: flex;
+  gap: var(--space-3);
   flex-shrink: 0;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════ */

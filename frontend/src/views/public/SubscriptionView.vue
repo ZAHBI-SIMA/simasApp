@@ -151,8 +151,9 @@
                 <div class="input-full">
                   <SInput v-model="healthPrimary.address" label="Lieu de résidence" placeholder="Ex : Cocody Riviera 3, Abidjan" :required="true" :error-message="healthErrors['primary.address']" />
                 </div>
-                <SInput v-model="healthPrimary.cmuNumber" label="N° CMU" placeholder="Ex : CMU123456789" :required="true" :error-message="healthErrors['primary.cmuNumber']" />
+                <SInput v-model="healthPrimary.cmuNumber" label="N° CMU (optionnel)" placeholder="Ex : CMU123456789" />
                 <SInput v-model="healthPrimary.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :required="true" :error-message="healthErrors['primary.phone']" />
+                <SInput v-model="healthPrimary.email" label="Email" type="email" placeholder="Ex : kouassi@email.com" :required="true" :error-message="healthErrors['primary.email']" />
                 <div class="gender-field">
                   <label class="hp-label">Sexe <span class="required-star">*</span></label>
                   <div class="gender-btns">
@@ -161,9 +162,37 @@
                   </div>
                   <p v-if="healthErrors['primary.gender']" class="hp-error">{{ healthErrors['primary.gender'] }}</p>
                 </div>
+                <div class="hp-select-field">
+                  <label class="hp-label">Situation matrimoniale <span class="required-star">*</span></label>
+                  <select class="hp-select" v-model="healthPrimary.maritalStatus">
+                    <option value="">Sélectionner…</option>
+                    <option value="Célibataire">Célibataire</option>
+                    <option value="Marié(e)">Marié(e)</option>
+                    <option value="Divorcé(e)">Divorcé(e)</option>
+                    <option value="Veuf/Veuve">Veuf/Veuve</option>
+                    <option value="Union libre">Union libre</option>
+                  </select>
+                  <p v-if="healthErrors['primary.maritalStatus']" class="hp-error">{{ healthErrors['primary.maritalStatus'] }}</p>
+                </div>
                 <SInput v-model="healthPrimary.weight" label="Poids (kg)" placeholder="Ex : 70" :required="true" :error-message="healthErrors['primary.weight']" />
                 <SInput v-model="healthPrimary.height" label="Taille (cm)" placeholder="Ex : 170" :required="true" :error-message="healthErrors['primary.height']" />
                 <SInput v-model="healthPrimary.birthDate" label="Date de naissance" type="date" :required="true" :error-message="healthErrors['primary.birthDate']" :help-text="eligibilityNote" />
+                <SInput v-model="healthPrimary.bloodPressure" label="Tension artérielle" placeholder="Ex : 120/80 mmHg" :required="true" :error-message="healthErrors['primary.bloodPressure']" />
+                <div class="hp-select-field">
+                  <label class="hp-label">Groupe sanguin <span class="required-star">*</span></label>
+                  <select class="hp-select" v-model="healthPrimary.bloodGroup">
+                    <option value="">Sélectionner…</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                  </select>
+                  <p v-if="healthErrors['primary.bloodGroup']" class="hp-error">{{ healthErrors['primary.bloodGroup'] }}</p>
+                </div>
               </div>
             </section>
 
@@ -184,8 +213,9 @@
                   <div class="input-full">
                     <SInput v-model="healthSpouse.address" label="Lieu de résidence" placeholder="Ex : Cocody Riviera 3, Abidjan" :required="true" :error-message="healthErrors['spouse.address']" />
                   </div>
-                  <SInput v-model="healthSpouse.cmuNumber" label="N° CMU" placeholder="Ex : CMU123456789" :required="true" :error-message="healthErrors['spouse.cmuNumber']" />
+                  <SInput v-model="healthSpouse.cmuNumber" label="N° CMU (optionnel)" placeholder="Ex : CMU123456789" />
                   <SInput v-model="healthSpouse.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :required="true" :error-message="healthErrors['spouse.phone']" />
+                  <SInput v-model="healthSpouse.email" label="Email" type="email" placeholder="Ex : kouassi@email.com" :required="true" :error-message="healthErrors['spouse.email']" />
                   <div class="gender-field">
                     <label class="hp-label">Sexe <span class="required-star">*</span></label>
                     <div class="gender-btns">
@@ -194,9 +224,37 @@
                     </div>
                     <p v-if="healthErrors['spouse.gender']" class="hp-error">{{ healthErrors['spouse.gender'] }}</p>
                   </div>
+                  <div class="hp-select-field">
+                    <label class="hp-label">Situation matrimoniale <span class="required-star">*</span></label>
+                    <select class="hp-select" v-model="healthSpouse.maritalStatus">
+                      <option value="">Sélectionner…</option>
+                      <option value="Célibataire">Célibataire</option>
+                      <option value="Marié(e)">Marié(e)</option>
+                      <option value="Divorcé(e)">Divorcé(e)</option>
+                      <option value="Veuf/Veuve">Veuf/Veuve</option>
+                      <option value="Union libre">Union libre</option>
+                    </select>
+                    <p v-if="healthErrors['spouse.maritalStatus']" class="hp-error">{{ healthErrors['spouse.maritalStatus'] }}</p>
+                  </div>
                   <SInput v-model="healthSpouse.weight" label="Poids (kg)" placeholder="Ex : 60" :required="true" :error-message="healthErrors['spouse.weight']" />
                   <SInput v-model="healthSpouse.height" label="Taille (cm)" placeholder="Ex : 165" :required="true" :error-message="healthErrors['spouse.height']" />
                   <SInput v-model="healthSpouse.birthDate" label="Date de naissance" type="date" :required="true" :error-message="healthErrors['spouse.birthDate']" />
+                  <SInput v-model="healthSpouse.bloodPressure" label="Tension artérielle" placeholder="Ex : 120/80 mmHg" :required="true" :error-message="healthErrors['spouse.bloodPressure']" />
+                  <div class="hp-select-field">
+                    <label class="hp-label">Groupe sanguin <span class="required-star">*</span></label>
+                    <select class="hp-select" v-model="healthSpouse.bloodGroup">
+                      <option value="">Sélectionner…</option>
+                      <option value="A+">A+</option>
+                      <option value="A-">A-</option>
+                      <option value="B+">B+</option>
+                      <option value="B-">B-</option>
+                      <option value="AB+">AB+</option>
+                      <option value="AB-">AB-</option>
+                      <option value="O+">O+</option>
+                      <option value="O-">O-</option>
+                    </select>
+                    <p v-if="healthErrors['spouse.bloodGroup']" class="hp-error">{{ healthErrors['spouse.bloodGroup'] }}</p>
+                  </div>
                 </div>
               </section>
             </template>
@@ -216,10 +274,7 @@
                   <div class="form-grid">
                     <SInput v-model="child.name" label="Nom complet" placeholder="Ex : Kouassi Junior" :required="true" :error-message="healthErrors[`child${idx}.name`]" />
                     <SInput v-model="child.profession" label="Profession / Scolarité" placeholder="Ex : Élève, Étudiant…" :error-message="healthErrors[`child${idx}.profession`]" />
-                    <div class="input-full">
-                      <SInput v-model="child.address" label="Lieu de résidence" placeholder="Ex : Cocody Riviera 3, Abidjan" :required="true" :error-message="healthErrors[`child${idx}.address`]" />
-                    </div>
-                    <SInput v-model="child.cmuNumber" label="N° CMU" placeholder="Ex : CMU123456789" :required="true" :error-message="healthErrors[`child${idx}.cmuNumber`]" />
+                    <SInput v-model="child.cmuNumber" label="N° CMU (optionnel)" placeholder="Ex : CMU123456789" />
                     <SInput v-model="child.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :error-message="healthErrors[`child${idx}.phone`]" />
                     <div class="gender-field">
                       <label class="hp-label">Sexe <span class="required-star">*</span></label>
@@ -255,10 +310,7 @@
                 <div class="form-grid">
                   <SInput v-model="child.name" label="Nom complet" placeholder="Ex : Kouassi Junior" :required="true" :error-message="healthErrors[`extra${idx}.name`]" />
                   <SInput v-model="child.profession" label="Profession / Scolarité" placeholder="Ex : Élève, Étudiant…" :error-message="healthErrors[`extra${idx}.profession`]" />
-                  <div class="input-full">
-                    <SInput v-model="child.address" label="Lieu de résidence" placeholder="Ex : Cocody Riviera 3, Abidjan" :required="true" :error-message="healthErrors[`extra${idx}.address`]" />
-                  </div>
-                  <SInput v-model="child.cmuNumber" label="N° CMU" placeholder="Ex : CMU123456789" :required="true" :error-message="healthErrors[`extra${idx}.cmuNumber`]" />
+                  <SInput v-model="child.cmuNumber" label="N° CMU (optionnel)" placeholder="Ex : CMU123456789" />
                   <SInput v-model="child.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :error-message="healthErrors[`extra${idx}.phone`]" />
                   <div class="gender-field">
                     <label class="hp-label">Sexe <span class="required-star">*</span></label>
@@ -325,6 +377,274 @@
             <SButton variant="outline" @click="$router.back()">Annuler</SButton>
             <SButton variant="primary" size="lg" @click="goToStep2" :icon-right="'→'">
               Vérifier mes informations
+            </SButton>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- ÉTAPE DOCUMENTS — Pièces justificatives (produits santé)         -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div v-if="currentStepKey === 'documents'" class="step-content">
+        <div class="form-wrapper">
+
+          <!-- En-tête -->
+          <div class="docs-page-header">
+            <h2 class="docs-page-title">Pièces justificatives</h2>
+            <p class="docs-page-sub">Téléchargez les documents requis pour chaque assuré. Formats acceptés : JPG, PNG ou PDF (max 5 Mo).</p>
+            <div class="docs-legend-banner">
+              <div class="docs-legend-item">
+                <span class="docs-legend-icon">🪪</span>
+                <span><strong>Adultes :</strong> Photocopie CNI recto + verso + photo numérique</span>
+              </div>
+              <div class="docs-legend-item">
+                <span class="docs-legend-icon">📄</span>
+                <span><strong>Enfants :</strong> Extrait de naissance + photo numérique</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Assuré principal ──────────────────────────────────────── -->
+          <div class="form-divider" />
+          <section class="form-section">
+            <div class="form-section-header">
+              <span class="form-section-icon" style="color:#14B8A6">🛡️</span>
+              <div>
+                <h2 class="form-section-title">Assuré principal</h2>
+                <p class="form-section-sub">{{ healthPrimary.name || 'Assuré principal' }}</p>
+              </div>
+            </div>
+            <div class="docs-grid docs-grid--adult">
+              <!-- CNI Recto -->
+              <div class="doc-item">
+                <p class="doc-item-label">CNI Recto <span class="required-star">*</span></p>
+                <label class="doc-slot" :class="{ 'doc-slot--uploaded': primaryDocs.cniRecto.file, 'doc-slot--error': !!docErrors['primary.cniRecto'] }">
+                  <input type="file" class="doc-input" accept="image/*,.pdf" @change="handleFileUpload(primaryDocs.cniRecto, $event)" />
+                  <template v-if="!primaryDocs.cniRecto.file">
+                    <span class="doc-slot-icon">🪪</span>
+                    <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                  </template>
+                  <template v-else>
+                    <span class="doc-done-icon">✅</span>
+                    <div class="doc-file-info">
+                      <span class="doc-filename">{{ primaryDocs.cniRecto.name }}</span>
+                      <span class="doc-filesize">{{ formatBytes(primaryDocs.cniRecto.size) }}</span>
+                    </div>
+                    <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(primaryDocs.cniRecto, $event)">✕</button>
+                  </template>
+                </label>
+                <p v-if="docErrors['primary.cniRecto']" class="doc-error">{{ docErrors['primary.cniRecto'] }}</p>
+              </div>
+              <!-- CNI Verso -->
+              <div class="doc-item">
+                <p class="doc-item-label">CNI Verso <span class="required-star">*</span></p>
+                <label class="doc-slot" :class="{ 'doc-slot--uploaded': primaryDocs.cniVerso.file, 'doc-slot--error': !!docErrors['primary.cniVerso'] }">
+                  <input type="file" class="doc-input" accept="image/*,.pdf" @change="handleFileUpload(primaryDocs.cniVerso, $event)" />
+                  <template v-if="!primaryDocs.cniVerso.file">
+                    <span class="doc-slot-icon">🪪</span>
+                    <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                  </template>
+                  <template v-else>
+                    <span class="doc-done-icon">✅</span>
+                    <div class="doc-file-info">
+                      <span class="doc-filename">{{ primaryDocs.cniVerso.name }}</span>
+                      <span class="doc-filesize">{{ formatBytes(primaryDocs.cniVerso.size) }}</span>
+                    </div>
+                    <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(primaryDocs.cniVerso, $event)">✕</button>
+                  </template>
+                </label>
+                <p v-if="docErrors['primary.cniVerso']" class="doc-error">{{ docErrors['primary.cniVerso'] }}</p>
+              </div>
+              <!-- Photo numérique -->
+              <div class="doc-item">
+                <p class="doc-item-label">Photo numérique <span class="required-star">*</span></p>
+                <label class="doc-slot" :class="{ 'doc-slot--uploaded': primaryDocs.photo.file, 'doc-slot--error': !!docErrors['primary.photo'] }">
+                  <input type="file" class="doc-input" accept="image/*" @change="handleFileUpload(primaryDocs.photo, $event)" />
+                  <template v-if="!primaryDocs.photo.file">
+                    <span class="doc-slot-icon">📷</span>
+                    <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                  </template>
+                  <template v-else>
+                    <span class="doc-done-icon">✅</span>
+                    <div class="doc-file-info">
+                      <span class="doc-filename">{{ primaryDocs.photo.name }}</span>
+                      <span class="doc-filesize">{{ formatBytes(primaryDocs.photo.size) }}</span>
+                    </div>
+                    <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(primaryDocs.photo, $event)">✕</button>
+                  </template>
+                </label>
+                <p v-if="docErrors['primary.photo']" class="doc-error">{{ docErrors['primary.photo'] }}</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ── Conjoint(e) ────────────────────────────────────────────── -->
+          <template v-if="coverageType === 'duo' || coverageType === 'famille'">
+            <div class="form-divider" />
+            <section class="form-section">
+              <div class="form-section-header">
+                <span class="form-section-icon" style="color:#F59E0B">👫</span>
+                <div>
+                  <h2 class="form-section-title">Conjoint(e)</h2>
+                  <p class="form-section-sub">{{ healthSpouse.name || 'Conjoint(e)' }}</p>
+                </div>
+              </div>
+              <div class="docs-grid docs-grid--adult">
+                <div class="doc-item">
+                  <p class="doc-item-label">CNI Recto <span class="required-star">*</span></p>
+                  <label class="doc-slot" :class="{ 'doc-slot--uploaded': spouseDocs.cniRecto.file, 'doc-slot--error': !!docErrors['spouse.cniRecto'] }">
+                    <input type="file" class="doc-input" accept="image/*,.pdf" @change="handleFileUpload(spouseDocs.cniRecto, $event)" />
+                    <template v-if="!spouseDocs.cniRecto.file">
+                      <span class="doc-slot-icon">🪪</span>
+                      <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                    </template>
+                    <template v-else>
+                      <span class="doc-done-icon">✅</span>
+                      <div class="doc-file-info"><span class="doc-filename">{{ spouseDocs.cniRecto.name }}</span><span class="doc-filesize">{{ formatBytes(spouseDocs.cniRecto.size) }}</span></div>
+                      <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(spouseDocs.cniRecto, $event)">✕</button>
+                    </template>
+                  </label>
+                  <p v-if="docErrors['spouse.cniRecto']" class="doc-error">{{ docErrors['spouse.cniRecto'] }}</p>
+                </div>
+                <div class="doc-item">
+                  <p class="doc-item-label">CNI Verso <span class="required-star">*</span></p>
+                  <label class="doc-slot" :class="{ 'doc-slot--uploaded': spouseDocs.cniVerso.file, 'doc-slot--error': !!docErrors['spouse.cniVerso'] }">
+                    <input type="file" class="doc-input" accept="image/*,.pdf" @change="handleFileUpload(spouseDocs.cniVerso, $event)" />
+                    <template v-if="!spouseDocs.cniVerso.file">
+                      <span class="doc-slot-icon">🪪</span>
+                      <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                    </template>
+                    <template v-else>
+                      <span class="doc-done-icon">✅</span>
+                      <div class="doc-file-info"><span class="doc-filename">{{ spouseDocs.cniVerso.name }}</span><span class="doc-filesize">{{ formatBytes(spouseDocs.cniVerso.size) }}</span></div>
+                      <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(spouseDocs.cniVerso, $event)">✕</button>
+                    </template>
+                  </label>
+                  <p v-if="docErrors['spouse.cniVerso']" class="doc-error">{{ docErrors['spouse.cniVerso'] }}</p>
+                </div>
+                <div class="doc-item">
+                  <p class="doc-item-label">Photo numérique <span class="required-star">*</span></p>
+                  <label class="doc-slot" :class="{ 'doc-slot--uploaded': spouseDocs.photo.file, 'doc-slot--error': !!docErrors['spouse.photo'] }">
+                    <input type="file" class="doc-input" accept="image/*" @change="handleFileUpload(spouseDocs.photo, $event)" />
+                    <template v-if="!spouseDocs.photo.file">
+                      <span class="doc-slot-icon">📷</span>
+                      <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                    </template>
+                    <template v-else>
+                      <span class="doc-done-icon">✅</span>
+                      <div class="doc-file-info"><span class="doc-filename">{{ spouseDocs.photo.name }}</span><span class="doc-filesize">{{ formatBytes(spouseDocs.photo.size) }}</span></div>
+                      <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(spouseDocs.photo, $event)">✕</button>
+                    </template>
+                  </label>
+                  <p v-if="docErrors['spouse.photo']" class="doc-error">{{ docErrors['spouse.photo'] }}</p>
+                </div>
+              </div>
+            </section>
+          </template>
+
+          <!-- ── Enfants (Famille) ──────────────────────────────────────── -->
+          <template v-if="coverageType === 'famille'">
+            <template v-for="(child, idx) in healthChildren" :key="`cdoc-${idx}`">
+              <div class="form-divider" />
+              <section class="form-section">
+                <div class="form-section-header">
+                  <span class="form-section-icon">{{ ['👦','👧','🧒'][idx] }}</span>
+                  <div>
+                    <h2 class="form-section-title">Enfant {{ idx + 1 }}</h2>
+                    <p class="form-section-sub">{{ child.name || `Enfant ${idx + 1}` }}</p>
+                  </div>
+                </div>
+                <div class="docs-grid docs-grid--child">
+                  <div class="doc-item">
+                    <p class="doc-item-label">Extrait de naissance <span class="required-star">*</span></p>
+                    <label class="doc-slot" :class="{ 'doc-slot--uploaded': childrenDocs[idx]?.birthCert.file, 'doc-slot--error': !!docErrors[`child${idx}.birthCert`] }">
+                      <input type="file" class="doc-input" accept="image/*,.pdf" @change="handleFileUpload(childrenDocs[idx].birthCert, $event)" />
+                      <template v-if="!childrenDocs[idx]?.birthCert.file">
+                        <span class="doc-slot-icon">📄</span>
+                        <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                      </template>
+                      <template v-else>
+                        <span class="doc-done-icon">✅</span>
+                        <div class="doc-file-info"><span class="doc-filename">{{ childrenDocs[idx].birthCert.name }}</span><span class="doc-filesize">{{ formatBytes(childrenDocs[idx].birthCert.size) }}</span></div>
+                        <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(childrenDocs[idx].birthCert, $event)">✕</button>
+                      </template>
+                    </label>
+                    <p v-if="docErrors[`child${idx}.birthCert`]" class="doc-error">{{ docErrors[`child${idx}.birthCert`] }}</p>
+                  </div>
+                  <div class="doc-item">
+                    <p class="doc-item-label">Photo numérique <span class="required-star">*</span></p>
+                    <label class="doc-slot" :class="{ 'doc-slot--uploaded': childrenDocs[idx]?.photo.file, 'doc-slot--error': !!docErrors[`child${idx}.photo`] }">
+                      <input type="file" class="doc-input" accept="image/*" @change="handleFileUpload(childrenDocs[idx].photo, $event)" />
+                      <template v-if="!childrenDocs[idx]?.photo.file">
+                        <span class="doc-slot-icon">📷</span>
+                        <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                      </template>
+                      <template v-else>
+                        <span class="doc-done-icon">✅</span>
+                        <div class="doc-file-info"><span class="doc-filename">{{ childrenDocs[idx].photo.name }}</span><span class="doc-filesize">{{ formatBytes(childrenDocs[idx].photo.size) }}</span></div>
+                        <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(childrenDocs[idx].photo, $event)">✕</button>
+                      </template>
+                    </label>
+                    <p v-if="docErrors[`child${idx}.photo`]" class="doc-error">{{ docErrors[`child${idx}.photo`] }}</p>
+                  </div>
+                </div>
+              </section>
+            </template>
+          </template>
+
+          <!-- ── Enfants supplémentaires ────────────────────────────────── -->
+          <template v-for="(child, idx) in extraChildren" :key="`edoc-${idx}`">
+            <div class="form-divider" />
+            <section class="form-section form-section--extra">
+              <div class="form-section-header">
+                <span class="form-section-icon">👶</span>
+                <div>
+                  <h2 class="form-section-title">Enfant supplémentaire {{ idx + 1 }}</h2>
+                  <p class="form-section-sub">{{ child.name || `Enfant supplémentaire ${idx + 1}` }}</p>
+                </div>
+              </div>
+              <div class="docs-grid docs-grid--child">
+                <div class="doc-item">
+                  <p class="doc-item-label">Extrait de naissance <span class="required-star">*</span></p>
+                  <label class="doc-slot" :class="{ 'doc-slot--uploaded': extraChildrenDocs[idx]?.birthCert.file, 'doc-slot--error': !!docErrors[`extra${idx}.birthCert`] }">
+                    <input type="file" class="doc-input" accept="image/*,.pdf" @change="handleFileUpload(extraChildrenDocs[idx].birthCert, $event)" />
+                    <template v-if="!extraChildrenDocs[idx]?.birthCert.file">
+                      <span class="doc-slot-icon">📄</span>
+                      <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                    </template>
+                    <template v-else>
+                      <span class="doc-done-icon">✅</span>
+                      <div class="doc-file-info"><span class="doc-filename">{{ extraChildrenDocs[idx].birthCert.name }}</span><span class="doc-filesize">{{ formatBytes(extraChildrenDocs[idx].birthCert.size) }}</span></div>
+                      <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(extraChildrenDocs[idx].birthCert, $event)">✕</button>
+                    </template>
+                  </label>
+                  <p v-if="docErrors[`extra${idx}.birthCert`]" class="doc-error">{{ docErrors[`extra${idx}.birthCert`] }}</p>
+                </div>
+                <div class="doc-item">
+                  <p class="doc-item-label">Photo numérique <span class="required-star">*</span></p>
+                  <label class="doc-slot" :class="{ 'doc-slot--uploaded': extraChildrenDocs[idx]?.photo.file, 'doc-slot--error': !!docErrors[`extra${idx}.photo`] }">
+                    <input type="file" class="doc-input" accept="image/*" @change="handleFileUpload(extraChildrenDocs[idx].photo, $event)" />
+                    <template v-if="!extraChildrenDocs[idx]?.photo.file">
+                      <span class="doc-slot-icon">📷</span>
+                      <span class="doc-slot-hint">Cliquer pour sélectionner</span>
+                    </template>
+                    <template v-else>
+                      <span class="doc-done-icon">✅</span>
+                      <div class="doc-file-info"><span class="doc-filename">{{ extraChildrenDocs[idx].photo.name }}</span><span class="doc-filesize">{{ formatBytes(extraChildrenDocs[idx].photo.size) }}</span></div>
+                      <button type="button" class="doc-clear" @click.stop.prevent="clearDoc(extraChildrenDocs[idx].photo, $event)">✕</button>
+                    </template>
+                  </label>
+                  <p v-if="docErrors[`extra${idx}.photo`]" class="doc-error">{{ docErrors[`extra${idx}.photo`] }}</p>
+                </div>
+              </div>
+            </section>
+          </template>
+
+          <!-- CTA -->
+          <div class="form-actions">
+            <SButton variant="outline" @click="goToStep('info')">← Retour aux informations</SButton>
+            <SButton variant="primary" size="lg" @click="goFromDocuments" :icon-right="'→'">
+              Continuer vers le questionnaire
             </SButton>
           </div>
         </div>
@@ -461,11 +781,15 @@
                 <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ healthPrimary.name }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Profession</span><span class="recap-row-value">{{ healthPrimary.profession }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ healthPrimary.address }}</span></div>
-                <div class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ healthPrimary.cmuNumber }}</span></div>
+                <div v-if="healthPrimary.cmuNumber" class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ healthPrimary.cmuNumber }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ healthPrimary.phone }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Email</span><span class="recap-row-value">{{ healthPrimary.email }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ healthPrimary.gender === 'M' ? 'Homme' : 'Femme' }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Situation matrimoniale</span><span class="recap-row-value">{{ healthPrimary.maritalStatus }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Poids / Taille</span><span class="recap-row-value">{{ healthPrimary.weight }} kg / {{ healthPrimary.height }} cm</span></div>
                 <div class="recap-row"><span class="recap-row-label">Date de naissance</span><span class="recap-row-value">{{ formatDate(healthPrimary.birthDate) }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Tension artérielle</span><span class="recap-row-value">{{ healthPrimary.bloodPressure }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Groupe sanguin</span><span class="recap-row-value">{{ healthPrimary.bloodGroup }}</span></div>
               </div>
             </div>
 
@@ -479,11 +803,15 @@
                 <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ healthSpouse.name }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Profession</span><span class="recap-row-value">{{ healthSpouse.profession }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ healthSpouse.address }}</span></div>
-                <div class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ healthSpouse.cmuNumber }}</span></div>
+                <div v-if="healthSpouse.cmuNumber" class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ healthSpouse.cmuNumber }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ healthSpouse.phone }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Email</span><span class="recap-row-value">{{ healthSpouse.email }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ healthSpouse.gender === 'M' ? 'Homme' : 'Femme' }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Situation matrimoniale</span><span class="recap-row-value">{{ healthSpouse.maritalStatus }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Poids / Taille</span><span class="recap-row-value">{{ healthSpouse.weight }} kg / {{ healthSpouse.height }} cm</span></div>
                 <div class="recap-row"><span class="recap-row-label">Date de naissance</span><span class="recap-row-value">{{ formatDate(healthSpouse.birthDate) }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Tension artérielle</span><span class="recap-row-value">{{ healthSpouse.bloodPressure }}</span></div>
+                <div class="recap-row"><span class="recap-row-label">Groupe sanguin</span><span class="recap-row-value">{{ healthSpouse.bloodGroup }}</span></div>
               </div>
             </div>
 
@@ -497,8 +825,7 @@
                 <div class="recap-rows">
                   <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ child.name }}</span></div>
                   <div v-if="child.profession" class="recap-row"><span class="recap-row-label">Scolarité / Profession</span><span class="recap-row-value">{{ child.profession }}</span></div>
-                  <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ child.address }}</span></div>
-                  <div class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ child.cmuNumber }}</span></div>
+                  <div v-if="child.cmuNumber" class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ child.cmuNumber }}</span></div>
                   <div v-if="child.phone" class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ child.phone }}</span></div>
                   <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ child.gender === 'M' ? 'Garçon' : 'Fille' }}</span></div>
                   <div class="recap-row"><span class="recap-row-label">Date de naissance</span><span class="recap-row-value">{{ formatDate(child.birthDate) }}</span></div>
@@ -515,8 +842,7 @@
               <div class="recap-rows">
                 <div class="recap-row"><span class="recap-row-label">Nom</span><span class="recap-row-value">{{ child.name }}</span></div>
                 <div v-if="child.profession" class="recap-row"><span class="recap-row-label">Scolarité / Profession</span><span class="recap-row-value">{{ child.profession }}</span></div>
-                <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ child.address }}</span></div>
-                <div class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ child.cmuNumber }}</span></div>
+                <div v-if="child.cmuNumber" class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ child.cmuNumber }}</span></div>
                 <div v-if="child.phone" class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ child.phone }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ child.gender === 'M' ? 'Garçon' : 'Fille' }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Date de naissance</span><span class="recap-row-value">{{ formatDate(child.birthDate) }}</span></div>
@@ -714,8 +1040,8 @@ const coverageType = computed(() => {
 });
 
 // ── Données assurés santé ──────────────────────────────────────────────────
-const healthPrimary = reactive({ name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', weight: '', height: '', birthDate: '' });
-const healthSpouse  = reactive({ name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', weight: '', height: '', birthDate: '' });
+const healthPrimary = reactive({ name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', weight: '', height: '', birthDate: '', email: '', bloodPressure: '', bloodGroup: '', maritalStatus: '' });
+const healthSpouse  = reactive({ name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', weight: '', height: '', birthDate: '', email: '', bloodPressure: '', bloodGroup: '', maritalStatus: '' });
 const healthChildren = reactive([
   { name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', birthDate: '' },
   { name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', birthDate: '' },
@@ -728,6 +1054,24 @@ const healthErrors = reactive<Record<string, string>>({});
 
 // Attributions pathologie → personnes (remplies après le questionnaire)
 const pathologyAssignments = ref<Record<string, string[]>>({});
+
+// ── Documents à fournir (étape santé) ────────────────────────────────────
+type DocFile = { file: File | null; name: string; size: number };
+const emptyDoc = (): DocFile => ({ file: null, name: '', size: 0 });
+
+const primaryDocs = reactive({
+  cniRecto: emptyDoc(), cniVerso: emptyDoc(), photo: emptyDoc(),
+});
+const spouseDocs = reactive({
+  cniRecto: emptyDoc(), cniVerso: emptyDoc(), photo: emptyDoc(),
+});
+const childrenDocs = reactive<Array<{ birthCert: DocFile; photo: DocFile }>>([
+  { birthCert: emptyDoc(), photo: emptyDoc() },
+  { birthCert: emptyDoc(), photo: emptyDoc() },
+  { birthCert: emptyDoc(), photo: emptyDoc() },
+]);
+const extraChildrenDocs = reactive<Array<{ birthCert: DocFile; photo: DocFile }>>([]);
+const docErrors = reactive<Record<string, string>>({});
 
 // ── Liste des personnes couvertes (avec couleur) pour le questionnaire ────
 const PERSON_COLORS = {
@@ -786,7 +1130,8 @@ const steps = computed(() => {
     { key: 'payment', label: 'Paiement' },
   ];
   if (isHealthProduct.value) {
-    base.splice(1, 0, { key: 'health', label: 'Questionnaire santé' });
+    base.splice(1, 0, { key: 'documents', label: 'Documents' });
+    base.splice(2, 0, { key: 'health',    label: 'Questionnaire santé' });
   }
   return base;
 });
@@ -864,13 +1209,18 @@ function toggleIJ(daily: number) {
 // ── Enfants supplémentaires ───────────────────────────────────────────────
 function addExtraChild() {
   extraChildren.push({ name: '', profession: '', address: '', cmuNumber: '', phone: '', gender: '', birthDate: '' });
+  extraChildrenDocs.push({ birthCert: emptyDoc(), photo: emptyDoc() });
 }
 
 function removeExtraChild(idx: number) {
   extraChildren.splice(idx, 1);
-  // Nettoyer les erreurs associées à cet enfant (et ré-indexer les suivantes)
+  extraChildrenDocs.splice(idx, 1);
+  // Nettoyer les erreurs associées
   Object.keys(healthErrors).forEach(k => {
-    if (k.startsWith('extra')) delete healthErrors[k];
+    if (k.startsWith('extra')) delete (healthErrors as any)[k];
+  });
+  Object.keys(docErrors).forEach(k => {
+    if (k.startsWith('extra')) delete (docErrors as any)[k];
   });
 }
 
@@ -879,45 +1229,49 @@ function validateHealth(): boolean {
   Object.keys(healthErrors).forEach(k => delete (healthErrors as any)[k]);
 
   // Assuré principal (toujours requis)
-  if (!healthPrimary.name)      healthErrors['primary.name']      = 'Nom requis';
-  if (!healthPrimary.profession) healthErrors['primary.profession'] = 'Profession requise';
-  if (!healthPrimary.address)   healthErrors['primary.address']   = 'Lieu de résidence requis';
-  if (!healthPrimary.cmuNumber) healthErrors['primary.cmuNumber'] = 'N° CMU requis';
-  if (!healthPrimary.phone)     healthErrors['primary.phone']     = 'Téléphone requis';
-  if (!healthPrimary.gender)    healthErrors['primary.gender']    = 'Sexe requis';
-  if (!healthPrimary.weight)    healthErrors['primary.weight']    = 'Poids requis';
-  if (!healthPrimary.height)    healthErrors['primary.height']    = 'Taille requise';
-  if (!healthPrimary.birthDate) healthErrors['primary.birthDate'] = 'Date de naissance requise';
+  if (!healthPrimary.name)         healthErrors['primary.name']         = 'Nom requis';
+  if (!healthPrimary.profession)   healthErrors['primary.profession']   = 'Profession requise';
+  if (!healthPrimary.address)      healthErrors['primary.address']      = 'Lieu de résidence requis';
+  if (!healthPrimary.phone)        healthErrors['primary.phone']        = 'Téléphone requis';
+  if (!healthPrimary.email)        healthErrors['primary.email']        = 'Email requis';
+  if (!healthPrimary.gender)       healthErrors['primary.gender']       = 'Sexe requis';
+  if (!healthPrimary.weight)       healthErrors['primary.weight']       = 'Poids requis';
+  if (!healthPrimary.height)       healthErrors['primary.height']       = 'Taille requise';
+  if (!healthPrimary.birthDate)    healthErrors['primary.birthDate']    = 'Date de naissance requise';
+  if (!healthPrimary.bloodPressure) healthErrors['primary.bloodPressure'] = 'Tension artérielle requise';
+  if (!healthPrimary.bloodGroup)   healthErrors['primary.bloodGroup']   = 'Groupe sanguin requis';
+  if (!healthPrimary.maritalStatus) healthErrors['primary.maritalStatus'] = 'Situation matrimoniale requise';
+  // N° CMU : optionnel
 
   // Conjoint(e) (Duo + Famille)
   if (coverageType.value === 'duo' || coverageType.value === 'famille') {
-    if (!healthSpouse.name)      healthErrors['spouse.name']      = 'Nom requis';
-    if (!healthSpouse.profession) healthErrors['spouse.profession'] = 'Profession requise';
-    if (!healthSpouse.address)   healthErrors['spouse.address']   = 'Lieu de résidence requis';
-    if (!healthSpouse.cmuNumber) healthErrors['spouse.cmuNumber'] = 'N° CMU requis';
-    if (!healthSpouse.phone)     healthErrors['spouse.phone']     = 'Téléphone requis';
-    if (!healthSpouse.gender)    healthErrors['spouse.gender']    = 'Sexe requis';
-    if (!healthSpouse.weight)    healthErrors['spouse.weight']    = 'Poids requis';
-    if (!healthSpouse.height)    healthErrors['spouse.height']    = 'Taille requise';
-    if (!healthSpouse.birthDate) healthErrors['spouse.birthDate'] = 'Date de naissance requise';
+    if (!healthSpouse.name)          healthErrors['spouse.name']          = 'Nom requis';
+    if (!healthSpouse.profession)    healthErrors['spouse.profession']    = 'Profession requise';
+    if (!healthSpouse.address)       healthErrors['spouse.address']       = 'Lieu de résidence requis';
+    if (!healthSpouse.phone)         healthErrors['spouse.phone']         = 'Téléphone requis';
+    if (!healthSpouse.email)         healthErrors['spouse.email']         = 'Email requis';
+    if (!healthSpouse.gender)        healthErrors['spouse.gender']        = 'Sexe requis';
+    if (!healthSpouse.weight)        healthErrors['spouse.weight']        = 'Poids requis';
+    if (!healthSpouse.height)        healthErrors['spouse.height']        = 'Taille requise';
+    if (!healthSpouse.birthDate)     healthErrors['spouse.birthDate']     = 'Date de naissance requise';
+    if (!healthSpouse.bloodPressure) healthErrors['spouse.bloodPressure'] = 'Tension artérielle requise';
+    if (!healthSpouse.bloodGroup)    healthErrors['spouse.bloodGroup']    = 'Groupe sanguin requis';
+    if (!healthSpouse.maritalStatus) healthErrors['spouse.maritalStatus'] = 'Situation matrimoniale requise';
+    // N° CMU : optionnel
   }
 
-  // Enfants (Famille uniquement)
+  // Enfants (Famille uniquement) — CMU optionnel, adresse supprimée
   if (coverageType.value === 'famille') {
     healthChildren.forEach((child, idx) => {
       if (!child.name)      healthErrors[`child${idx}.name`]      = 'Nom requis';
-      if (!child.address)   healthErrors[`child${idx}.address`]   = 'Lieu de résidence requis';
-      if (!child.cmuNumber) healthErrors[`child${idx}.cmuNumber`] = 'N° CMU requis';
       if (!child.gender)    healthErrors[`child${idx}.gender`]    = 'Sexe requis';
       if (!child.birthDate) healthErrors[`child${idx}.birthDate`] = 'Date de naissance requise';
     });
   }
 
-  // Enfants supplémentaires (tous types de couverture)
+  // Enfants supplémentaires — CMU optionnel, adresse supprimée
   extraChildren.forEach((child, idx) => {
     if (!child.name)      healthErrors[`extra${idx}.name`]      = 'Nom requis';
-    if (!child.address)   healthErrors[`extra${idx}.address`]   = 'Lieu de résidence requis';
-    if (!child.cmuNumber) healthErrors[`extra${idx}.cmuNumber`] = 'N° CMU requis';
     if (!child.gender)    healthErrors[`extra${idx}.gender`]    = 'Sexe requis';
     if (!child.birthDate) healthErrors[`extra${idx}.birthDate`] = 'Date de naissance requise';
   });
@@ -965,13 +1319,78 @@ function validate(): boolean {
   return Object.keys(errors).length === 0;
 }
 
+// ── Gestion des fichiers (documents) ─────────────────────────────────────
+function handleFileUpload(slot: DocFile, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  slot.file = file;
+  slot.name = file.name;
+  slot.size = file.size;
+  input.value = ''; // permet de re-sélectionner le même fichier si besoin
+}
+
+function clearDoc(slot: DocFile, event?: MouseEvent) {
+  event?.stopPropagation();
+  event?.preventDefault();
+  slot.file = null;
+  slot.name = '';
+  slot.size = 0;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return bytes + ' o';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' Ko';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' Mo';
+}
+
+function validateDocuments(): boolean {
+  Object.keys(docErrors).forEach(k => delete (docErrors as any)[k]);
+
+  if (!primaryDocs.cniRecto.file) docErrors['primary.cniRecto'] = 'CNI recto requis';
+  if (!primaryDocs.cniVerso.file) docErrors['primary.cniVerso'] = 'CNI verso requis';
+  if (!primaryDocs.photo.file)    docErrors['primary.photo']    = 'Photo requise';
+
+  if (coverageType.value === 'duo' || coverageType.value === 'famille') {
+    if (!spouseDocs.cniRecto.file) docErrors['spouse.cniRecto'] = 'CNI recto requis';
+    if (!spouseDocs.cniVerso.file) docErrors['spouse.cniVerso'] = 'CNI verso requis';
+    if (!spouseDocs.photo.file)    docErrors['spouse.photo']    = 'Photo requise';
+  }
+
+  if (coverageType.value === 'famille') {
+    healthChildren.forEach((_c, idx) => {
+      if (!childrenDocs[idx]?.birthCert.file) docErrors[`child${idx}.birthCert`] = 'Extrait de naissance requis';
+      if (!childrenDocs[idx]?.photo.file)     docErrors[`child${idx}.photo`]     = 'Photo requise';
+    });
+  }
+
+  extraChildren.forEach((_c, idx) => {
+    if (!extraChildrenDocs[idx]?.birthCert.file) docErrors[`extra${idx}.birthCert`] = 'Extrait de naissance requis';
+    if (!extraChildrenDocs[idx]?.photo.file)     docErrors[`extra${idx}.photo`]     = 'Photo requise';
+  });
+
+  return Object.keys(docErrors).length === 0;
+}
+
+function goFromDocuments() {
+  if (!validateDocuments()) {
+    document.querySelector('.doc-slot--error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (!riskAssessment.value) {
+    goToStep('health');
+  } else {
+    goToStep('recap');
+  }
+}
+
 function validateWavePhone(): boolean {
   if (!wavePhone.value) { errors['wavePhone'] = 'Numéro Wave requis'; return false; }
   return true;
 }
 
 // ── Navigation étapes ─────────────────────────────────────────────────────
-function goToStep(key: 'info' | 'health' | 'recap' | 'payment') {
+function goToStep(key: 'info' | 'documents' | 'health' | 'recap' | 'payment') {
   const idx = steps.value.findIndex((s) => s.key === key);
   if (idx === -1) return;
   currentStep.value = idx + 1;
@@ -983,9 +1402,9 @@ function goToStep2() {
     document.querySelector('.s-input-wrapper--error, .field-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-  // Pour les produits santé, passer d'abord par le questionnaire d'assurabilité
-  if (isHealthProduct.value && !riskAssessment.value) {
-    goToStep('health');
+  // Pour les produits santé → étape Documents avant le questionnaire
+  if (isHealthProduct.value) {
+    goToStep('documents');
     return;
   }
   goToStep('recap');
@@ -1201,8 +1620,9 @@ onMounted(async () => {
 .btn-remove-icon { font-size: 1rem; }
 
 
-/* ── Gender selector (produits santé) ──────────────────────────────────────── */
+/* ── Gender selector + Custom selects (produits santé) ────────────────────────── */
 .gender-field { display: flex; flex-direction: column; gap: var(--space-2); }
+.hp-select-field { display: flex; flex-direction: column; gap: var(--space-2); }
 .hp-label { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); }
 .required-star { color: #EF4444; margin-left: 2px; }
 .gender-btns { display: flex; gap: var(--space-3); }
@@ -1215,6 +1635,30 @@ onMounted(async () => {
 }
 .gender-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .gender-btn--active { border-color: var(--color-primary); background: var(--color-primary-light); color: var(--color-primary); }
+.hp-select {
+  width: 100%;
+  padding: 10px var(--space-4);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  padding-right: 2.5rem;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+  height: 44px;
+}
+.hp-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.12);
+}
+.hp-select option[value=""] { color: var(--color-text-secondary); }
 .hp-error { font-size: var(--text-xs); color: #EF4444; margin-top: var(--space-1); }
 
 /* ── Options ───────────────────────────────────────────────────────────────── */
@@ -1274,6 +1718,65 @@ onMounted(async () => {
   box-shadow: 0 1px 2px rgba(0,0,0,.1);
 }
 
+/* ── Documents step ───────────────────────────────────────────────────────── */
+.docs-page-header { margin-bottom: var(--space-6); }
+.docs-page-title { font-size: var(--text-2xl); font-weight: var(--font-bold); color: var(--color-text); margin-bottom: var(--space-2); }
+.docs-page-sub { font-size: var(--text-base); color: var(--color-text-secondary); margin-bottom: var(--space-5); line-height: 1.5; }
+
+.docs-legend-banner {
+  display: flex; flex-wrap: wrap; gap: var(--space-4);
+  background: #F0FDFA; border: 1px solid #99F6E4;
+  border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5);
+}
+.docs-legend-item { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--color-text); }
+.docs-legend-icon { font-size: 1.25rem; }
+
+/* Grid de slots documents */
+.docs-grid { display: grid; gap: var(--space-5); }
+.docs-grid--adult { grid-template-columns: repeat(3, 1fr); }
+.docs-grid--child { grid-template-columns: repeat(2, 1fr); }
+
+.doc-item { display: flex; flex-direction: column; gap: var(--space-2); }
+.doc-item-label { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); }
+
+/* Zone d'upload */
+.doc-slot {
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  gap: var(--space-2); min-height: 110px; padding: var(--space-4);
+  border: 2px dashed var(--color-border); border-radius: var(--radius-xl);
+  background: var(--color-bg); cursor: pointer;
+  transition: border-color .15s, background .15s;
+  text-align: center; position: relative; overflow: hidden;
+}
+.doc-slot:hover { border-color: var(--color-primary); background: #F0FDFA; }
+.doc-slot--uploaded {
+  border-style: solid; border-color: #14B8A6;
+  background: #F0FDFA; flex-direction: row; justify-content: flex-start;
+  gap: var(--space-3); padding: var(--space-3) var(--space-4);
+}
+.doc-slot--error { border-color: #EF4444; background: #FEF2F2; }
+.doc-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+.doc-slot-icon { font-size: 2rem; display: block; }
+.doc-slot-hint { font-size: var(--text-xs); color: var(--color-text-secondary); line-height: 1.4; }
+
+/* État fichier chargé */
+.doc-done-icon { font-size: 1.5rem; flex-shrink: 0; }
+.doc-file-info { flex: 1; min-width: 0; text-align: left; }
+.doc-filename { display: block; font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-filesize { display: block; font-size: 0.7rem; color: var(--color-text-secondary); margin-top: 2px; }
+
+.doc-clear {
+  flex-shrink: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+  background: #FEE2E2; color: #DC2626; border: none; border-radius: 50%;
+  font-size: 0.7rem; font-weight: var(--font-bold); cursor: pointer;
+  z-index: 2; position: relative;
+  transition: background .15s;
+}
+.doc-clear:hover { background: #FECACA; }
+
+.doc-error { font-size: var(--text-xs); color: #EF4444; margin-top: 2px; }
+
 /* ── Eligibility notice ────────────────────────────────────────────────────── */
 .eligibility-notice { display: flex; gap: var(--space-3); align-items: flex-start; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-6); }
 .eligibility-notice-icon { font-size: 1.25rem; flex-shrink: 0; }
@@ -1328,5 +1831,8 @@ onMounted(async () => {
   .form-actions .btn { width: 100%; }
   .form-section-header--with-action { flex-direction: column; align-items: stretch; }
   .btn-remove-child { align-self: flex-end; }
+  .docs-grid--adult { grid-template-columns: 1fr; }
+  .docs-grid--child { grid-template-columns: 1fr; }
+  .docs-legend-banner { flex-direction: column; }
 }
 </style>

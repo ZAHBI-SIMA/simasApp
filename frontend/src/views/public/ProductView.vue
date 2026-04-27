@@ -170,8 +170,36 @@
                   </div>
                 </div>
 
-                <!-- Garanties -->
-                <ul class="guarantees">
+                <!-- Garanties — format catégorisé (santé) -->
+                <div v-if="isCategorized(formula)" class="guarantee-cats">
+                  <div
+                    v-for="cat in (formula.guarantees as any[])"
+                    :key="cat.category"
+                    class="guarantee-cat"
+                  >
+                    <div class="guarantee-cat-header" :style="{ borderLeftColor: product.accentColor }">
+                      <span class="guarantee-cat-icon">{{ catIcon(cat.category) }}</span>
+                      <span class="guarantee-cat-name">{{ cat.category }}</span>
+                      <span
+                        v-if="selectedClass && cat.amounts?.[selectedClass]"
+                        class="guarantee-cat-amount"
+                        :style="{ background: product.accentColor + '18', color: product.accentColor }"
+                      >
+                        {{ cat.amounts[selectedClass] }}
+                      </span>
+                      <span class="guarantee-cat-rate">{{ cat.coverageRate }}</span>
+                    </div>
+                    <ul class="guarantee-cat-items">
+                      <li v-for="item in cat.items" :key="item" class="guarantee-cat-item">
+                        <span class="g-dot" :style="{ background: product.accentColor }"></span>
+                        {{ item }}
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Garanties — format plat (autres produits) -->
+                <ul v-else class="guarantees">
                   <li
                     v-for="g in (formula.guarantees as any[])"
                     :key="g.label"
@@ -365,6 +393,19 @@ function getTotalPremium(formula: Formula): number {
   return calculateTotalPremium(formula, selectedClass.value, o);
 }
 
+// ── Helpers garanties catégorisées ────────────────────────────────────────
+function isCategorized(formula: Formula): boolean {
+  const first = (formula.guarantees as any[])?.[0];
+  return first && typeof first.category === 'string' && Array.isArray(first.items);
+}
+
+function catIcon(category: string): string {
+  if (category === 'Diagnostic') return '🔬';
+  if (category === 'Soins') return '💊';
+  if (category === 'Hospit') return '🏥';
+  return '✅';
+}
+
 // ── Données ───────────────────────────────────────────────────────────────
 const activityClasses = [
   { key: '1' as ActivityClassKey, name: 'Sédentaire / Libéral', examples: 'Fonctionnaires, enseignants, professions libérales, employés de bureau', professions: 'Avocats, médecins, comptables, enseignants, secrétaires, agents administratifs…' },
@@ -514,7 +555,7 @@ onMounted(loadProduct);
 .formula-price { font-size: var(--text-2xl); font-weight: var(--font-bold); color: var(--accent); }
 .formula-price-label { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: var(--space-1); }
 
-/* ── Guarantees ───────────────────────────────────────────────────────────── */
+/* ── Guarantees — format plat ─────────────────────────────────────────────── */
 .guarantees { list-style: none; padding: 0 var(--space-6); flex: 1; }
 .guarantee-item { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); font-size: var(--text-sm); }
 .guarantee-item:last-child { border-bottom: none; }
@@ -525,6 +566,32 @@ onMounted(loadProduct);
 .guarantee-body { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .guarantee-label { color: var(--color-text); line-height: 1.45; }
 .guarantee-amount { font-weight: var(--font-semibold); color: var(--color-text-secondary); font-size: var(--text-xs); line-height: 1.5; word-break: break-word; }
+
+/* ── Guarantees — format catégorisé (santé) ──────────────────────────────── */
+.guarantee-cats { display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-4) var(--space-2); flex: 1; }
+.guarantee-cat { border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
+.guarantee-cat-header {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border-left: 4px solid;
+}
+.guarantee-cat-icon { font-size: 1.1rem; flex-shrink: 0; }
+.guarantee-cat-name { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-text); flex: 1; }
+.guarantee-cat-amount {
+  font-size: var(--text-xs); font-weight: var(--font-bold);
+  padding: 3px 8px; border-radius: var(--radius-md);
+  white-space: nowrap;
+}
+.guarantee-cat-rate {
+  font-size: var(--text-xs); font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
+  background: var(--color-border); padding: 2px 6px; border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.guarantee-cat-items { list-style: none; padding: var(--space-2) var(--space-4) var(--space-3); display: flex; flex-direction: column; gap: 5px; }
+.guarantee-cat-item { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-xs); color: var(--color-text-secondary); line-height: 1.4; }
+.g-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
 
 /* ── Options ──────────────────────────────────────────────────────────────── */
 .option-block { padding: var(--space-4) var(--space-6); border-top: 1px solid var(--color-border); }

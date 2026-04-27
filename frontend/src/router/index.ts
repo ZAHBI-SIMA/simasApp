@@ -92,6 +92,7 @@ const router = createRouter({
       children: [
         { path: '', redirect: { name: 'PartenaireDashboard' } },
         { path: 'dashboard', name: 'PartenaireDashboard', component: () => import('@/views/partenaire/DashboardView.vue') },
+        { path: 'prospects', name: 'PartenaireProspects', component: () => import('@/views/partenaire/ProspectsView.vue') },
         { path: 'souscriptions', name: 'PartenaireSubscriptions', component: () => import('@/views/partenaire/SubscriptionsView.vue') },
         { path: 'souscriptions/:id', name: 'PartenaireSubscriptionDetail', component: () => import('@/views/partenaire/SubscriptionDetailView.vue') },
       ],

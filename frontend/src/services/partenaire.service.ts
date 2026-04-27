@@ -47,6 +47,9 @@ export const partenaireService = {
   listSubscriptions: (params: { page?: number; limit?: number; mode?: 'pending' | 'issued' }) =>
     api.get('/partenaire/subscriptions', { params }),
 
+  listProspects: (params: { page?: number; limit?: number; search?: string }) =>
+    api.get('/partenaire/prospects', { params }),
+
   getSubscription: (id: string) => api.get(`/partenaire/subscriptions/${id}`),
 
   issueContract: (id: string, payload: IssueContractPayload) =>
