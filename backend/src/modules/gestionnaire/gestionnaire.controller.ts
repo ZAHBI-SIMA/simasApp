@@ -90,8 +90,9 @@ export const listSubscriptions = asyncHandler(async (req: AuthRequest, res: Resp
 // ── Détail souscription ───────────────────────────────────────────────────────
 
 export const getSubscription = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const id = req.params.id as string;
   const sub = await prisma.subscription.findFirst({
-    where: { id: req.params.id, ...healthWhere },
+    where: { id, ...healthWhere },
     include: {
       ...subInclude,
       client: { select: { fullName: true, phone: true, email: true } },
@@ -112,8 +113,9 @@ export const issueContract = asyncHandler(async (req: AuthRequest, res: Response
     throw AppError.badRequest('Date de début et de fin requises');
   }
 
+  const id = req.params.id as string;
   const sub = await prisma.subscription.findFirst({
-    where: { id: req.params.id, ...healthWhere },
+    where: { id, ...healthWhere },
   });
 
   if (!sub) throw AppError.notFound('Souscription introuvable');

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requireAdmin } from '../../middleware/auth.middleware';
+import { auditAction } from '../../middleware/audit.middleware';
 import {
   getAdminStats,
   getDashboardData,
@@ -31,13 +32,22 @@ import {
   listAdminUsers,
   createAdminUser,
   updateAdminUser,
+  listHealthPartners,
+  getHealthPartner,
+  createHealthPartner,
+  updateHealthPartner,
+  toggleHealthPartner,
+  deleteHealthPartner,
+  listAuditLogs,
+  getAuditLogFacets,
 } from './admin.controller';
 import notificationsRoutes from '../notifications/notifications.routes';
 
 const router = Router();
 
 // Toutes les routes admin nécessitent authenticate + requireAdmin
-router.use(authenticate, requireAdmin);
+// + journalisation automatique des actions mutantes (POST/PUT/PATCH/DELETE)
+router.use(authenticate, requireAdmin, auditAction);
 
 // ── Stats ──────────────────────────────────────────────────────────────────────
 router.get('/stats', getAdminStats);
@@ -88,6 +98,18 @@ router.get('/reports/overview', getReportsOverview);
 router.get('/users', listAdminUsers);
 router.post('/users', createAdminUser);
 router.patch('/users/:id', updateAdminUser);
+
+// ── Gestionnaires santé ────────────────────────────────────────────────────────
+router.get('/health-partners',                listHealthPartners);
+router.get('/health-partners/:id',            getHealthPartner);
+router.post('/health-partners',               createHealthPartner);
+router.put('/health-partners/:id',            updateHealthPartner);
+router.patch('/health-partners/:id/toggle',   toggleHealthPartner);
+router.delete('/health-partners/:id',         deleteHealthPartner);
+
+// ── Journal d'activité (audit logs) ───────────────────────────────────────────
+router.get('/audit-logs',        listAuditLogs);
+router.get('/audit-logs/facets', getAuditLogFacets);
 
 // ── Notifications ─────────────────────────────────────────────────────────────
 router.use('/notifications', notificationsRoutes);

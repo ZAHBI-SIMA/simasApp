@@ -59,7 +59,17 @@
       "Bash(npx tsx *)",
       "Bash(xargs cat *)",
       "Bash(find /c/Users/HP/OneDrive/Desktop/SimasApp/backend/src/modules -name \"*.controller.ts\" -exec grep -l \"clientId\\\\|client\\\\|getSubscriptions\\\\|getClaims\" {} \\\\;)",
-      "Bash(find \"C:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\SimasApp\\\\frontend\\\\src\\\\components\" -type f -name \"*.vue\" -exec grep -l \"sidebar\\\\|Sidebar\" {} \\\\;)"
+      "Bash(find \"C:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\SimasApp\\\\frontend\\\\src\\\\components\" -type f -name \"*.vue\" -exec grep -l \"sidebar\\\\|Sidebar\" {} \\\\;)",
+      "Bash(taskkill /F /IM node.exe)",
+      "Bash(Get-Process node *)",
+      "Bash(Stop-Process -Force)",
+      "Bash(Start-Sleep -Seconds 2)",
+      "Bash(Write-Output \"Done\")",
+      "PowerShell(Stop-Process -Force)",
+      "PowerShell(\"Done\")",
+      "Bash(curl -s http://localhost:3000/api/auth/partenaire/login -X POST -H \"Content-Type: application/json\" -d '{\"email\":\"test@test.com\",\"password\":\"wrong\"}')",
+      "Bash(curl -s http://localhost:3000/api/auth/partenaire/login -X POST -H \"Content-Type: application/json\" -d '{\"email\":\"partenaire@sante.ci\",\"password\":\"partenaire@123\"}')",
+      "Bash(curl -s http://localhost:5173/auth/partenaire/login)"
     ]
   }
 }

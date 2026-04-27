@@ -129,14 +129,13 @@
               to="/admin/partners/providers"
               class="nav-subitem"
               active-class="nav-subitem--active"
-              data-label="Gestionnaire"
+              data-label="Gestionnaires santé"
               role="menuitem"
             >
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                <polyline points="9 22 9 12 15 12 15 22"/>
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
               </svg>
-              <span class="nav-label">Gestionnaire</span>
+              <span class="nav-label">Gestionnaires santé</span>
             </RouterLink>
           </div>
         </div>

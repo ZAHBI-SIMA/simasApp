@@ -1,0 +1,215 @@
+<template>
+  <div class="part-dashboard">
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card stat-card--warning">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </div>
+        <div class="stat-body">
+          <p class="stat-label">En attente de contrat</p>
+          <p class="stat-value">{{ stats?.pending ?? '—' }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card stat-card--success">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <div class="stat-body">
+          <p class="stat-label">Émis aujourd'hui</p>
+          <p class="stat-value">{{ stats?.issuedToday ?? '—' }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card stat-card--primary">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        </div>
+        <div class="stat-body">
+          <p class="stat-label">Émis ce mois</p>
+          <p class="stat-value">{{ stats?.issuedThisMonth ?? '—' }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card stat-card--neutral">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="stat-body">
+          <p class="stat-label">Total contrats émis</p>
+          <p class="stat-value">{{ stats?.issuedTotal ?? '—' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Souscriptions en attente -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2 class="section-title">Souscriptions en attente de contrat</h2>
+        <RouterLink to="/partenaire/souscriptions" class="btn-see-all">Voir tout →</RouterLink>
+      </div>
+
+      <div v-if="loadingList" class="table-loading"><div class="loader-spin"></div><span>Chargement…</span></div>
+
+      <table v-else-if="pending.length > 0" class="data-table">
+        <thead>
+          <tr>
+            <th>Souscripteur</th>
+            <th>Couverture</th>
+            <th>Formule</th>
+            <th>Prime payée</th>
+            <th>Date réception</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="sub in pending" :key="sub.id">
+            <td>
+              <p class="cell-name">{{ sub.subscriberName }}</p>
+              <p class="cell-sub">{{ sub.subscriberPhone }}</p>
+            </td>
+            <td><span class="badge-coverage">{{ coverageLabel(sub.coverageType) }}</span></td>
+            <td class="cell-muted">{{ sub.formula.name }}</td>
+            <td class="cell-muted">{{ formatAmount(sub.premiumPaid) }}</td>
+            <td class="cell-muted">{{ formatDate(sub.createdAt) }}</td>
+            <td>
+              <RouterLink :to="`/partenaire/souscriptions/${sub.id}`" class="btn-action">Émettre</RouterLink>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div v-else class="table-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <p>Aucune souscription en attente — tout est traité !</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { partenaireService, type PartenaireStats, type HealthSubscription } from '@/services/partenaire.service';
+
+const stats = ref<PartenaireStats | null>(null);
+const pending = ref<HealthSubscription[]>([]);
+const loadingList = ref(false);
+
+const coverageLabel = (type: string | null) => {
+  const map: Record<string, string> = { individuelle: 'Individuelle', duo: 'Duo', famille: 'Famille' };
+  return type ? (map[type] ?? type) : '—';
+};
+
+const formatAmount = (amount: string | null) =>
+  amount ? `${Number(amount).toLocaleString('fr-FR')} FCFA` : '—';
+
+const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+
+onMounted(async () => {
+  const [statsRes] = await Promise.all([partenaireService.getStats()]);
+  stats.value = (statsRes as any).data;
+
+  loadingList.value = true;
+  try {
+    const listRes: any = await partenaireService.listSubscriptions({ page: 1, limit: 8, mode: 'pending' });
+    pending.value = listRes.data ?? [];
+  } finally {
+    loadingList.value = false;
+  }
+});
+</script>
+
+<style scoped>
+.part-dashboard { display: flex; flex-direction: column; gap: var(--space-8); }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
+
+.stat-card {
+  background: var(--color-surface); border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border); padding: var(--space-5);
+  display: flex; align-items: center; gap: var(--space-4); box-shadow: var(--shadow-sm);
+}
+
+.stat-icon { width: 48px; height: 48px; border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+.stat-card--warning .stat-icon { background: rgba(245,158,11,0.1); color: #D97706; }
+.stat-card--success .stat-icon { background: rgba(16,185,129,0.1); color: #059669; }
+.stat-card--primary .stat-icon { background: rgba(0,75,156,0.1); color: #004B9C; }
+.stat-card--neutral .stat-icon { background: rgba(107,114,128,0.1); color: #6B7280; }
+
+.stat-label { font-size: var(--text-sm); color: var(--color-text-muted); margin: 0 0 var(--space-1) 0; }
+.stat-value { font-size: var(--text-3xl); font-weight: var(--font-bold); color: var(--color-text); margin: 0; }
+
+.section-card {
+  background: var(--color-surface); border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); overflow: hidden;
+}
+
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--color-border);
+}
+
+.section-title { font-size: var(--text-lg); font-weight: var(--font-semibold); color: var(--color-text); margin: 0; }
+.btn-see-all { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-primary); text-decoration: none; }
+
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th {
+  background: var(--color-bg); padding: var(--space-3) var(--space-4);
+  font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--color-text-muted);
+  text-transform: uppercase; letter-spacing: 0.05em; text-align: left; border-bottom: 1px solid var(--color-border);
+}
+.data-table td { padding: var(--space-4); border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+.data-table tbody tr:hover { background: var(--color-bg); }
+.data-table tbody tr:last-child td { border-bottom: none; }
+
+.cell-name { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); margin: 0 0 2px 0; }
+.cell-sub { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0; }
+.cell-muted { font-size: var(--text-sm); color: var(--color-text-muted); }
+
+.badge-coverage {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: var(--text-xs); font-weight: var(--font-semibold);
+  background: rgba(0,75,156,0.1); color: #004B9C;
+}
+
+.btn-action {
+  display: inline-flex; align-items: center; padding: var(--space-2) var(--space-4);
+  background: var(--color-primary); color: white; border-radius: var(--radius-lg);
+  font-size: var(--text-xs); font-weight: var(--font-semibold); text-decoration: none;
+  transition: opacity var(--transition-fast);
+}
+.btn-action:hover { opacity: 0.85; }
+
+.table-loading {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-3);
+  padding: var(--space-10); color: var(--color-text-muted); font-size: var(--text-sm);
+}
+
+.table-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-3); padding: var(--space-12); color: var(--color-text-muted);
+}
+.table-empty p { font-size: var(--text-sm); margin: 0; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.loader-spin {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 2px solid var(--color-border); border-top-color: var(--color-primary);
+  animation: spin 0.8s linear infinite;
+}
+</style>

@@ -655,7 +655,7 @@ export const addClaimNote = asyncHandler(async (req: AuthRequest, res: Response)
 
   const note = await prisma.claimNote.create({
     data: {
-      claimId: req.params.id,
+      claimId: req.params.id as string,
       authorId: req.user!.id,
       authorRole: req.user!.role ?? 'ADMIN',
       content,
@@ -915,4 +915,231 @@ export const updateAdminUser = asyncHandler(async (req: Request, res: Response) 
   });
 
   sendSuccess(res, updated, 'Utilisateur mis à jour');
+});
+
+// ─────────────────────────────────────────────
+// GESTIONNAIRES SANTÉ (HealthPartner)
+// ─────────────────────────────────────────────
+
+export const listHealthPartners = asyncHandler(async (req: Request, res: Response) => {
+  const page  = Math.max(1, parseInt(String(req.query.page  || '1')));
+  const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit || '20'))));
+  const skip  = (page - 1) * limit;
+  const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+
+  const where: Record<string, unknown> = {};
+  if (search) {
+    where.OR = [
+      { companyName: { contains: search, mode: 'insensitive' } },
+      { email:       { contains: search, mode: 'insensitive' } },
+      { contactName: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [total, data] = await Promise.all([
+    prisma.healthPartner.count({ where }),
+    prisma.healthPartner.findMany({
+      where, skip, take: limit, orderBy: { createdAt: 'desc' },
+      select: { id: true, companyName: true, email: true, phone: true, address: true, contactName: true, isActive: true, lastLoginAt: true, createdAt: true },
+    }),
+  ]);
+
+  sendPaginated(res, data, { total, page, limit, totalPages: Math.ceil(total / limit) });
+});
+
+export const getHealthPartner = asyncHandler(async (req: Request, res: Response) => {
+  const partner = await prisma.healthPartner.findUnique({
+    where: { id: req.params.id as string },
+    select: { id: true, companyName: true, email: true, phone: true, address: true, contactName: true, isActive: true, lastLoginAt: true, createdAt: true },
+  });
+  if (!partner) throw AppError.notFound('Gestionnaire santé introuvable');
+  sendSuccess(res, partner);
+});
+
+export const createHealthPartner = asyncHandler(async (req: Request, res: Response) => {
+  const { companyName, email, password, phone, address, contactName } = req.body;
+  if (!companyName || !email || !password) {
+    throw AppError.badRequest('companyName, email et password sont requis');
+  }
+
+  const existing = await prisma.healthPartner.findUnique({ where: { email } });
+  if (existing) throw AppError.conflict('Cet email est déjà utilisé');
+
+  const passwordHash = await bcrypt.hash(password, 12);
+
+  const partner = await prisma.healthPartner.create({
+    data: { companyName, email, passwordHash, phone: phone ?? null, address: address ?? null, contactName: contactName ?? null },
+    select: { id: true, companyName: true, email: true, phone: true, address: true, contactName: true, isActive: true, createdAt: true },
+  });
+
+  sendCreated(res, partner, 'Gestionnaire santé créé');
+});
+
+export const updateHealthPartner = asyncHandler(async (req: Request, res: Response) => {
+  const { companyName, phone, address, contactName, isActive, password } = req.body;
+
+  const partner = await prisma.healthPartner.findUnique({ where: { id: req.params.id as string } });
+  if (!partner) throw AppError.notFound('Gestionnaire santé introuvable');
+
+  const data: Record<string, unknown> = {};
+  if (companyName !== undefined) data.companyName = companyName;
+  if (phone !== undefined) data.phone = phone;
+  if (address !== undefined) data.address = address;
+  if (contactName !== undefined) data.contactName = contactName;
+  if (isActive !== undefined) data.isActive = isActive;
+  if (password) data.passwordHash = await bcrypt.hash(password, 12);
+
+  const updated = await prisma.healthPartner.update({
+    where: { id: req.params.id as string },
+    data,
+    select: { id: true, companyName: true, email: true, phone: true, address: true, contactName: true, isActive: true, createdAt: true },
+  });
+
+  sendSuccess(res, updated, 'Gestionnaire santé mis à jour');
+});
+
+export const toggleHealthPartner = asyncHandler(async (req: Request, res: Response) => {
+  const partner = await prisma.healthPartner.findUnique({ where: { id: req.params.id as string } });
+  if (!partner) throw AppError.notFound('Gestionnaire santé introuvable');
+
+  const updated = await prisma.healthPartner.update({
+    where: { id: req.params.id as string },
+    data: { isActive: !partner.isActive },
+    select: { id: true, companyName: true, isActive: true },
+  });
+
+  sendSuccess(res, updated, `Partenaire ${updated.isActive ? 'activé' : 'désactivé'}`);
+});
+
+export const deleteHealthPartner = asyncHandler(async (req: Request, res: Response) => {
+  const partner = await prisma.healthPartner.findUnique({ where: { id: req.params.id as string } });
+  if (!partner) throw AppError.notFound('Gestionnaire santé introuvable');
+
+  await prisma.healthPartner.delete({ where: { id: req.params.id as string } });
+  sendSuccess(res, null, 'Gestionnaire santé supprimé');
+});
+
+// ─────────────────────────────────────────────
+// JOURNAL D'ACTIVITÉ (Audit logs)
+// ─────────────────────────────────────────────
+
+/**
+ * Liste les évènements du journal d'activité, paginés et filtrables.
+ * Filtres : actorType, action, resource, recherche (id/IP/agent), plage de dates.
+ */
+export const listAuditLogs = asyncHandler(async (req: Request, res: Response) => {
+  const page  = Math.max(1, parseInt((req.query.page as string)  || '1', 10));
+  const limit = Math.min(200, Math.max(1, parseInt((req.query.limit as string) || '25', 10)));
+  const skip  = (page - 1) * limit;
+
+  const actorType = (req.query.actorType as string) || '';
+  const action    = (req.query.action    as string) || '';
+  const resource  = (req.query.resource  as string) || '';
+  const search    = (req.query.search    as string) || '';
+  const dateFrom  = (req.query.dateFrom  as string) || '';
+  const dateTo    = (req.query.dateTo    as string) || '';
+
+  const where: Record<string, unknown> = {};
+  if (actorType) where.actorType = actorType;
+  if (action)    where.action    = action;
+  if (resource)  where.resource  = resource;
+
+  if (dateFrom || dateTo) {
+    where.createdAt = {
+      ...(dateFrom && { gte: new Date(dateFrom) }),
+      ...(dateTo   && { lte: new Date(`${dateTo}T23:59:59.999Z`) }),
+    };
+  }
+
+  if (search) {
+    (where as Record<string, unknown>).OR = [
+      { actorId:    { contains: search, mode: 'insensitive' } },
+      { actorRole:  { contains: search, mode: 'insensitive' } },
+      { resourceId: { contains: search, mode: 'insensitive' } },
+      { ipAddress:  { contains: search, mode: 'insensitive' } },
+      { userAgent:  { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [items, total] = await Promise.all([
+    prisma.auditLog.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.auditLog.count({ where }),
+  ]);
+
+  // Enrichissement : on tente de récupérer un nom lisible pour chaque actorId
+  // afin d'afficher "Marie Dupont" plutôt qu'un cuid dans le tableau.
+  const adminIds  = [...new Set(items.filter((i) => i.actorType === 'admin' || i.actorType === 'gestionnaire').map((i) => i.actorId))];
+  const clientIds = [...new Set(items.filter((i) => i.actorType === 'client').map((i) => i.actorId))];
+  const partnerIds = [...new Set(items.filter((i) => i.actorType === 'partenaire').map((i) => i.actorId))];
+
+  const [admins, clients, partners] = await Promise.all([
+    adminIds.length
+      ? prisma.adminUser.findMany({
+          where: { id: { in: adminIds } },
+          select: { id: true, fullName: true, email: true },
+        })
+      : Promise.resolve([]),
+    clientIds.length
+      ? prisma.client.findMany({
+          where: { id: { in: clientIds } },
+          select: { id: true, fullName: true, phone: true },
+        })
+      : Promise.resolve([]),
+    partnerIds.length
+      ? prisma.healthPartner.findMany({
+          where: { id: { in: partnerIds } },
+          select: { id: true, companyName: true, email: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const adminMap   = new Map(admins.map((a) => [a.id, { name: a.fullName, identifier: a.email }]));
+  const clientMap  = new Map(clients.map((c) => [c.id, { name: c.fullName, identifier: c.phone }]));
+  const partnerMap = new Map(partners.map((p) => [p.id, { name: p.companyName, identifier: p.email }]));
+
+  const enriched = items.map((item) => {
+    let actorName: string | null = null;
+    let actorIdentifier: string | null = null;
+    if (item.actorType === 'admin' || item.actorType === 'gestionnaire') {
+      const a = adminMap.get(item.actorId);
+      if (a) { actorName = a.name; actorIdentifier = a.identifier; }
+    } else if (item.actorType === 'client') {
+      const c = clientMap.get(item.actorId);
+      if (c) { actorName = c.name; actorIdentifier = c.identifier; }
+    } else if (item.actorType === 'partenaire') {
+      const p = partnerMap.get(item.actorId);
+      if (p) { actorName = p.name; actorIdentifier = p.identifier; }
+    }
+    return { ...item, actorName, actorIdentifier };
+  });
+
+  sendPaginated(res, enriched, {
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit) || 1,
+  });
+});
+
+/**
+ * Renvoie les listes de valeurs distinctes (actions, ressources, types d'acteur)
+ * pour alimenter les selects de filtre côté frontend.
+ */
+export const getAuditLogFacets = asyncHandler(async (_req: Request, res: Response) => {
+  const [actions, resources, actorTypes] = await Promise.all([
+    prisma.auditLog.findMany({ distinct: ['action'],    select: { action: true },    orderBy: { action: 'asc' } }),
+    prisma.auditLog.findMany({ distinct: ['resource'],  select: { resource: true },  orderBy: { resource: 'asc' } }),
+    prisma.auditLog.findMany({ distinct: ['actorType'], select: { actorType: true }, orderBy: { actorType: 'asc' } }),
+  ]);
+
+  sendSuccess(res, {
+    actions:    actions.map((a) => a.action),
+    resources:  resources.map((r) => r.resource),
+    actorTypes: actorTypes.map((t) => t.actorType),
+  });
 });

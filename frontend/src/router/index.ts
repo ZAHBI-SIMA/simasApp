@@ -27,6 +27,7 @@ const router = createRouter({
         { path: 'login', name: 'Login', component: () => import('@/views/auth/ClientLoginView.vue'), meta: { guest: true } },
         { path: 'admin/login', name: 'AdminLogin', component: () => import('@/views/auth/AdminLoginView.vue'), meta: { guest: true } },
         { path: 'gestionnaire/login', name: 'GestionnaireLogin', component: () => import('@/views/auth/GestionnaireLoginView.vue'), meta: { guest: true } },
+        { path: 'partenaire/login', name: 'PartenaireLogin', component: () => import('@/views/auth/PartenaireLoginView.vue'), meta: { guest: true } },
         { path: 'change-password', name: 'ChangePassword', component: () => import('@/views/auth/ChangePasswordView.vue'), meta: { requiresAuth: true } },
       ],
     },
@@ -82,6 +83,19 @@ const router = createRouter({
       ],
     },
 
+    // ── Portail Partenaire (RelaxSanté externe) ───────────────────────────────
+    {
+      path: '/partenaire',
+      component: () => import('@/layouts/PartenaireLayout.vue'),
+      meta: { requiresAuth: true, requiresPartenaire: true },
+      children: [
+        { path: '', redirect: { name: 'PartenaireDashboard' } },
+        { path: 'dashboard', name: 'PartenaireDashboard', component: () => import('@/views/partenaire/DashboardView.vue') },
+        { path: 'souscriptions', name: 'PartenaireSubscriptions', component: () => import('@/views/partenaire/SubscriptionsView.vue') },
+        { path: 'souscriptions/:id', name: 'PartenaireSubscriptionDetail', component: () => import('@/views/partenaire/SubscriptionDetailView.vue') },
+      ],
+    },
+
     // ── Erreurs ──────────────────────────────────────────────────────────────
     { path: '/403', name: 'Forbidden', component: () => import('@/views/errors/ForbiddenView.vue') },
     { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/errors/NotFoundView.vue') },
@@ -99,10 +113,12 @@ router.beforeEach((to) => {
   if (to.meta.requiresClient && auth.isAuthenticated && !auth.isClient) return '/403';
   if (to.meta.requiresAdmin && auth.isAuthenticated && !auth.isAdmin) return '/403';
   if (to.meta.requiresGestionnaire && auth.isAuthenticated && !auth.isGestionnaire) return '/403';
+  if (to.meta.requiresPartenaire && auth.isAuthenticated && !auth.isPartenaire) return '/403';
 
   if (to.meta.guest && auth.isAuthenticated) {
     if (auth.isAdmin) return '/admin/dashboard';
     if (auth.isGestionnaire) return '/gestionnaire/dashboard';
+    if (auth.isPartenaire) return '/partenaire/dashboard';
     return '/client/dashboard';
   }
 

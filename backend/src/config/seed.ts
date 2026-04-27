@@ -8,6 +8,9 @@ const ADMIN_PASSWORD = 'Admin@2026';
 const GESTIONNAIRE_EMAIL = 'gestionnaire@gmail.com';
 const GESTIONNAIRE_PASSWORD = 'gest@123';
 
+const PARTENAIRE_EMAIL = 'partenaire@sante.ci';
+const PARTENAIRE_PASSWORD = 'partenaire@123';
+
 // ── Produits ──────────────────────────────────────────────────────────────────
 const products = [
   {
@@ -656,6 +659,42 @@ const formulasByProduct = {
   ],
 };
 
+const createTestPartenaire = async () => {
+  const passwordHash = await bcrypt.hash(PARTENAIRE_PASSWORD, 12);
+  await prisma.healthPartner.upsert({
+    where: { email: PARTENAIRE_EMAIL },
+    update: { companyName: 'Gestionnaire Santé Test', passwordHash, isActive: true },
+    create: {
+      email: PARTENAIRE_EMAIL,
+      companyName: 'Gestionnaire Santé Test',
+      passwordHash,
+      contactName: 'Contact Test',
+      phone: '+225 00 00 00 00 00',
+      isActive: true,
+    },
+  });
+};
+
+const createGestionnaireUser = async () => {
+  const passwordHash = await bcrypt.hash(GESTIONNAIRE_PASSWORD, 12);
+  await prisma.adminUser.upsert({
+    where: { email: GESTIONNAIRE_EMAIL },
+    update: {
+      fullName: 'Gestionnaire RelaxSanté',
+      passwordHash,
+      role: 'GESTIONNAIRE_SANTE',
+      isActive: true,
+    },
+    create: {
+      email: GESTIONNAIRE_EMAIL,
+      fullName: 'Gestionnaire RelaxSanté',
+      passwordHash,
+      role: 'GESTIONNAIRE_SANTE',
+      isActive: true,
+    },
+  });
+};
+
 const createAdminUser = async () => {
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
 
@@ -807,11 +846,13 @@ const createHealthRiskData = async () => {
 const main = async () => {
   console.log('Séeding de la base de données...');
   await createAdminUser();
+  await createGestionnaireUser();
+  await createTestPartenaire();
   await createProductData();
   await createHealthRiskData();
 
   console.log(
-    `✅ Séeding complété : ${products.length} produits, ${HEALTH_PATHOLOGIES.length} pathologies, ${HEALTH_COMBINATIONS.length} combinaisons et utilisateur admin '${ADMIN_EMAIL}' ajoutés.`,
+    `✅ Séeding complété : ${products.length} produits, admin '${ADMIN_EMAIL}', gestionnaire '${GESTIONNAIRE_EMAIL}', partenaire test '${PARTENAIRE_EMAIL}' ajoutés.`,
   );
   process.exit(0);
 };

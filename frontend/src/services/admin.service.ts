@@ -185,6 +185,31 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export type AuditActorType = 'client' | 'admin' | 'gestionnaire' | 'partenaire' | 'anonymous';
+
+export interface AuditLog {
+  id: string;
+  actorId: string;
+  actorType: AuditActorType;
+  actorRole: string | null;
+  action: string;
+  resource: string;
+  resourceId: string | null;
+  metadata: Record<string, unknown> | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  // Champs enrichis côté backend
+  actorName: string | null;
+  actorIdentifier: string | null;
+}
+
+export interface AuditLogFacets {
+  actions: string[];
+  resources: string[];
+  actorTypes: string[];
+}
+
 export type PartnerType   = 'DISTRIBUTOR' | 'PROVIDER';
 export type PartnerStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
 
@@ -444,5 +469,23 @@ export const adminService = {
     data: Partial<{ fullName: string; role: AdminRole; isActive: boolean; password: string }>,
   ): Promise<ApiResponse<AdminUser>> {
     return api.patch(`/admin/users/${id}`, data);
+  },
+
+  // Journal d'activité
+  listAuditLogs(params?: {
+    page?: number;
+    limit?: number;
+    actorType?: AuditActorType | '';
+    action?: string;
+    resource?: string;
+    search?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }): Promise<PaginatedResponse<AuditLog>> {
+    return api.get('/admin/audit-logs', { params });
+  },
+
+  getAuditLogFacets(): Promise<ApiResponse<AuditLogFacets>> {
+    return api.get('/admin/audit-logs/facets');
   },
 };

@@ -58,10 +58,20 @@ export const requireClient = (req: AuthRequest, _res: Response, next: NextFuncti
 };
 
 /**
- * Guard spécifique gestionnaire santé (portail RelaxSanté).
+ * Guard spécifique gestionnaire santé interne (portail RelaxSanté).
  */
 export const requireGestionnaire = (req: AuthRequest, _res: Response, next: NextFunction): void => {
   if (!req.user || req.user.type !== 'gestionnaire') {
+    throw AppError.forbidden('Accès réservé aux gestionnaires santé');
+  }
+  next();
+};
+
+/**
+ * Guard spécifique gestionnaire santé externe (entreprises RelaxSanté).
+ */
+export const requirePartenaire = (req: AuthRequest, _res: Response, next: NextFunction): void => {
+  if (!req.user || req.user.type !== 'partenaire') {
     throw AppError.forbidden('Accès réservé aux gestionnaires santé');
   }
   next();

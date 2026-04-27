@@ -441,6 +441,28 @@ model AdminNotification {
 }
 
 // ─────────────────────────────────────────────
+// HEALTH PARTNERS (Entreprises gestionnaires RelaxSanté)
+// ─────────────────────────────────────────────
+
+model HealthPartner {
+  id           String   @id @default(cuid())
+  companyName  String
+  email        String   @unique
+  passwordHash String
+  phone        String?
+  address      String?
+  contactName  String?
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+  @@map("health_partners")
+}
+
+// ─────────────────────────────────────────────
 // PARTNERS (Distributeurs & Prestataires)
 // ─────────────────────────────────────────────
 
