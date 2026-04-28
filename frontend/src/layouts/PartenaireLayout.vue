@@ -69,6 +69,7 @@
       <header class="navbar" role="banner">
         <h1 class="navbar-title">{{ currentPageTitle }}</h1>
         <div class="navbar-user">
+          <NotificationBell />
           <span class="navbar-badge">RelaxSanté</span>
           <div class="navbar-separator" aria-hidden="true"></div>
           <span class="navbar-name">{{ authStore.partenaireUser?.companyName }}</span>
@@ -88,6 +89,7 @@
 import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
+import NotificationBell from '@/components/partenaire/NotificationBell.vue';
 import logoFull from '@/assets/logosim.webp';
 import logoCompact from '@/assets/logobr.webp';
 
@@ -101,6 +103,7 @@ const PAGE_TITLES: Record<string, string> = {
   PartenaireProspects: 'Prospects',
   PartenaireSubscriptions: 'Souscriptions santé',
   PartenaireSubscriptionDetail: 'Détail de la souscription',
+  PartenaireNotifications: 'Notifications',
 };
 
 const currentPageTitle = computed(() => PAGE_TITLES[String(route.name)] || 'Partenaire');

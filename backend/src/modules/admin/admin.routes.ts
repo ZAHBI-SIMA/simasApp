@@ -40,6 +40,8 @@ import {
   deleteHealthPartner,
   listAuditLogs,
   getAuditLogFacets,
+  listProspects,
+  getProspectsStats,
 } from './admin.controller';
 import notificationsRoutes from '../notifications/notifications.routes';
 
@@ -58,6 +60,10 @@ router.get('/contracts', listContracts);
 
 // ── Clients ────────────────────────────────────────────────────────────────────
 router.get('/clients', listClients);
+
+// ── Prospects ─────────────────────────────────────────────────────────────────
+router.get('/prospects', listProspects);
+router.get('/prospects/stats', getProspectsStats);
 
 // ── Souscriptions ──────────────────────────────────────────────────────────────
 router.get('/subscriptions', listSubscriptions);

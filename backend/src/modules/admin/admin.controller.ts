@@ -918,6 +918,93 @@ export const updateAdminUser = asyncHandler(async (req: Request, res: Response) 
 });
 
 // ─────────────────────────────────────────────
+// PROSPECTS (souscriptions non finalisées)
+// ─────────────────────────────────────────────
+
+const PROSPECT_STATUSES = ['DRAFT', 'PENDING_MEDICAL_REVIEW', 'PENDING_PAYMENT', 'NOT_ELIGIBLE'] as const;
+
+export const listProspects = asyncHandler(async (req: Request, res: Response) => {
+  const page   = Math.max(1, parseInt(String(req.query.page  || '1')));
+  const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'))));
+  const skip   = (page - 1) * limit;
+  const search = typeof req.query.search   === 'string' ? req.query.search.trim()  : '';
+  const status = typeof req.query.status   === 'string' ? req.query.status         : '';
+  const category = typeof req.query.category === 'string' ? req.query.category     : '';
+
+  const where: Record<string, unknown> = {
+    status: status && PROSPECT_STATUSES.includes(status as any)
+      ? status
+      : { in: PROSPECT_STATUSES },
+  };
+
+  if (category) where.product = { category };
+
+  if (search) {
+    where.OR = [
+      { subscriberName:  { contains: search, mode: 'insensitive' } },
+      { subscriberPhone: { contains: search } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.subscription.findMany({
+      where,
+      include: {
+        product: { select: { id: true, name: true, slug: true, category: true, accentColor: true } },
+        formula: { select: { id: true, name: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.subscription.count({ where }),
+  ]);
+
+  // Stats agrégées retournées dans le même appel
+  const [byStatus, byCategory] = await Promise.all([
+    prisma.subscription.groupBy({
+      by: ['status'],
+      where: { status: { in: PROSPECT_STATUSES as any } },
+      _count: true,
+    }),
+    prisma.subscription.groupBy({
+      by: ['productId'],
+      where: { status: { in: PROSPECT_STATUSES as any } },
+      _count: true,
+    }),
+  ]);
+
+  sendPaginated(res, data, { total, page, limit, totalPages: Math.ceil(total / limit) });
+});
+
+export const getProspectsStats = asyncHandler(async (_req: Request, res: Response) => {
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const [total, pendingPayment, pendingMedical, draft, notEligible, thisMonth, products] = await Promise.all([
+    prisma.subscription.count({ where: { status: { in: PROSPECT_STATUSES as any } } }),
+    prisma.subscription.count({ where: { status: 'PENDING_PAYMENT' } }),
+    prisma.subscription.count({ where: { status: 'PENDING_MEDICAL_REVIEW' } }),
+    prisma.subscription.count({ where: { status: 'DRAFT' } }),
+    prisma.subscription.count({ where: { status: 'NOT_ELIGIBLE' } }),
+    prisma.subscription.count({ where: { status: { in: PROSPECT_STATUSES as any }, createdAt: { gte: startOfMonth } } }),
+    prisma.subscription.groupBy({
+      by: ['productId'],
+      where: { status: { in: PROSPECT_STATUSES as any } },
+      _count: { _all: true },
+    }),
+  ]);
+
+  // Total contrats émis pour le taux de conversion
+  const issued = await prisma.subscription.count({ where: { contractNumber: { not: null } } });
+
+  sendSuccess(res, {
+    total, pendingPayment, pendingMedical, draft, notEligible, thisMonth,
+    conversionRate: total + issued > 0 ? Math.round((issued / (total + issued)) * 100) : 0,
+  });
+});
+
+// ─────────────────────────────────────────────
 // GESTIONNAIRES SANTÉ (HealthPartner)
 // ─────────────────────────────────────────────
 

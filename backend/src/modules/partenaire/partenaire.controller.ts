@@ -1,14 +1,18 @@
 import { Response } from 'express';
 import { prisma } from '../../config/database';
 import { asyncHandler } from '../../shared/asyncHandler';
-import { sendSuccess } from '../../shared/response';
+import { sendSuccess, sendPaginated } from '../../shared/response';
 import { AppError } from '../../shared/errors';
 import { parsePagination, AuthRequest } from '../../types';
 
+// Filtre commun à toutes les requêtes sur les souscriptions santé actives
 const healthWhere = {
   product: { category: 'health' },
   status: 'ACTIVE' as const,
 };
+
+// Filtre pour les prospects : santé, non finalisés (pas ACTIVE/SUSPENDED/EXPIRED/CANCELLED)
+const PROSPECT_STATUSES = ['DRAFT', 'PENDING_MEDICAL_REVIEW', 'PENDING_PAYMENT', 'NOT_ELIGIBLE'] as const;
 
 const subInclude = {
   product: { select: { id: true, name: true, slug: true } },
@@ -25,21 +29,65 @@ function generatePoliceNumber(count: number): string {
 
 export const getStats = asyncHandler(async (_req: AuthRequest, res: Response) => {
   const now = new Date();
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfDay   = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [pending, issuedTotal, issuedToday, issuedThisMonth] = await Promise.all([
+  const healthCategory = { product: { category: 'health' } };
+
+  // IDs produits santé — nécessaires pour les sinistres (pas de FK directe)
+  const healthProducts = await prisma.product.findMany({
+    where: { category: 'health' },
+    select: { id: true },
+  });
+  const healthProductIds = healthProducts.map(p => p.id);
+
+  const contractIssuedFilter = { ...healthWhere, contractNumber: { not: null as string | null } };
+
+  const [
+    pending,
+    issuedTotal,
+    issuedToday,
+    issuedThisMonth,
+    prospectsTotal,
+    prospectsPendingPayment,
+    prospectsThisMonth,
+    sinistresTotal,
+    sinistresThisMonth,
+    clientsTotal,
+  ] = await Promise.all([
+    // Cotations : ACTIVE sans contrat émis
     prisma.subscription.count({ where: { ...healthWhere, contractNumber: null } }),
-    prisma.subscription.count({ where: { ...healthWhere, NOT: { contractNumber: null } } }),
+    // Contrats émis
+    prisma.subscription.count({ where: contractIssuedFilter }),
+    prisma.subscription.count({ where: { ...contractIssuedFilter, updatedAt: { gte: startOfDay } } }),
+    prisma.subscription.count({ where: { ...contractIssuedFilter, updatedAt: { gte: startOfMonth } } }),
+    // Prospects
+    prisma.subscription.count({ where: { ...healthCategory, status: { in: PROSPECT_STATUSES as any } } }),
+    prisma.subscription.count({ where: { ...healthCategory, status: 'PENDING_PAYMENT' } }),
     prisma.subscription.count({
-      where: { ...healthWhere, NOT: { contractNumber: null }, updatedAt: { gte: startOfDay } },
+      where: { ...healthCategory, status: { in: PROSPECT_STATUSES as any }, createdAt: { gte: startOfMonth } },
     }),
-    prisma.subscription.count({
-      where: { ...healthWhere, NOT: { contractNumber: null }, updatedAt: { gte: startOfMonth } },
+    // Sinistres santé
+    prisma.claim.count({ where: { productId: { in: healthProductIds } } }),
+    prisma.claim.count({ where: { productId: { in: healthProductIds }, createdAt: { gte: startOfMonth } } }),
+    // Clients avec au moins un contrat santé actif
+    prisma.client.count({
+      where: { subscriptions: { some: { ...healthWhere, contractNumber: { not: null } } } },
     }),
   ]);
 
-  sendSuccess(res, { pending, issuedTotal, issuedToday, issuedThisMonth });
+  sendSuccess(res, {
+    pending,
+    issuedTotal,
+    issuedToday,
+    issuedThisMonth,
+    prospectsTotal,
+    prospectsPendingPayment,
+    prospectsThisMonth,
+    sinistresTotal,
+    sinistresThisMonth,
+    clientsTotal,
+  });
 });
 
 // ── Liste souscriptions santé ─────────────────────────────────────────────────
@@ -61,12 +109,7 @@ export const listSubscriptions = asyncHandler(async (req: AuthRequest, res: Resp
     prisma.subscription.count({ where: { ...healthWhere, ...contractFilter } }),
   ]);
 
-  sendSuccess(res, data, undefined, {
-    total,
-    page: Math.floor(skip / take) + 1,
-    limit: take,
-    totalPages: Math.ceil(total / take),
-  } as any);
+  sendPaginated(res, data, { total, page: Math.floor(skip / take) + 1, limit: take, totalPages: Math.ceil(total / take) });
 });
 
 // ── Détail souscription ───────────────────────────────────────────────────────
@@ -85,38 +128,36 @@ export const getSubscription = asyncHandler(async (req: AuthRequest, res: Respon
   sendSuccess(res, sub);
 });
 
-// ── Liste des prospects (souscriptions incomplètes) ─────────────────────────────
+// ── Liste des prospects (personnes entrées dans le tunnel sans finaliser) ─────
 
 export const listProspects = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { skip, take } = parsePagination(req.query);
-  const searchTerm = req.query.search?.toString().toLowerCase() || '';
+  const search  = typeof req.query.search  === 'string' ? req.query.search.trim()  : '';
+  const statusFilter = typeof req.query.status === 'string' ? req.query.status : '';
 
-  // Prospects = souscriptions sans contrat émis ET sans paiement finalisé
-  // ou celles en DRAFT/PENDING_PAYMENT/NOT_ELIGIBLE
+  // NB: on N'utilise PAS healthWhere ici car il contient status:'ACTIVE'
+  // On compose manuellement le filtre produit santé + statuts prospects
   const where: any = {
-    ...healthWhere,
-    contractNumber: null,
-    OR: [
-      { status: 'DRAFT' },
-      { status: 'PENDING_PAYMENT' },
-      { status: 'NOT_ELIGIBLE' },
-    ],
+    product: { category: 'health' },
+    status: statusFilter && PROSPECT_STATUSES.includes(statusFilter as any)
+      ? statusFilter
+      : { in: PROSPECT_STATUSES },
   };
 
-  // Filtrage par recherche (nom ou téléphone du souscripteur)
-  if (searchTerm) {
-    where.AND = {
-      OR: [
-        { subscriberName: { contains: searchTerm, mode: 'insensitive' } },
-        { subscriberPhone: { contains: searchTerm } },
-      ],
-    };
+  if (search) {
+    where.OR = [
+      { subscriberName: { contains: search, mode: 'insensitive' } },
+      { subscriberPhone: { contains: search } },
+    ];
   }
 
   const [data, total] = await Promise.all([
     prisma.subscription.findMany({
       where,
-      include: subInclude,
+      include: {
+        ...subInclude,
+        // Inclure les infos de paiement pour afficher la progression
+      },
       orderBy: { createdAt: 'desc' },
       skip,
       take,
@@ -124,12 +165,7 @@ export const listProspects = asyncHandler(async (req: AuthRequest, res: Response
     prisma.subscription.count({ where }),
   ]);
 
-  sendSuccess(res, data, undefined, {
-    total,
-    page: Math.floor(skip / take) + 1,
-    limit: take,
-    totalPages: Math.ceil(total / take),
-  } as any);
+  sendPaginated(res, data, { total, page: Math.floor(skip / take) + 1, limit: take, totalPages: Math.ceil(total / take) });
 });
 
 // ── Émettre le contrat ────────────────────────────────────────────────────────
@@ -169,4 +205,249 @@ export const issueContract = asyncHandler(async (req: AuthRequest, res: Response
   });
 
   sendSuccess(res, updated, 'Contrat émis avec succès');
+});
+
+// ── Cotations (ACTIVE, contrat pas encore émis) ───────────────────────────────
+
+export const listCotations = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { skip, take } = parsePagination(req.query);
+  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+
+  const where: any = {
+    product: { category: 'health' },
+    status: 'ACTIVE',
+    contractNumber: null,
+  };
+  if (search) {
+    where.OR = [
+      { subscriberName: { contains: search, mode: 'insensitive' } },
+      { subscriberPhone: { contains: search } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.subscription.findMany({
+      where,
+      include: {
+        ...subInclude,
+        client: { select: { id: true, fullName: true, phone: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+      skip,
+      take,
+    }),
+    prisma.subscription.count({ where }),
+  ]);
+
+  sendPaginated(res, data, { total, page: Math.floor(skip / take) + 1, limit: take, totalPages: Math.ceil(total / take) });
+});
+
+// ── Contrats (ACTIVE, contrat émis — visible dans l'espace client) ────────────
+
+export const listContrats = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { skip, take } = parsePagination(req.query);
+  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+
+  const where: any = {
+    product: { category: 'health' },
+    status: 'ACTIVE',
+    contractNumber: { not: null },
+  };
+  if (search) {
+    where.OR = [
+      { subscriberName:  { contains: search, mode: 'insensitive' } },
+      { subscriberPhone: { contains: search } },
+      { contractNumber:  { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.subscription.findMany({
+      where,
+      include: {
+        ...subInclude,
+        client: { select: { id: true, fullName: true, phone: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+      skip,
+      take,
+    }),
+    prisma.subscription.count({ where }),
+  ]);
+
+  sendPaginated(res, data, { total, page: Math.floor(skip / take) + 1, limit: take, totalPages: Math.ceil(total / take) });
+});
+
+// ── Sinistres santé (lecture seule pour le partenaire) ────────────────────────
+
+export const listClaims = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { skip, take } = parsePagination(req.query);
+  const search       = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+  const statusFilter = typeof req.query.status === 'string' ? req.query.status        : '';
+
+  const healthProducts = await prisma.product.findMany({
+    where: { category: 'health' },
+    select: { id: true },
+  });
+  const healthProductIds = healthProducts.map(p => p.id);
+
+  const where: any = { productId: { in: healthProductIds } };
+  if (statusFilter) where.status = statusFilter;
+  if (search) {
+    where.OR = [
+      { claimNumber:    { contains: search, mode: 'insensitive' } },
+      { contractNumber: { contains: search, mode: 'insensitive' } },
+      { nature:         { contains: search, mode: 'insensitive' } },
+      { client: { fullName: { contains: search, mode: 'insensitive' } } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.claim.findMany({
+      where,
+      include: {
+        client: { select: { id: true, fullName: true, phone: true, email: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take,
+    }),
+    prisma.claim.count({ where }),
+  ]);
+
+  sendPaginated(res, data, { total, page: Math.floor(skip / take) + 1, limit: take, totalPages: Math.ceil(total / take) });
+});
+
+export const getClaimDetail = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const id = req.params.id as string;
+
+  const healthProducts = await prisma.product.findMany({
+    where: { category: 'health' },
+    select: { id: true },
+  });
+  const healthProductIds = healthProducts.map(p => p.id);
+
+  const claim = await prisma.claim.findFirst({
+    where: { id, productId: { in: healthProductIds } },
+    include: {
+      client: { select: { id: true, fullName: true, phone: true, email: true, cniNumber: true } },
+      notes: {
+        where: { isInternal: false }, // Seulement les notes visibles par les partenaires
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+  });
+
+  if (!claim) throw AppError.notFound('Sinistre introuvable');
+  sendSuccess(res, claim);
+});
+
+// ── Clients santé (avec contrat actif, documents à jour) ─────────────────────
+
+export const listClients = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { skip, take } = parsePagination(req.query);
+  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+
+  const activeContractCondition = {
+    product: { category: 'health' },
+    status:  'ACTIVE' as const,
+    contractNumber: { not: null as string | null },
+  };
+
+  const where: any = {
+    subscriptions: { some: activeContractCondition },
+  };
+  if (search) {
+    where.OR = [
+      { fullName:  { contains: search, mode: 'insensitive' } },
+      { phone:     { contains: search } },
+      { cniNumber: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.client.findMany({
+      where,
+      select: {
+        id: true,
+        fullName: true,
+        phone: true,
+        email: true,
+        cniNumber: true,
+        cniFileUrl: true,
+        mustChangePassword: true,
+        createdAt: true,
+        subscriptions: {
+          where: activeContractCondition,
+          select: {
+            id: true,
+            contractNumber: true,
+            startDate: true,
+            endDate: true,
+            coverageType: true,
+            premiumPaid: true,
+            product: { select: { id: true, name: true, slug: true } },
+            formula:  { select: { id: true, name: true, coverageRate: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+        claims: {
+          select: { id: true, status: true, claimNumber: true },
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take,
+    }),
+    prisma.client.count({ where }),
+  ]);
+
+  sendPaginated(res, data, { total, page: Math.floor(skip / take) + 1, limit: take, totalPages: Math.ceil(total / take) });
+});
+
+export const getClientDetail = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const id = req.params.id as string;
+
+  const client = await prisma.client.findFirst({
+    where: {
+      id,
+      subscriptions: {
+        some: {
+          product: { category: 'health' },
+          status:  'ACTIVE',
+          contractNumber: { not: null },
+        },
+      },
+    },
+    select: {
+      id: true, fullName: true, phone: true, email: true,
+      cniNumber: true, cniFileUrl: true, activityType: true,
+      mustChangePassword: true, notifSms: true, notifWhatsapp: true, notifEmail: true,
+      createdAt: true,
+      subscriptions: {
+        where: { product: { category: 'health' } },
+        select: {
+          id: true, status: true, contractNumber: true,
+          startDate: true, endDate: true, coverageType: true,
+          premiumPaid: true, healthInsuredPersons: true,
+          product: { select: { id: true, name: true, slug: true } },
+          formula:  { select: { id: true, name: true, coverageRate: true } },
+          createdAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      },
+      claims: {
+        select: {
+          id: true, claimNumber: true, status: true,
+          nature: true, incidentDate: true, createdAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      },
+    },
+  });
+
+  if (!client) throw AppError.notFound('Client introuvable');
+  sendSuccess(res, client);
 });

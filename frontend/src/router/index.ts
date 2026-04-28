@@ -60,6 +60,7 @@ const router = createRouter({
         { path: 'products', name: 'AdminProducts', component: () => import('@/views/admin/ProductsView.vue') },
         { path: 'formulas', name: 'AdminFormulas', component: () => import('@/views/admin/FormulasView.vue') },
         { path: 'clients', name: 'AdminClients', component: () => import('@/views/admin/ClientsAdminView.vue') },
+        { path: 'prospects', name: 'AdminProspects', component: () => import('@/views/admin/ProspectsAdminView.vue') },
         { path: 'claims', name: 'AdminClaims', component: () => import('@/views/admin/ClaimsAdminView.vue') },
         { path: 'contracts', name: 'AdminContracts', component: () => import('@/views/admin/ContractsAdminView.vue') },
         { path: 'partners', name: 'AdminPartners', redirect: { name: 'AdminDistributors' } },
@@ -95,6 +96,7 @@ const router = createRouter({
         { path: 'prospects', name: 'PartenaireProspects', component: () => import('@/views/partenaire/ProspectsView.vue') },
         { path: 'souscriptions', name: 'PartenaireSubscriptions', component: () => import('@/views/partenaire/SubscriptionsView.vue') },
         { path: 'souscriptions/:id', name: 'PartenaireSubscriptionDetail', component: () => import('@/views/partenaire/SubscriptionDetailView.vue') },
+        { path: 'notifications', name: 'PartenaireNotifications', component: () => import('@/views/partenaire/NotificationsView.vue') },
       ],
     },
 
