@@ -142,23 +142,18 @@
           </div>
           <div class="trust-sep"></div>
           <div class="trust-logo-item">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#004B9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            <img src="@/assets/logos/fanaf.png" alt="FANAF" class="trust-logo-img trust-logo-img--real" />
             <span>FANAF</span>
           </div>
           <div class="trust-sep"></div>
           <div class="trust-logo-item">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#004B9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            <span>IAIS</span>
+            <img src="@/assets/logos/asaci.png" alt="ASACI" class="trust-logo-img trust-logo-img--real" />
+            <span>ASACI</span>
           </div>
           <div class="trust-sep"></div>
           <div class="trust-logo-item">
-            <img src="@/assets/wave-logo.svg" alt="Wave CI" class="trust-logo-img" />
-            <span>Wave CI</span>
-          </div>
-          <div class="trust-sep"></div>
-          <div class="trust-logo-item">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#004B9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-            <span>Mobile Money</span>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#004B9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/><line x1="5" y1="15" x2="9" y2="15"/><line x1="11" y1="15" x2="13" y2="15"/></svg>
+            <span>Paiement <span class="trust-dots">par</span> Mobile Money</span>
           </div>
         </div>
       </div>
@@ -505,7 +500,7 @@
         <div class="cta-actions">
           <a href="#produits" class="btn-gold cta-btn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6m-3-3v6M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
-            Commencer ma souscription
+            Je commence ma souscription
           </a>
           <a href="tel:+22527225519555" class="btn-white-outline cta-btn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.61 4.4 2 2 0 0 1 3.6 2.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.09 6.09l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
@@ -1241,6 +1236,11 @@ const advantages = [
 }
 
 .trust-logo-item:hover { opacity: 1; }
+
+.trust-dots {
+  font-weight: 400;
+  margin: 0 2px;
+}
 
 .trust-logo-img { width: 24px; height: 24px; object-fit: contain; }
 
