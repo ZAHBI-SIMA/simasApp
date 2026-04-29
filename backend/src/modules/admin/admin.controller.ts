@@ -426,7 +426,7 @@ export const listProducts = asyncHandler(async (_req: Request, res: Response) =>
 });
 
 export const createProduct = asyncHandler(async (req: Request, res: Response) => {
-  const { slug, name, description, accentColor, sortOrder } = req.body;
+  const { slug, name, description, accentColor, bannerImage, sortOrder } = req.body;
   if (!slug || !name || !description || !accentColor) {
     throw AppError.badRequest('slug, name, description et accentColor sont requis');
   }
@@ -435,14 +435,21 @@ export const createProduct = asyncHandler(async (req: Request, res: Response) =>
   if (existing) throw AppError.conflict('Ce slug existe déjà');
 
   const product = await prisma.product.create({
-    data: { slug, name, description, accentColor, sortOrder: sortOrder ?? 0 },
+    data: {
+      slug,
+      name,
+      description,
+      accentColor,
+      bannerImage: bannerImage ?? null,
+      sortOrder: sortOrder ?? 0,
+    },
   });
 
   sendCreated(res, product, 'Produit créé');
 });
 
 export const updateProduct = asyncHandler(async (req: Request, res: Response) => {
-  const { name, description, accentColor, sortOrder, isActive } = req.body;
+  const { name, description, accentColor, bannerImage, sortOrder, isActive } = req.body;
 
   const product = await prisma.product.findUnique({ where: { id: req.params.id as string } });
   if (!product) throw AppError.notFound('Produit introuvable');
@@ -453,6 +460,8 @@ export const updateProduct = asyncHandler(async (req: Request, res: Response) =>
       ...(name !== undefined && { name }),
       ...(description !== undefined && { description }),
       ...(accentColor !== undefined && { accentColor }),
+      // bannerImage peut être null (suppression) ou une string (nouvelle URL)
+      ...(bannerImage !== undefined && { bannerImage: bannerImage || null }),
       ...(sortOrder !== undefined && { sortOrder }),
       ...(isActive !== undefined && { isActive }),
     },

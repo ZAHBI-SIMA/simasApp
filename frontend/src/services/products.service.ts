@@ -37,6 +37,7 @@ export interface Product {
   name: string;
   description: string;
   accentColor: string;
+  bannerImage: string | null;
   isActive: boolean;
   sortOrder: number;
   category?: string;

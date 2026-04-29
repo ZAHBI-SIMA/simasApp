@@ -71,7 +71,17 @@
       "Bash(curl -s http://localhost:3000/api/auth/partenaire/login -X POST -H \"Content-Type: application/json\" -d '{\"email\":\"partenaire@sante.ci\",\"password\":\"partenaire@123\"}')",
       "Bash(curl -s http://localhost:5173/auth/partenaire/login)",
       "Bash(tee /tmp/vuetsc.log)",
-      "Bash(not exist *)"
+      "Bash(not exist *)",
+      "WebFetch(domain:preview.themeforest.net)",
+      "WebSearch",
+      "WebFetch(domain:themeforest.net)",
+      "WebFetch(domain:www.oceantheme.org)",
+      "WebFetch(domain:gplpackage.com)",
+      "WebFetch(domain:www.xyztheme.com)",
+      "WebFetch(domain:worldpressit.com)",
+      "Bash(dir \"C:\\\\Users\\\\HP\\\\Downloads\" /B /O-D)",
+      "Bash(dir \"C:\\\\Users\\\\HP\\\\Pictures\" /B /O-D)",
+      "PowerShell(cd \"C:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\SimasApp\\\\backend\"; $env:PRISMA_MIGRATE_SKIP_GENERATE = \"1\"; npx prisma migrate dev --name add_product_banner_image --create-only 2>&1)"
     ]
   }
 }

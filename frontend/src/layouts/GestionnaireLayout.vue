@@ -84,7 +84,8 @@
         <div class="navbar-user">
           <span class="navbar-badge">RelaxSanté</span>
           <div class="navbar-separator" aria-hidden="true"></div>
-          <span class="navbar-name">{{ authStore.gestionnaireUser?.fullName }}</span>
+          <AppNotificationBell />
+          <AppUserProfileMenu />
         </div>
       </header>
 
@@ -101,6 +102,8 @@
 import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
+import AppNotificationBell from '@/components/shared/AppNotificationBell.vue';
+import AppUserProfileMenu from '@/components/shared/AppUserProfileMenu.vue';
 import logoFull from '@/assets/logosim.webp';
 import logoCompact from '@/assets/logobr.webp';
 

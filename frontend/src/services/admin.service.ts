@@ -116,6 +116,7 @@ export interface Product {
   name: string;
   description: string;
   accentColor: string;
+  bannerImage: string | null;
   isActive: boolean;
   sortOrder: number;
   formulas: Array<{
@@ -310,6 +311,7 @@ export const adminService = {
     name: string;
     description: string;
     accentColor: string;
+    bannerImage?: string;
     sortOrder?: number;
   }): Promise<ApiResponse<Product>> {
     return api.post('/admin/products', data);
@@ -317,7 +319,7 @@ export const adminService = {
 
   updateProduct(
     id: string,
-    data: Partial<{ name: string; description: string; accentColor: string; sortOrder: number; isActive: boolean }>,
+    data: Partial<{ name: string; description: string; accentColor: string; bannerImage: string | null; sortOrder: number; isActive: boolean }>,
   ): Promise<ApiResponse<Product>> {
     return api.put(`/admin/products/${id}`, data);
   },

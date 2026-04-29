@@ -20,10 +20,11 @@ import PublicFooter from '@/components/layout/PublicFooter.vue';
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  overflow-x: hidden;
+  /* NE PAS mettre overflow ici — ça casse position:sticky sur le header */
 }
 
 .public-main {
   flex: 1;
+  overflow-x: hidden; /* bloque le scroll horizontal des éléments décoratifs */
 }
 </style>

@@ -32,7 +32,16 @@ export const listProducts = asyncHandler(async (_req: Request, res: Response) =>
   const products = await prisma.product.findMany({
     where: { isActive: true },
     orderBy: { sortOrder: 'asc' },
-    include: {
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      description: true,
+      accentColor: true,
+      bannerImage: true,
+      isActive: true,
+      sortOrder: true,
+      category: true,
       formulas: {
         where: { isActive: true, isPrivate: false },
         orderBy: { version: 'desc' },
@@ -51,7 +60,16 @@ export const getProductBySlug = asyncHandler(async (req: Request, res: Response)
 
   const product = await prisma.product.findUnique({
     where: { slug },
-    include: {
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      description: true,
+      accentColor: true,
+      bannerImage: true,
+      isActive: true,
+      sortOrder: true,
+      category: true,
       formulas: {
         where: { isActive: true, isPrivate: false },
         orderBy: { name: 'asc' },

@@ -104,10 +104,10 @@
       <header class="navbar" role="banner">
         <h1 class="navbar-title">{{ currentPageTitle }}</h1>
         <div class="navbar-user">
-          <NotificationBell />
           <span class="navbar-badge">RelaxSanté</span>
           <div class="navbar-separator" aria-hidden="true"></div>
-          <span class="navbar-name">{{ authStore.partenaireUser?.companyName }}</span>
+          <AppNotificationBell />
+          <AppUserProfileMenu />
         </div>
       </header>
 
@@ -124,7 +124,8 @@
 import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
-import NotificationBell from '@/components/partenaire/NotificationBell.vue';
+import AppNotificationBell from '@/components/shared/AppNotificationBell.vue';
+import AppUserProfileMenu from '@/components/shared/AppUserProfileMenu.vue';
 import logoFull from '@/assets/logosim.webp';
 import logoCompact from '@/assets/logobr.webp';
 

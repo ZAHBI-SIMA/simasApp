@@ -128,6 +128,19 @@
             </div>
           </div>
           <div class="form-row">
+            <label>Bannière image <span class="form-optional">(optionnel)</span></label>
+            <input
+              v-model="productForm.bannerImage"
+              type="url"
+              placeholder="https://exemple.com/image-produit.webp"
+            />
+            <p class="form-hint">URL d'une image de couverture affichée sur la carte produit du site vitrine.</p>
+            <!-- Aperçu si URL définie -->
+            <div v-if="productForm.bannerImage" class="banner-preview">
+              <img :src="productForm.bannerImage" alt="Aperçu bannière" class="banner-preview-img" />
+            </div>
+          </div>
+          <div class="form-row">
             <label>Ordre d'affichage</label>
             <input v-model.number="productForm.sortOrder" type="number" min="0" />
           </div>
@@ -213,6 +226,7 @@ const productForm = reactive({
   name: '',
   description: '',
   accentColor: '#F97316',
+  bannerImage: '',
   sortOrder: 0,
 });
 
@@ -222,6 +236,7 @@ const openProductModal = (p?: Product) => {
   productForm.name = p?.name ?? '';
   productForm.description = p?.description ?? '';
   productForm.accentColor = p?.accentColor ?? '#F97316';
+  productForm.bannerImage = p?.bannerImage ?? '';
   productForm.sortOrder = p?.sortOrder ?? 0;
   showProductModal.value = true;
 };
@@ -235,10 +250,18 @@ const saveProduct = async () => {
         name: productForm.name,
         description: productForm.description,
         accentColor: productForm.accentColor,
+        bannerImage: productForm.bannerImage || null,
         sortOrder: productForm.sortOrder,
       });
     } else {
-      await adminService.createProduct(productForm);
+      await adminService.createProduct({
+        slug: productForm.slug,
+        name: productForm.name,
+        description: productForm.description,
+        accentColor: productForm.accentColor,
+        bannerImage: productForm.bannerImage || undefined,
+        sortOrder: productForm.sortOrder,
+      });
     }
     closeProductModal();
     await loadProducts();
@@ -611,6 +634,22 @@ h1 { margin: 0; font-size: 1.5rem; color: #004B9C; }
 .form-hint { margin: 2px 0 0; font-size: var(--text-xs); color: var(--color-text-secondary); }
 .form-error { margin: 0; font-size: var(--text-sm); color: #ef4444; }
 .required { color: #ef4444; }
+.form-optional { font-size: var(--text-xs); color: var(--color-text-secondary); font-weight: 400; margin-left: 4px; }
+
+/* Aperçu bannière dans le modal */
+.banner-preview {
+  margin-top: var(--space-2);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  height: 120px;
+  border: 1px solid var(--color-border);
+}
+.banner-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 
 .color-row { display: flex; gap: var(--space-2); align-items: center; }
 .color-row input:first-child { flex: 1; }

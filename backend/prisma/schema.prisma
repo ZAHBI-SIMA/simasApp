@@ -63,6 +63,7 @@ model Product {
   name        String
   description String
   accentColor String   // #F97316 | #EAB308 | #EF4444 | #3B82F6
+  bannerImage String?  // URL de la bannière (image de couverture de la carte produit)
   isActive    Boolean  @default(false)
   sortOrder   Int      @default(0)
 
