@@ -28,7 +28,7 @@
         <div class="hero-content">
           <div class="hero-badge">
             <span class="badge-dot" aria-hidden="true"></span>
-            SIM Assurances Côte d'Ivoire · Agréé CIMA
+            SIM ASSURANCES Côte d'Ivoire · Agréé CIMA
           </div>
 
           <h1 class="hero-title">
@@ -137,7 +137,7 @@
         <p class="trust-label">Reconnu par</p>
         <div class="trust-logos">
           <div class="trust-logo-item">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#004B9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <img src="@/assets/logos/cima.png" alt="CIMA" class="trust-logo-img trust-logo-img--real" />
             <span>CIMA</span>
           </div>
           <div class="trust-sep"></div>
@@ -283,7 +283,7 @@
             <span class="title-accent">depuis plus de 20 ans</span>
           </h2>
           <p class="about-desc">
-            SIM Assurances est une compagnie d'assurance ivoirienne agréée par la CIMA, spécialisée dans les
+            SIM ASSURANCES est une compagnie d'assurance ivoirienne agréée par la CIMA, spécialisée dans les
             assurances santé, accident, vie et biens. Depuis notre création, nous accompagnons des milliers de
             familles et d'entreprises avec des solutions adaptées à leurs besoins réels.
           </p>
@@ -471,7 +471,7 @@
         <div class="adv-header">
           <div>
             <div class="section-label">Nos engagements</div>
-            <h2 class="section-title adv-title">Pourquoi choisir<br /><span class="title-accent">SIM Assurances ?</span></h2>
+            <h2 class="section-title adv-title">Pourquoi choisir<br /><span class="title-accent">SIM ASSURANCES ?</span></h2>
           </div>
           <a href="#produits" class="btn-primary-solid adv-cta">Commencer maintenant</a>
         </div>
@@ -499,7 +499,7 @@
         </div>
         <h2 class="cta-title">Prêt à vous protéger ?</h2>
         <p class="cta-subtitle">
-          Rejoignez plus de 15 000 assurés qui font confiance à SIM Assurances.<br />
+          Rejoignez plus de 15 000 assurés qui font confiance à SIM ASSURANCES.<br />
           Souscrivez en moins de 5 minutes, directement depuis votre téléphone.
         </p>
         <div class="cta-actions">
@@ -665,22 +665,22 @@ const stats = [
   {
     value: '15 000+',
     label: 'Assurés actifs',
-    icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#51AEE2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
   },
   {
     value: '20 ans',
     label: 'D\'expertise en assurance',
-    icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#51AEE2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+    icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
   },
   {
     value: '98%',
     label: 'Taux de satisfaction client',
-    icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#51AEE2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>`,
+    icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>`,
   },
   {
     value: '2 400+',
     label: 'Sinistres pris en charge',
-    icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#51AEE2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>`,
+    icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>`,
   },
 ];
 
@@ -709,7 +709,7 @@ const steps = [
 
 const testimonials = [
   {
-    text: 'Grâce à SIM Assurances, j\'ai pu soigner ma famille sans me ruiner. La prise en charge a été rapide et sans complications. Je recommande à tous !',
+    text: 'Grâce à SIM ASSURANCES, j\'ai pu soigner ma famille sans me ruiner. La prise en charge a été rapide et sans complications. Je recommande à tous !',
     name: 'Kouadio Jean-Marie',
     role: 'Gérant de commerce, Abidjan',
     stars: 5,
@@ -882,7 +882,7 @@ const advantages = [
 /* 1. HERO                                                                     */
 /* ════════════════════════════════════════════════════════════════════════════ */
 .hero {
-  background: linear-gradient(135deg, #001a3d 0%, #003580 50%, #004B9C 100%);
+  background: #004B9C;
   padding: 80px var(--space-6) 0;
   position: relative;
   overflow: hidden;
@@ -1198,8 +1198,9 @@ const advantages = [
 .trust-strip {
   background: #F1F5F9;
   padding: var(--space-6) var(--space-6);
-  border-bottom: 1px solid #E2E8F0;
+  /* pas de border-bottom : le pont de transition prend le relais */
 }
+
 
 .trust-strip-inner {
   max-width: var(--content-max-width);
@@ -1243,6 +1244,14 @@ const advantages = [
 
 .trust-logo-img { width: 24px; height: 24px; object-fit: contain; }
 
+/* Logo image réel — même taille que les icônes SVG */
+.trust-logo-img--real {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
 .trust-sep { width: 1px; height: 28px; background: #CBD5E1; }
 
 /* ════════════════════════════════════════════════════════════════════════════ */
@@ -1258,7 +1267,7 @@ const advantages = [
 
 /* ── Colonne gauche (navy) ── */
 .services-nav {
-  background: linear-gradient(160deg, #001228 0%, #002a6e 100%);
+  background: #004B9C;
   padding: 72px 48px;
   display: flex;
   flex-direction: column;
@@ -1648,7 +1657,7 @@ const advantages = [
 /* 5. STATS                                                                    */
 /* ════════════════════════════════════════════════════════════════════════════ */
 .stats-section {
-  background: linear-gradient(135deg, #0a1628 0%, #004B9C 100%);
+  background: #004B9C;
   padding: 80px var(--space-6);
   position: relative;
   overflow: hidden;
@@ -2124,7 +2133,7 @@ const advantages = [
 /* 10. CTA                                                                     */
 /* ════════════════════════════════════════════════════════════════════════════ */
 .cta-section {
-  background: linear-gradient(135deg, #001a3d 0%, #003580 60%, #004B9C 100%);
+  background: #004B9C;
   padding: 100px var(--space-6);
   position: relative;
   overflow: hidden;
@@ -2231,6 +2240,7 @@ const advantages = [
   .stats-inner { grid-template-columns: 1fr 1fr; gap: var(--space-4); }
   .steps-grid { grid-template-columns: 1fr; max-width: 400px; margin: 0 auto; }
   .services-layout { grid-template-columns: 1fr; }
+
   .services-nav { padding: 48px 24px; }
   .services-panel { padding: 48px 32px; }
   .panel-features { grid-template-columns: 1fr; }

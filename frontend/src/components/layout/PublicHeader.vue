@@ -8,14 +8,14 @@
           +225 27 22 55 19 55
         </a>
         <span class="topbar-sep" aria-hidden="true">|</span>
-        <a href="mailto:contact@sim-assurances.ci" class="topbar-link">
+        <a href="mailto:info@simassurances.com" class="topbar-link">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          contact@sim-assurances.ci
+          info@simassurances.com
         </a>
         <span class="topbar-sep" aria-hidden="true">|</span>
         <span class="topbar-link">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          Lun–Ven 8h–18h
+          Lun–Ven de 8h à 17h
         </span>
       </div>
       <div class="topbar-right">
@@ -39,8 +39,8 @@
   <header class="public-header" :class="{ 'public-header--scrolled': isScrolled }">
     <div class="header-inner">
       <!-- Logo -->
-      <RouterLink to="/" class="header-logo" aria-label="SIM Assurances – Retour à l'accueil">
-        <img src="@/assets/logo_sim.webp" alt="SIM Assurances" class="logo-image" />
+      <RouterLink to="/" class="header-logo" aria-label="SIM ASSURANCES – Retour à l'accueil">
+        <img src="@/assets/logo_sim.webp" alt="SIM ASSURANCES" class="logo-image" />
       </RouterLink>
 
       <!-- Navigation desktop -->
@@ -105,9 +105,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', handleScroll));
 <style scoped>
 /* ── Topbar ─────────────────────────────────────────────────────────────────── */
 .topbar {
-  background: #0a1628;
+  background: #000000;
   padding: 0 var(--space-6);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .topbar-inner {
@@ -180,7 +180,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', handleScroll));
 }
 
 .public-header--scrolled {
-  background: rgba(0, 35, 80, 0.97);
+  background: rgba(0, 75, 156, 0.97);
   backdrop-filter: blur(16px);
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
 }
@@ -345,10 +345,19 @@ onBeforeUnmount(() => window.removeEventListener('scroll', handleScroll));
 }
 
 @media (max-width: 640px) {
+  /* Topbar réduit en mobile */
+  .topbar-inner { height: 32px; }
+  .topbar-link  { font-size: 9.5px; gap: 4px; }
+  .topbar-link svg { width: 11px; height: 11px; }
+  .topbar-sep   { font-size: 9px; }
+
+  /* Masquer l'email et les horaires, garder uniquement le téléphone */
   .topbar-left .topbar-link:nth-child(3),
-  .topbar-left .topbar-link:nth-child(4),
-  .topbar-left .topbar-sep:nth-child(3),
+  .topbar-left .topbar-link:nth-child(5),
+  .topbar-left .topbar-sep:nth-child(2),
   .topbar-left .topbar-sep:nth-child(4) { display: none; }
-  .topbar-right .topbar-badge { display: none; }
+
+  /* Masquer badge CIMA et réseaux sociaux */
+  .topbar-right { display: none; }
 }
 </style>

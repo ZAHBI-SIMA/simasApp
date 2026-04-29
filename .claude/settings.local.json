@@ -81,7 +81,10 @@
       "WebFetch(domain:worldpressit.com)",
       "Bash(dir \"C:\\\\Users\\\\HP\\\\Downloads\" /B /O-D)",
       "Bash(dir \"C:\\\\Users\\\\HP\\\\Pictures\" /B /O-D)",
-      "PowerShell(cd \"C:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\SimasApp\\\\backend\"; $env:PRISMA_MIGRATE_SKIP_GENERATE = \"1\"; npx prisma migrate dev --name add_product_banner_image --create-only 2>&1)"
+      "PowerShell(cd \"C:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\SimasApp\\\\backend\"; $env:PRISMA_MIGRATE_SKIP_GENERATE = \"1\"; npx prisma migrate dev --name add_product_banner_image --create-only 2>&1)",
+      "PowerShell(New-Item -ItemType Directory -Path \"C:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\SimasApp\\\\frontend\\\\src\\\\assets\\\\logos\" -Force)",
+      "PowerShell(Copy-Item \"C:\\\\Users\\\\HP\\\\Downloads\\\\CIMA.png\" \"C:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\SimasApp\\\\frontend\\\\src\\\\assets\\\\logos\\\\cima.png\" -Force)",
+      "PowerShell(\"OK\")"
     ]
   }
 }

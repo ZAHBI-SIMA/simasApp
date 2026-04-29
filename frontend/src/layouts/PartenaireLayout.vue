@@ -3,7 +3,7 @@
     <!-- Sidebar -->
     <aside class="sidebar" role="navigation" aria-label="Navigation partenaire">
       <div class="sidebar-header">
-        <img :src="collapsed ? logoCompact : logoFull" alt="Logo SIM Assurances" class="sidebar-logo" />
+        <img :src="collapsed ? logoCompact : logoFull" alt="Logo SIM ASSURANCES" class="sidebar-logo" />
         <div class="sidebar-brand-section">
           <p class="sidebar-subtitle">Espace Partenaire</p>
         </div>

@@ -14,7 +14,7 @@ const logout = () => {
 <template>
   <div class="min-h-screen bg-gray-50">
     <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-      <img src="@/assets/logo_sim.webp" alt="Logo SIM Assurances" class="h-8 w-auto" />
+      <img src="@/assets/logo_sim.webp" alt="Logo SIM ASSURANCES" class="h-8 w-auto" />
       <div class="flex items-center gap-4">
         <span class="text-sm text-gray-600">Bonjour, {{ auth.user?.name }}</span>
         <button

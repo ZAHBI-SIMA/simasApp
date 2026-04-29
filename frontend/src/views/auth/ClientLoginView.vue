@@ -5,7 +5,7 @@
     <div class="login-left">
       <!-- Logo -->
       <div class="left-logo">
-        <img src="@/assets/logo_sim.webp" alt="SIM Assurances" class="logo-image" />
+        <img src="@/assets/logo_sim.webp" alt="SIM ASSURANCES" class="logo-image" />
       </div>
 
       <!-- Contenu central -->
@@ -19,7 +19,7 @@
       </div>
 
       <!-- Footer gauche -->
-      <p class="left-footer">© {{ year }} SIM Assurances CI — Agréé CIMA</p>
+      <p class="left-footer">© {{ year }} SIM ASSURANCES CI — Agréé CIMA</p>
     </div>
 
     <!-- ── Panneau droit ──────────────────────────────────────────────────── -->

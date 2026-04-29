@@ -2,7 +2,7 @@
   <div class="login-wrapper">
     <div class="login-card">
       <div class="login-header">
-        <img src="@/assets/logosim.webp" alt="SIM Assurances" class="login-logo" />
+        <img src="@/assets/logosim.webp" alt="SIM ASSURANCES" class="login-logo" />
         <h1 class="login-title">Portail Gestionnaire</h1>
         <p class="login-subtitle">RelaxSanté — Espace dédié</p>
       </div>

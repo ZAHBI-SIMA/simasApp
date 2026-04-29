@@ -1,5 +1,5 @@
 /**
- * Design Tokens — SIMAS / SIM Assurances CI
+ * Design Tokens — SIMAS / SIM ASSURANCES CI
  * Système de design basé sur la charte graphique officielle.
  * Référence : CDC-APP-ASSUR-2026-001 § 17.1
  */
@@ -10,7 +10,7 @@
   /* ── Couleurs primitives ─────────────────────────────────────────────────── */
   --blue-900: #001f4d;
   --blue-800: #003580;
-  --blue-700: #004B9C;   /* Bleu marine — couleur principale SIM Assurances */
+  --blue-700: #004B9C;   /* Bleu marine — couleur principale SIM ASSURANCES */
   --blue-600: #0057b8;
   --blue-500: #51AEE2;   /* Bleu ciel — couleur secondaire */
   --blue-400: #7ec4ec;

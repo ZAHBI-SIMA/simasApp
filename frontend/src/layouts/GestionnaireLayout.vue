@@ -5,7 +5,7 @@
       <div class="sidebar-header">
         <img
           :src="collapsed ? logoCompact : logoFull"
-          alt="Logo SIM Assurances"
+          alt="Logo SIM ASSURANCES"
           class="sidebar-logo"
         />
         <div class="sidebar-brand-section">

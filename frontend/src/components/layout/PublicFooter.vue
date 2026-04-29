@@ -8,7 +8,7 @@
         <!-- Colonne 1 : Marque -->
         <div class="footer-brand">
           <RouterLink to="/" class="footer-logo-link" aria-label="Retour à l'accueil">
-            <img src="@/assets/logo_sim.webp" alt="SIM Assurances" class="footer-logo" />
+            <img src="@/assets/logo_sim.webp" alt="SIM ASSURANCES" class="footer-logo" />
           </RouterLink>
           <p class="footer-tagline">
             Votre sécurité, notre engagement. Des solutions d'assurance adaptées
@@ -93,7 +93,7 @@
       <div class="footer-bottom-inner">
         <div class="footer-bottom-left">
           <p class="footer-copy">
-            © {{ currentYear }} SIM Assurances Côte d'Ivoire SA · Tous droits réservés
+            © {{ currentYear }} SIM ASSURANCES Côte d'Ivoire SA · Tous droits réservés
           </p>
           <p class="footer-legal">
             Agréé CIMA · N° agrément CIMA · Membre FANAF
