@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../../shared/asyncHandler';
-import { sendResponse, AppError } from '../../shared/response';
+import { sendSuccess, sendNoContent } from '../../shared/response';
+import { AppError } from '../../shared/errors';
 import { notificationsService } from './notifications.service';
 
 /**
@@ -14,7 +15,7 @@ export const getNotifications = asyncHandler(async (req: Request, res: Response)
 
   const result = await notificationsService.getNotifications(adminId, limit, offset);
 
-  sendResponse(res, 200, 'Notifications retrieved successfully', result);
+  sendSuccess(res, result, 'Notifications retrieved successfully');
 });
 
 /**
@@ -35,7 +36,7 @@ export const getNotification = asyncHandler(async (req: Request, res: Response) 
     throw new AppError('Unauthorized', 403);
   }
 
-  sendResponse(res, 200, 'Notification retrieved successfully', notification);
+  sendSuccess(res, notification, 'Notification retrieved successfully');
 });
 
 /**
@@ -58,7 +59,7 @@ export const markNotificationAsRead = asyncHandler(async (req: Request, res: Res
 
   const updated = await notificationsService.markAsRead(id);
 
-  sendResponse(res, 200, 'Notification marked as read', updated);
+  sendSuccess(res, updated, 'Notification marked as read');
 });
 
 /**
@@ -70,7 +71,7 @@ export const markAllNotificationsAsRead = asyncHandler(async (req: Request, res:
 
   await notificationsService.markAllAsRead(adminId);
 
-  sendResponse(res, 204, 'All notifications marked as read');
+  sendNoContent(res);
 });
 
 /**
@@ -93,7 +94,7 @@ export const deleteNotification = asyncHandler(async (req: Request, res: Respons
 
   await notificationsService.deleteNotification(id);
 
-  sendResponse(res, 204, 'Notification deleted');
+  sendNoContent(res);
 });
 
 /**
@@ -105,7 +106,7 @@ export const deleteAllNotifications = asyncHandler(async (req: Request, res: Res
 
   await notificationsService.deleteAllNotifications(adminId);
 
-  sendResponse(res, 204, 'All notifications deleted');
+  sendNoContent(res);
 });
 
 /**
@@ -117,5 +118,5 @@ export const getUnreadCount = asyncHandler(async (req: Request, res: Response) =
 
   const count = await notificationsService.getUnreadCount(adminId);
 
-  sendResponse(res, 200, 'Unread count retrieved', { unread: count });
+  sendSuccess(res, { unread: count }, 'Unread count retrieved');
 });

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requireAdmin } from '../../middleware/auth.middleware';
 import { auditAction } from '../../middleware/audit.middleware';
+import { multerUpload, uploadProductBanner } from '../upload/upload.controller';
 import {
   getAdminStats,
   getDashboardData,
@@ -69,6 +70,9 @@ router.get('/prospects/stats', getProspectsStats);
 router.get('/subscriptions', listSubscriptions);
 router.get('/subscriptions/:id', getSubscription);
 router.patch('/subscriptions/:id/status', updateSubscriptionStatus);
+
+// ── Upload image bannière produit ─────────────────────────────────────────────
+router.post('/products/upload-banner', multerUpload.single('image'), uploadProductBanner);
 
 // ── Produits ───────────────────────────────────────────────────────────────────
 router.get('/products', listProducts);

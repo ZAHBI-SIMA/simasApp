@@ -306,6 +306,17 @@ export const adminService = {
     return api.get('/admin/products');
   },
 
+  uploadProductBanner(file: File): Promise<ApiResponse<{ url: string }>> {
+    const form = new FormData();
+    form.append('image', file);
+    return api.post('/admin/products/upload-banner', form, {
+      transformRequest: (data, headers) => {
+        if (headers) delete (headers as Record<string, unknown>)['Content-Type'];
+        return data;
+      },
+    });
+  },
+
   createProduct(data: {
     slug: string;
     name: string;

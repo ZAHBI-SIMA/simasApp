@@ -137,7 +137,7 @@ const currentYear = new Date().getFullYear();
 .footer-logo-link { display: inline-block; margin-bottom: var(--space-5); }
 
 .footer-logo {
-  height: 44px;
+  height: 150px;
   width: auto;
   filter: brightness(0) invert(1);
   opacity: 0.9;

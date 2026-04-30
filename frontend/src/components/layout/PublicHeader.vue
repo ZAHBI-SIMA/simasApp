@@ -47,7 +47,7 @@
       <nav class="header-nav" aria-label="Navigation principale">
         <RouterLink to="/" exact-active-class="nav-link--active" class="nav-link">Accueil</RouterLink>
         <a href="/#produits" class="nav-link">Produits</a>
-        <a href="/#services" class="nav-link">Nos services</a>
+        <a href="/#services" class="nav-link">Nos expertises</a>
         <a href="/#about" class="nav-link">À propos</a>
         <a href="/#contact" class="nav-link">Contact</a>
       </nav>
@@ -78,7 +78,7 @@
         <nav class="mobile-nav">
           <RouterLink to="/" class="mobile-link" @click="menuOpen = false">Accueil</RouterLink>
           <a href="/#produits" class="mobile-link" @click="menuOpen = false">Produits</a>
-          <a href="/#services" class="mobile-link" @click="menuOpen = false">Nos services</a>
+          <a href="/#services" class="mobile-link" @click="menuOpen = false">Nos expertises</a>
           <a href="/#about" class="mobile-link" @click="menuOpen = false">À propos</a>
           <a href="/#contact" class="mobile-link" @click="menuOpen = false">Contact</a>
           <div class="mobile-divider"></div>
@@ -197,7 +197,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', handleScroll));
 
 /* Logo */
 .header-logo { display: flex; align-items: center; text-decoration: none; flex-shrink: 0; }
-.logo-image { height: 44px; width: auto; filter: brightness(0) invert(1); }
+.logo-image { height: 150px; width: auto; filter: brightness(0) invert(1); }
 
 /* Nav */
 .header-nav {

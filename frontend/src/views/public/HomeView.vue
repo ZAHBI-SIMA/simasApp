@@ -77,7 +77,7 @@
           <div class="hero-card-main">
             <div class="hero-card-header">
               <div class="hc-icon">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#004B9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
               </div>
               <div>
                 <p class="hc-label">Protection active</p>
@@ -105,14 +105,14 @@
 
           <!-- Mini cartes flottantes -->
           <div class="hero-float hero-float--tl">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#004B9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
             <div>
               <p class="float-label">Sinistres traités</p>
               <p class="float-val">2 400+</p>
             </div>
           </div>
           <div class="hero-float hero-float--br">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#004B9C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>
             <div>
               <p class="float-label">Note clients</p>
               <p class="float-val">4.8 / 5</p>
@@ -134,7 +134,6 @@
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <section class="trust-strip">
       <div class="trust-strip-inner">
-        <p class="trust-label">Reconnu par</p>
         <div class="trust-logos">
           <div class="trust-logo-item">
             <img src="@/assets/logos/cima.png" alt="CIMA" class="trust-logo-img trust-logo-img--real" />
@@ -380,16 +379,17 @@
           >
             <!-- ── Bannière ─────────────────────────────────────── -->
             <div class="product-banner">
-              <!-- Image réelle si définie -->
+              <!-- Image réelle si définie et chargée correctement -->
               <img
-                v-if="product.bannerImage"
+                v-if="product.bannerImage && !failedImages.has(product.slug)"
                 :src="product.bannerImage"
                 :alt="product.name"
                 class="product-banner-img"
+                @error="failedImages.add(product.slug)"
               />
               <!-- Fallback gradient couleur accent -->
               <div
-                v-else
+                v-if="!product.bannerImage || failedImages.has(product.slug)"
                 class="product-banner-fallback"
                 :style="{
                   background: `linear-gradient(135deg, ${product.accentColor}cc 0%, ${product.accentColor} 100%)`
@@ -530,7 +530,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { productsService, type Product } from '@/services/products.service';
 import heroHospitalImg from '@/assets/hero-hospital.webp';
 
@@ -538,6 +538,7 @@ import heroHospitalImg from '@/assets/hero-hospital.webp';
 const products = ref<Product[]>([]);
 const loading = ref(true);
 const error = ref('');
+const failedImages = reactive(new Set<string>());
 
 const productIcon = (slug: string): string => {
   const icons: Record<string, string> = {
@@ -1056,10 +1057,13 @@ const advantages = [
 }
 
 .hero-card-main {
-  background: white;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 20px;
   padding: var(--space-6);
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.3), 0 8px 32px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.2), 0 8px 32px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 380px;
   animation: floatCard 4s ease-in-out infinite;
@@ -1078,13 +1082,13 @@ const advantages = [
   gap: var(--space-3);
   margin-bottom: var(--space-5);
   padding-bottom: var(--space-5);
-  border-bottom: 1px solid #F1F5F9;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .hc-icon {
   width: 48px;
   height: 48px;
-  background: rgba(0, 75, 156, 0.08);
+  background: rgba(245, 158, 11, 0.15);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -1095,13 +1099,13 @@ const advantages = [
 .hc-label {
   font-size: var(--text-sm);
   font-weight: 700;
-  color: #0F172A;
+  color: #ffffff;
   margin: 0;
 }
 
 .hc-sub {
   font-size: 12px;
-  color: #94A3B8;
+  color: rgba(255, 255, 255, 0.65);
   margin: 0;
 }
 
@@ -1129,7 +1133,7 @@ const advantages = [
   display: block;
   font-size: 18px;
   font-weight: 800;
-  color: #004B9C;
+  color: #ffffff;
   line-height: 1;
   margin-bottom: 4px;
 }
@@ -1137,22 +1141,25 @@ const advantages = [
 .hc-stat-label {
   display: block;
   font-size: 11px;
-  color: #94A3B8;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .hc-stat-sep {
   width: 1px;
   height: 40px;
-  background: #E2E8F0;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 /* Cartes flottantes */
 .hero-float {
   position: absolute;
-  background: white;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 14px;
   padding: 12px 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1165,14 +1172,14 @@ const advantages = [
 
 .float-label {
   font-size: 11px;
-  color: #94A3B8;
+  color: rgba(255, 255, 255, 0.65);
   margin: 0;
 }
 
 .float-val {
   font-size: 15px;
   font-weight: 800;
-  color: #0F172A;
+  color: #ffffff;
   margin: 0;
 }
 

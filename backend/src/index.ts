@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import compression from 'compression';
+import path from 'path';
 import { connectDB } from './config/database';
 import { ENV } from './config/env';
 import routes from './routes';
@@ -10,6 +11,9 @@ import { errorHandler, notFound } from './middleware/error.middleware';
 import logger from './shared/logger';
 
 const app = express();
+
+// ── Fichiers statiques (images uploadées) ─────────────────────────────────────
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 // ── Sécurité ─────────────────────────────────────────────────────────────────
 app.use(helmet());

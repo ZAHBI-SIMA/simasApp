@@ -128,22 +128,38 @@
             </div>
           </div>
           <div class="form-row">
-            <label>Bannière image <span class="form-optional">(optionnel)</span></label>
-            <input
-              v-model="productForm.bannerImage"
-              type="url"
-              placeholder="https://exemple.com/image-produit.webp"
-            />
-            <p class="form-hint">URL d'une image de couverture affichée sur la carte produit du site vitrine.</p>
-            <!-- Aperçu si URL définie -->
+            <label>Image bannière <span class="form-optional">(optionnel)</span></label>
+
+            <!-- Aperçu + bouton supprimer -->
             <div v-if="productForm.bannerImage" class="banner-preview">
               <img :src="productForm.bannerImage" alt="Aperçu bannière" class="banner-preview-img" />
+              <button type="button" class="banner-remove" @click="productForm.bannerImage = ''" title="Supprimer l'image">✕</button>
             </div>
+
+            <!-- Zone d'upload -->
+            <label class="upload-zone" :class="{ 'upload-zone--uploading': uploadingBanner }">
+              <input
+                type="file"
+                accept="image/*"
+                class="upload-input"
+                :disabled="uploadingBanner"
+                @change="onBannerFileChange"
+              />
+              <span v-if="uploadingBanner" class="upload-label">
+                <span class="btn-spinner-dark" /> Envoi en cours…
+              </span>
+              <span v-else class="upload-label">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                {{ productForm.bannerImage ? 'Changer l\'image' : 'Télécharger une image' }}
+              </span>
+            </label>
+            <p class="form-hint">JPEG, PNG ou WebP — 5 Mo max. Affiché sur la carte produit du site vitrine.</p>
           </div>
           <div class="form-row">
             <label>Ordre d'affichage</label>
             <input v-model.number="productForm.sortOrder" type="number" min="0" />
           </div>
+          <p v-if="productError" class="form-error">{{ productError }}</p>
           <div class="modal-actions">
             <button type="button" class="btn-ghost" @click="closeProductModal">Annuler</button>
             <button type="submit" class="btn-primary" :disabled="saving">
@@ -216,11 +232,13 @@ import { useExportExcel } from '@/composables/useExportExcel';
 
 const loading = ref(false);
 const saving = ref(false);
+const uploadingBanner = ref(false);
 const products = ref<Product[]>([]);
 
 // ── Modal Produit ──────────────────────────────
 const showProductModal = ref(false);
 const editingProduct = ref<Product | null>(null);
+const productError = ref('');
 const productForm = reactive({
   slug: '',
   name: '',
@@ -238,12 +256,30 @@ const openProductModal = (p?: Product) => {
   productForm.accentColor = p?.accentColor ?? '#F97316';
   productForm.bannerImage = p?.bannerImage ?? '';
   productForm.sortOrder = p?.sortOrder ?? 0;
+  productError.value = '';
   showProductModal.value = true;
 };
 const closeProductModal = () => { showProductModal.value = false; };
 
+const onBannerFileChange = async (e: Event) => {
+  const file = (e.target as HTMLInputElement).files?.[0];
+  if (!file) return;
+  uploadingBanner.value = true;
+  productError.value = '';
+  try {
+    const res = await adminService.uploadProductBanner(file);
+    productForm.bannerImage = res.data.url;
+  } catch (err: any) {
+    productError.value = err.message || 'Échec de l\'upload de l\'image.';
+  } finally {
+    uploadingBanner.value = false;
+    (e.target as HTMLInputElement).value = '';
+  }
+};
+
 const saveProduct = async () => {
   saving.value = true;
+  productError.value = '';
   try {
     if (editingProduct.value) {
       await adminService.updateProduct(editingProduct.value.id, {
@@ -265,6 +301,8 @@ const saveProduct = async () => {
     }
     closeProductModal();
     await loadProducts();
+  } catch (e: any) {
+    productError.value = e.message || 'Une erreur est survenue lors de la sauvegarde.';
   } finally {
     saving.value = false;
   }
@@ -638,6 +676,7 @@ h1 { margin: 0; font-size: 1.5rem; color: #004B9C; }
 
 /* Aperçu bannière dans le modal */
 .banner-preview {
+  position: relative;
   margin-top: var(--space-2);
   border-radius: var(--radius-lg);
   overflow: hidden;
@@ -649,6 +688,71 @@ h1 { margin: 0; font-size: 1.5rem; color: #004B9C; }
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.banner-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.55);
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: background 0.15s;
+}
+.banner-remove:hover { background: rgba(239,68,68,0.85); }
+
+/* Zone d'upload */
+.upload-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-primary);
+  font-family: inherit;
+}
+.upload-zone:hover:not(.upload-zone--uploading) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+.upload-zone--uploading {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.upload-input {
+  display: none;
+}
+.upload-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+.btn-spinner-dark {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-primary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
 }
 
 .color-row { display: flex; gap: var(--space-2); align-items: center; }
