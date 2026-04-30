@@ -26,26 +26,26 @@
       <div class="hero-inner">
         <!-- Texte -->
         <div class="hero-content">
-          <div class="hero-badge">
+          <div class="hero-badge ha-badge">
             <span class="badge-dot" aria-hidden="true"></span>
             SIM ASSURANCES Côte d'Ivoire · Agréé CIMA
           </div>
 
-          <h1 class="hero-title">
+          <h1 class="hero-title ha-title">
             Votre Sécurité,<br />
             <span class="hero-title-accent">Notre Engagement</span>
           </h1>
 
-          <p class="hero-desc">
+          <p class="hero-desc ha-desc">
             Des solutions d'assurance adaptées à chaque étape de votre vie.
             Protégez votre santé, votre famille et vos biens avec la compagnie
             de référence en Côte d'Ivoire.
           </p>
 
-          <div class="hero-actions">
-            <a href="#produits" class="btn-gold">
+          <div class="hero-actions ha-actions">
+            <a ref="devisBtn" href="#produits" class="btn-gold btn-pulse">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6m-3-3v6M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
-              Obtenir un devis gratuit
+              Obtenir un devis
             </a>
             <a href="#services" class="btn-white-outline">
               Découvrir nos services
@@ -54,7 +54,7 @@
           </div>
 
           <!-- Trust indicators sous les CTA -->
-          <div class="hero-trust">
+          <div class="hero-trust ha-trust">
             <div class="trust-item">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="#10B981" stroke="none"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
               Souscription 100% en ligne
@@ -74,7 +74,7 @@
         <div class="hero-visual" aria-hidden="true">
 
           <!-- Carte flottante principale -->
-          <div class="hero-card-main">
+          <div class="hero-card-main ha-card">
             <div class="hero-card-header">
               <div class="hc-icon">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -104,14 +104,14 @@
           </div>
 
           <!-- Mini cartes flottantes -->
-          <div class="hero-float hero-float--tl">
+          <div class="hero-float hero-float--tl ha-float1">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
             <div>
               <p class="float-label">Sinistres traités</p>
               <p class="float-val">2 400+</p>
             </div>
           </div>
-          <div class="hero-float hero-float--br">
+          <div class="hero-float hero-float--br ha-float2">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>
             <div>
               <p class="float-label">Note clients</p>
@@ -132,7 +132,7 @@
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <!-- 2. PARTENAIRES / CERTIFICATIONS                                        -->
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
-    <section class="trust-strip">
+    <section class="trust-strip reveal">
       <div class="trust-strip-inner">
         <div class="trust-logos">
           <div class="trust-logo-item">
@@ -166,7 +166,7 @@
 
         <!-- ── Colonne gauche : navigation onglets ───────────────────────── -->
         <div class="services-nav">
-          <div class="services-nav-header">
+          <div class="services-nav-header reveal reveal--left">
             <p class="svc-label">Nos domaines d'expertise</p>
             <h2 class="svc-heading">Des solutions<br />pour chaque<br />moment de vie</h2>
             <p class="svc-subhead">6 familles de protection, une seule compagnie de confiance.</p>
@@ -174,11 +174,11 @@
 
           <div class="svc-tabs" role="tablist" aria-label="Domaines d'assurance">
             <button
-              v-for="svc in services"
+              v-for="(svc, i) in services"
               :key="svc.slug"
-              class="svc-tab"
+              class="svc-tab reveal"
               :class="{ 'svc-tab--active': activeSvc === svc.slug }"
-              :style="activeSvc === svc.slug ? { '--tc': svc.color } : {}"
+              :style="activeSvc === svc.slug ? { '--tc': svc.color, '--delay': `${i * 80}ms` } : { '--delay': `${i * 80}ms` }"
               @click="activeSvc = svc.slug"
               type="button"
               role="tab"
@@ -250,16 +250,9 @@
     <section id="about" class="about-section">
       <div class="about-inner">
         <!-- Gauche : visuel -->
-        <div class="about-visual">
+        <div class="about-visual reveal reveal--left">
           <div class="about-img-bg">
-            <!-- Illustration abstraite de protection -->
-            <svg class="about-svg" viewBox="0 0 480 480" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="240" cy="240" r="200" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-              <circle cx="240" cy="240" r="140" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-              <circle cx="240" cy="240" r="80" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
-              <path d="M240 120 L300 155 L300 225 C300 270 240 310 240 310 C240 310 180 270 180 225 L180 155 Z" fill="rgba(245,158,11,0.2)" stroke="#51AEE2" stroke-width="2"/>
-              <path d="M220 230 l15 15 30-30" stroke="#51AEE2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <img :src="'/about-person.jpeg'" alt="Conseiller SIM Assurances" class="about-person-img" />
 
             <!-- Badge stats flottant -->
             <div class="about-badge">
@@ -270,7 +263,7 @@
         </div>
 
         <!-- Droite : contenu -->
-        <div class="about-content">
+        <div class="about-content reveal reveal--right">
           <div class="section-label">Qui sommes-nous ?</div>
           <h2 class="section-title about-title">
             Votre partenaire de confiance<br />
@@ -312,7 +305,7 @@
         </svg>
       </div>
       <div class="stats-inner">
-        <div v-for="stat in stats" :key="stat.label" class="stat-card">
+        <div v-for="(stat, i) in stats" :key="stat.label" class="stat-card reveal" :style="{ '--delay': `${i * 120}ms` }">
           <div class="stat-icon" v-html="stat.icon"></div>
           <div class="stat-value">{{ stat.value }}</div>
           <div class="stat-label">{{ stat.label }}</div>
@@ -325,11 +318,11 @@
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <section class="steps-section">
       <div class="section-inner">
-        <div class="section-label">Simple & rapide</div>
-        <h2 class="section-title">Comment souscrire<br /><span class="title-accent">en 4 étapes ?</span></h2>
+        <div class="section-label reveal">Simple & rapide</div>
+        <h2 class="section-title reveal" style="--delay:80ms">Comment souscrire<br /><span class="title-accent">en 4 étapes ?</span></h2>
 
         <div class="steps-grid">
-          <div v-for="(step, i) in steps" :key="step.title" class="step-card">
+          <div v-for="(step, i) in steps" :key="step.title" class="step-card reveal" :style="{ '--delay': `${i * 130}ms` }">
             <div class="step-top">
               <div class="step-num">{{ String(i + 1).padStart(2, '0') }}</div>
               <div class="step-icon-wrap" v-html="step.icon"></div>
@@ -350,9 +343,9 @@
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <section id="produits" class="products-section">
       <div class="section-inner">
-        <div class="section-label">Nos formules</div>
-        <h2 class="section-title">Choisissez votre<br /><span class="title-accent">couverture idéale</span></h2>
-        <p class="section-subtitle">
+        <div class="section-label reveal">Nos formules</div>
+        <h2 class="section-title reveal" style="--delay:80ms">Choisissez votre<br /><span class="title-accent">couverture idéale</span></h2>
+        <p class="section-subtitle reveal" style="--delay:160ms">
           Des offres flexibles adaptées à chaque profil et chaque budget.
         </p>
 
@@ -371,11 +364,11 @@
         <!-- Products grid -->
         <div v-else class="products-grid">
           <RouterLink
-            v-for="product in products"
+            v-for="(product, i) in products"
             :key="product.slug"
             :to="`/produits/${product.slug}`"
-            class="product-card"
-            :style="{ '--accent': product.accentColor }"
+            class="product-card reveal"
+            :style="{ '--accent': product.accentColor, '--delay': `${i * 100}ms` }"
           >
             <!-- ── Bannière ─────────────────────────────────────── -->
             <div class="product-banner">
@@ -432,11 +425,11 @@
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <section class="testimonials-section">
       <div class="section-inner">
-        <div class="section-label">Ce que disent nos clients</div>
-        <h2 class="section-title">Ils nous font<br /><span class="title-accent">confiance</span></h2>
+        <div class="section-label reveal">Ce que disent nos clients</div>
+        <h2 class="section-title reveal" style="--delay:80ms">Ils nous font<br /><span class="title-accent">confiance</span></h2>
 
         <div class="testimonials-grid">
-          <div v-for="t in testimonials" :key="t.name" class="testimonial-card">
+          <div v-for="(t, i) in testimonials" :key="t.name" class="testimonial-card reveal" :style="{ '--delay': `${i * 120}ms` }">
             <!-- Étoiles -->
             <div class="t-stars" :aria-label="`Note : ${t.stars}/5`">
               <svg v-for="s in 5" :key="s" width="18" height="18" viewBox="0 0 24 24" fill="#EAB308" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -463,7 +456,7 @@
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <section class="advantages-section">
       <div class="section-inner">
-        <div class="adv-header">
+        <div class="adv-header reveal">
           <div>
             <div class="section-label">Nos engagements</div>
             <h2 class="section-title adv-title">Pourquoi choisir<br /><span class="title-accent">SIM ASSURANCES ?</span></h2>
@@ -471,7 +464,7 @@
           <a href="#produits" class="btn-primary-solid adv-cta">Commencer maintenant</a>
         </div>
         <div class="advantages-grid">
-          <div v-for="adv in advantages" :key="adv.title" class="adv-card">
+          <div v-for="(adv, i) in advantages" :key="adv.title" class="adv-card reveal" :style="{ '--delay': `${i * 90}ms` }">
             <div class="adv-icon" v-html="adv.icon"></div>
             <h3 class="adv-title-text">{{ adv.title }}</h3>
             <p class="adv-desc">{{ adv.desc }}</p>
@@ -488,7 +481,7 @@
         <div class="cta-shape cta-shape--1"></div>
         <div class="cta-shape cta-shape--2"></div>
       </div>
-      <div class="cta-inner">
+      <div class="cta-inner reveal">
         <div class="cta-icon" aria-hidden="true">
           <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </div>
@@ -502,7 +495,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6m-3-3v6M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
             Je commence ma souscription
           </a>
-          <a href="tel:+22527225519555" class="btn-white-outline cta-btn">
+          <a href="tel:+22527225519555" class="btn-white-outline cta-btn btn-pulse-outline">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.61 4.4 2 2 0 0 1 3.6 2.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.09 6.09l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
             Nous appeler
           </a>
@@ -530,9 +523,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { productsService, type Product } from '@/services/products.service';
 import heroHospitalImg from '@/assets/hero-hospital.webp';
+
+// ── Ref bouton devis ───────────────────────────────────────────────────────
+const devisBtn = ref<HTMLElement | null>(null);
 
 // ── Produits (API) ─────────────────────────────────────────────────────────
 const products = ref<Product[]>([]);
@@ -552,12 +548,25 @@ const productIcon = (slug: string): string => {
   return icons[slug] ?? '🛡️';
 };
 
+// Observer partagé — réutilisé après le chargement async des produits
+let scrollObserver: IntersectionObserver | null = null;
+
+function observeRevealElements() {
+  if (!scrollObserver) return;
+  document.querySelectorAll<HTMLElement>('.reveal:not(.is-visible)').forEach((el) => {
+    scrollObserver!.observe(el);
+  });
+}
+
 async function loadProducts() {
   loading.value = true;
   error.value = '';
   try {
     const res = await productsService.list();
     products.value = res.data;
+    // Les cartes produits viennent d'être rendues : on les observe
+    await nextTick();
+    observeRevealElements();
   } catch (e: any) {
     error.value = e.message || 'Impossible de charger les produits';
   } finally {
@@ -565,7 +574,45 @@ async function loadProducts() {
   }
 }
 
-onMounted(loadProducts);
+onMounted(() => {
+  scrollObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const el = entry.target as HTMLElement;
+          const delay = parseInt(el.style.getPropertyValue('--delay')) || 0;
+          setTimeout(() => el.classList.add('is-visible'), delay);
+          scrollObserver!.unobserve(el);
+        }
+      });
+    },
+    { threshold: 0.1, rootMargin: '0px 0px -50px 0px' },
+  );
+
+  // Observer les éléments statiques (hors v-for async)
+  setTimeout(observeRevealElements, 50);
+
+  loadProducts();
+
+  // Secousse du bouton "Obtenir un devis" au premier scroll
+  let shaken = false;
+  function onFirstScroll() {
+    if (shaken || !devisBtn.value) return;
+    shaken = true;
+    devisBtn.value.classList.add('btn-shake');
+    devisBtn.value.addEventListener('animationend', () => {
+      devisBtn.value?.classList.remove('btn-shake');
+    }, { once: true });
+  }
+  window.addEventListener('scroll', onFirstScroll, { passive: true });
+  // Stocké pour nettoyage
+  (window as any).__devisScrollHandler = onFirstScroll;
+});
+
+onUnmounted(() => {
+  const h = (window as any).__devisScrollHandler;
+  if (h) window.removeEventListener('scroll', h);
+});
 
 // ── Données statiques ──────────────────────────────────────────────────────
 // ── Section Services ───────────────────────────────────────────────────────
@@ -1573,17 +1620,20 @@ const advantages = [
 }
 
 .about-img-bg {
-  background: linear-gradient(135deg, #001a3d 0%, #004B9C 100%);
   border-radius: 24px;
   height: 480px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: relative;
   overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 75, 156, 0.18);
 }
 
-.about-svg { width: 100%; height: 100%; opacity: 0.8; }
+.about-person-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
 
 .about-badge {
   position: absolute;
@@ -2270,8 +2320,152 @@ const advantages = [
   .products-grid { grid-template-columns: 1fr; }
 }
 
+/* ════════════════════════════════════════════════════════════════════════════ */
+/* ANIMATIONS — HERO (au chargement)                                           */
+/* ════════════════════════════════════════════════════════════════════════════ */
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeRight {
+  from { opacity: 0; transform: translateX(40px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes fadeLeft {
+  from { opacity: 0; transform: translateX(-40px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes floatBob {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-10px); }
+}
+@keyframes floatBobAlt {
+  0%, 100% { transform: translateY(-6px); }
+  50%       { transform: translateY(6px); }
+}
+
+.ha-badge {
+  animation: fadeDown 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.ha-title {
+  animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+.ha-desc {
+  animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+.ha-actions {
+  animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+}
+.ha-trust {
+  animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
+}
+.ha-card {
+  animation: fadeRight 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+.ha-float1 {
+  animation:
+    fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.65s both,
+    floatBob 4s ease-in-out 1.2s infinite;
+}
+.ha-float2 {
+  animation:
+    fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both,
+    floatBobAlt 4.5s ease-in-out 1.5s infinite;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════ */
+/* ANIMATIONS — SCROLL REVEAL                                                  */
+/* ════════════════════════════════════════════════════════════════════════════ */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--delay, 0ms);
+}
+.reveal--left {
+  transform: translateX(-40px);
+}
+.reveal--right {
+  transform: translateX(40px);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+/* Hover lift sur les cartes */
+.stat-card   { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.step-card   { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.adv-card    { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.testimonial-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+
+.stat-card:hover,
+.step-card:hover,
+.adv-card:hover,
+.testimonial-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(0, 75, 156, 0.12);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════ */
+/* BOUTONS CLIGNOTANTS                                                         */
+/* ════════════════════════════════════════════════════════════════════════════ */
+@keyframes pulsGold {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7), 0 4px 14px rgba(245, 158, 11, 0.4);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(245, 158, 11, 0), 0 4px 20px rgba(245, 158, 11, 0.6);
+    transform: scale(1.03);
+  }
+}
+@keyframes pulsOutline {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.6);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(255, 255, 255, 0);
+    transform: scale(1.03);
+  }
+}
+
+@keyframes shake {
+  0%,100% { transform: translateX(0) rotate(0deg); }
+  15%      { transform: translateX(-6px) rotate(-2deg); }
+  30%      { transform: translateX(6px) rotate(2deg); }
+  45%      { transform: translateX(-5px) rotate(-1.5deg); }
+  60%      { transform: translateX(5px) rotate(1.5deg); }
+  75%      { transform: translateX(-3px) rotate(-1deg); }
+  90%      { transform: translateX(3px) rotate(1deg); }
+}
+
+.btn-pulse {
+  animation: pulsGold 2.2s ease-in-out infinite;
+}
+.btn-shake {
+  animation: shake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+}
+.btn-pulse-outline {
+  animation: pulsOutline 2.2s ease-in-out 1.1s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-card-main, .hero-float, .badge-dot { animation: none; }
+  .ha-badge, .ha-title, .ha-desc, .ha-actions, .ha-trust,
+  .ha-card, .ha-float1, .ha-float2 {
+    animation: none;
+    opacity: 1;
+  }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .btn-pulse, .btn-pulse-outline { animation: none; }
   * { transition-duration: 0ms !important; }
 }
 </style>

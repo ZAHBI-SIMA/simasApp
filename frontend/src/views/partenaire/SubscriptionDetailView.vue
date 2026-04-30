@@ -1,4 +1,4 @@
-<template>
+a<template>
   <div class="detail-view">
     <div v-if="loading" class="page-loading"><div class="loader-spin"></div><span>Chargement…</span></div>
 

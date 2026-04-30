@@ -58,7 +58,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           Espace client
         </RouterLink>
-        <a href="/#produits" class="btn-quote">
+        <a href="/#produits" class="btn-quote" :class="{ 'btn-quote--shaking': isScrolling }">
           Obtenir un devis
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </a>
@@ -94,12 +94,23 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 
 const isScrolled = ref(false);
+const isScrolling = ref(false);
 const menuOpen = ref(false);
 
-const handleScroll = () => { isScrolled.value = window.scrollY > 60; };
+let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+
+const handleScroll = () => {
+  isScrolled.value = window.scrollY > 60;
+  isScrolling.value = true;
+  if (scrollTimer) clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => { isScrolling.value = false; }, 150);
+};
 
 onMounted(() => window.addEventListener('scroll', handleScroll, { passive: true }));
-onBeforeUnmount(() => window.removeEventListener('scroll', handleScroll));
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleScroll);
+  if (scrollTimer) clearTimeout(scrollTimer);
+});
 </script>
 
 <style scoped>
@@ -273,6 +284,17 @@ onBeforeUnmount(() => window.removeEventListener('scroll', handleScroll));
 }
 
 .btn-quote:hover { background: #3d9fd4; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(81, 174, 226, 0.4); }
+
+@keyframes headerShake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  20%       { transform: translateX(-5px) rotate(-2deg); }
+  40%       { transform: translateX(5px) rotate(2deg); }
+  60%       { transform: translateX(-4px) rotate(-1.5deg); }
+  80%       { transform: translateX(4px) rotate(1.5deg); }
+}
+.btn-quote--shaking {
+  animation: headerShake 0.4s ease-in-out infinite;
+}
 
 /* Burger */
 .burger {

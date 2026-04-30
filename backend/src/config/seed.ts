@@ -20,6 +20,7 @@ const products = [
     accentColor: '#F97316',
     sortOrder: 1,
     category: 'accident',
+    bannerImage: '/Assurance individuelle accident.png',
   },
   {
     slug: 'deces',
@@ -28,6 +29,7 @@ const products = [
     accentColor: '#6366F1',
     sortOrder: 2,
     category: 'life',
+    bannerImage: '/Assurance Deces.png',
   },
   {
     slug: 'secupro',
@@ -36,6 +38,7 @@ const products = [
     accentColor: '#10B981',
     sortOrder: 3,
     category: 'professional',
+    bannerImage: '/Assurance Multi-professionnel.png',
   },
   {
     slug: 'home',
@@ -44,6 +47,7 @@ const products = [
     accentColor: '#EC4899',
     sortOrder: 4,
     category: 'property',
+    bannerImage: '/Assurance Habitation.jpeg',
   },
   {
     slug: 'relax-sante',
@@ -53,6 +57,7 @@ const products = [
     accentColor: '#14B8A6',
     sortOrder: 5,
     category: 'health',
+    bannerImage: '/Assurance Maladie.png',
   },
   {
     slug: 'voyage',
@@ -62,6 +67,7 @@ const products = [
     accentColor: '#0EA5E9',
     sortOrder: 6,
     category: 'travel',
+    bannerImage: '/assurance voyage.jpg.jpeg',
   },
 ];
 
@@ -718,6 +724,7 @@ const createProductData = async () => {
         name: product.name,
         description: product.description,
         accentColor: product.accentColor,
+        bannerImage: (product as any).bannerImage ?? null,
         isActive: true,
         sortOrder: product.sortOrder,
         category: product.category,
@@ -727,6 +734,7 @@ const createProductData = async () => {
         name: product.name,
         description: product.description,
         accentColor: product.accentColor,
+        bannerImage: (product as any).bannerImage ?? null,
         isActive: true,
         sortOrder: product.sortOrder,
         category: product.category,

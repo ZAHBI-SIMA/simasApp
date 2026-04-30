@@ -92,6 +92,9 @@
                 <span class="status-pill" :class="formula.isActive ? 'pill--active' : 'pill--inactive'">
                   {{ formula.isActive ? 'Active' : 'Inactive' }}
                 </span>
+                <button class="btn-ghost btn-xs" @click="openFormulaModal(product.id, formula)">
+                  Modifier
+                </button>
                 <button class="btn-ghost btn-xs" @click="toggleFormula(formula.id, product.id)">
                   {{ formula.isActive ? 'Désactiver' : 'Activer' }}
                 </button>
@@ -173,7 +176,10 @@
     <!-- Modal Formule -->
     <div v-if="showFormulaModal" class="modal-overlay" @click.self="closeFormulaModal">
       <div class="modal modal--wide">
-        <h3>Nouvelle formule</h3>
+        <h3>{{ editingFormula ? `Modifier la formule « ${editingFormula.name} »` : 'Nouvelle formule' }}</h3>
+        <p v-if="editingFormula" class="modal-subtitle">
+          Version actuelle : v{{ editingFormula.version }} · sera incrémentée à l'enregistrement.
+        </p>
         <form @submit.prevent="saveFormula" class="modal-form">
           <div class="form-row">
             <label>Nom <span class="required">*</span></label>
@@ -197,7 +203,7 @@
             <label>Garanties (JSON) <span class="required">*</span></label>
             <textarea
               v-model="formulaForm.guaranteesRaw"
-              rows="4"
+              rows="6"
               placeholder='[{"label": "Décès accidentel", "included": true, "amount": "5 000 000"}]'
               required
             />
@@ -209,14 +215,14 @@
             </label>
             <label class="checkbox-label">
               <input type="checkbox" v-model="formulaForm.isActive" />
-              Active dès la création
+              {{ editingFormula ? 'Active' : 'Active dès la création' }}
             </label>
           </div>
           <p v-if="formulaError" class="form-error">{{ formulaError }}</p>
           <div class="modal-actions">
             <button type="button" class="btn-ghost" @click="closeFormulaModal">Annuler</button>
             <button type="submit" class="btn-primary" :disabled="saving">
-              {{ saving ? 'Création…' : 'Créer la formule' }}
+              {{ saving ? 'Enregistrement…' : (editingFormula ? 'Enregistrer les modifications' : 'Créer la formule') }}
             </button>
           </div>
         </form>
@@ -327,8 +333,11 @@ const toggleProduct = async (p: Product) => {
 };
 
 // ── Modal Formule ──────────────────────────────
+type FormulaItem = Product['formulas'][number];
+
 const showFormulaModal = ref(false);
 const formulaProductId = ref('');
+const editingFormula = ref<FormulaItem | null>(null);
 const formulaError = ref('');
 const formulaForm = reactive({
   name: '',
@@ -339,18 +348,39 @@ const formulaForm = reactive({
   isPrivate: false,
 });
 
-const openFormulaModal = (productId: string) => {
+const openFormulaModal = (productId: string, formula?: FormulaItem) => {
   formulaProductId.value = productId;
-  formulaForm.name = '';
-  formulaForm.description = '';
-  formulaForm.pricingGridRaw = '';
-  formulaForm.guaranteesRaw = '';
-  formulaForm.isActive = true;
-  formulaForm.isPrivate = false;
+  editingFormula.value = formula ?? null;
+
+  if (formula) {
+    // Charger les valeurs existantes. Les champs JSON sont sérialisés avec
+    // indentation pour faciliter l'édition manuelle dans la textarea.
+    const product = products.value.find((p) => p.id === productId);
+    const fullFormula = product?.formulas.find((f) => f.id === formula.id) ?? formula;
+    formulaForm.name = fullFormula.name ?? '';
+    formulaForm.description = (fullFormula as unknown as { description?: string | null }).description ?? '';
+    const pricingGrid = (fullFormula as unknown as { pricingGrid?: unknown }).pricingGrid ?? {};
+    const guarantees = (fullFormula as unknown as { guarantees?: unknown }).guarantees ?? [];
+    formulaForm.pricingGridRaw = JSON.stringify(pricingGrid, null, 2);
+    formulaForm.guaranteesRaw = JSON.stringify(guarantees, null, 2);
+    formulaForm.isActive = fullFormula.isActive ?? true;
+    formulaForm.isPrivate = fullFormula.isPrivate ?? false;
+  } else {
+    formulaForm.name = '';
+    formulaForm.description = '';
+    formulaForm.pricingGridRaw = '';
+    formulaForm.guaranteesRaw = '';
+    formulaForm.isActive = true;
+    formulaForm.isPrivate = false;
+  }
+
   formulaError.value = '';
   showFormulaModal.value = true;
 };
-const closeFormulaModal = () => { showFormulaModal.value = false; };
+const closeFormulaModal = () => {
+  showFormulaModal.value = false;
+  editingFormula.value = null;
+};
 
 const saveFormula = async () => {
   formulaError.value = '';
@@ -366,19 +396,37 @@ const saveFormula = async () => {
     return;
   }
 
+  if (!formulaForm.name.trim()) {
+    formulaError.value = 'Le nom est obligatoire.';
+    return;
+  }
+
   saving.value = true;
   try {
-    await adminService.createFormula({
-      productId: formulaProductId.value,
-      name: formulaForm.name,
-      description: formulaForm.description || undefined,
-      guarantees,
-      pricingGrid,
-      isActive: formulaForm.isActive,
-      isPrivate: formulaForm.isPrivate,
-    });
+    if (editingFormula.value) {
+      await adminService.updateFormula(editingFormula.value.id, {
+        name: formulaForm.name,
+        description: formulaForm.description,
+        guarantees,
+        pricingGrid,
+        isActive: formulaForm.isActive,
+        isPrivate: formulaForm.isPrivate,
+      });
+    } else {
+      await adminService.createFormula({
+        productId: formulaProductId.value,
+        name: formulaForm.name,
+        description: formulaForm.description || undefined,
+        guarantees,
+        pricingGrid,
+        isActive: formulaForm.isActive,
+        isPrivate: formulaForm.isPrivate,
+      });
+    }
     closeFormulaModal();
     await loadProducts();
+  } catch (e: any) {
+    formulaError.value = e.message || 'Une erreur est survenue lors de la sauvegarde.';
   } finally {
     saving.value = false;
   }
@@ -653,6 +701,7 @@ h1 { margin: 0; font-size: 1.5rem; color: #004B9C; }
 .modal--wide { max-width: 600px; }
 
 .modal h3 { margin: 0; font-size: var(--text-xl); color: var(--color-text); }
+.modal-subtitle { margin: -8px 0 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
 
 .modal-form { display: flex; flex-direction: column; gap: var(--space-4); }
 

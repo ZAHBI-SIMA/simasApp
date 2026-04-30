@@ -35,7 +35,7 @@ const PRODUCTS_META: ProductMeta[] = [
     accentColor: '#F97316',
     sortOrder: 1,
     category: 'accident',
-    bannerImage: null,
+    bannerImage: '/Assurance individuelle accident.png',
   },
   {
     id: 'product-deces',
@@ -46,7 +46,7 @@ const PRODUCTS_META: ProductMeta[] = [
     accentColor: '#6366F1',
     sortOrder: 2,
     category: 'life',
-    bannerImage: null,
+    bannerImage: '/Assurance Deces.png',
   },
   {
     id: 'product-secupro',
@@ -57,7 +57,7 @@ const PRODUCTS_META: ProductMeta[] = [
     accentColor: '#10B981',
     sortOrder: 3,
     category: 'professional',
-    bannerImage: null,
+    bannerImage: '/Assurance Multi-professionnel.png',
   },
   {
     id: 'product-home',
@@ -68,7 +68,7 @@ const PRODUCTS_META: ProductMeta[] = [
     accentColor: '#EC4899',
     sortOrder: 4,
     category: 'property',
-    bannerImage: null,
+    bannerImage: '/Assurance Habitation.jpeg',
   },
   {
     id: 'product-relax-sante',
@@ -79,7 +79,7 @@ const PRODUCTS_META: ProductMeta[] = [
     accentColor: '#14B8A6',
     sortOrder: 5,
     category: 'health',
-    bannerImage: null,
+    bannerImage: '/Assurance Maladie.png',
   },
   {
     id: 'product-voyage',
@@ -90,7 +90,7 @@ const PRODUCTS_META: ProductMeta[] = [
     accentColor: '#0EA5E9',
     sortOrder: 6,
     category: 'travel',
-    bannerImage: null,
+    bannerImage: '/assurance voyage.jpg.jpeg',
   },
 ];
 
