@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import { useAuthStore } from '@/stores/auth.store';
 
 const api = axios.create({
@@ -20,6 +20,30 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// ── Détection erreur réseau (backend KO / timeout / hors-ligne) ──────────────
+/**
+ * Vrai si l'erreur axios reflète une indisponibilité du backend (et non une
+ * réponse HTTP applicative). Les services peuvent alors basculer sur un
+ * fallback offline (catalogue local + file de rejeu).
+ */
+export function isOfflineError(error: unknown): boolean {
+  if (error instanceof OfflineError) return true;
+  if (!axios.isAxiosError(error)) return false;
+  const ax = error as AxiosError;
+  if (!ax.response) return true;
+  const status = ax.response.status;
+  return status === 502 || status === 503 || status === 504;
+}
+
+/** Erreur typée propagée quand le backend est injoignable. */
+export class OfflineError extends Error {
+  readonly offline = true as const;
+  constructor(message = 'Backend injoignable') {
+    super(message);
+    this.name = 'OfflineError';
+  }
+}
+
 // ── Intercepteur réponse — gérer les erreurs globalement ────────────────────
 api.interceptors.response.use(
   (response) => response.data,
@@ -39,6 +63,10 @@ api.interceptors.response.use(
       } else {
         window.location.href = '/';
       }
+    }
+
+    if (isOfflineError(error)) {
+      return Promise.reject(new OfflineError(error.message || 'Backend injoignable'));
     }
 
     const message =

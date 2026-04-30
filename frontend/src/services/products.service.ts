@@ -1,4 +1,14 @@
-import api from './api';
+import api, { isOfflineError } from './api';
+import {
+  findFormulaById,
+  findProductBySlug,
+  SEED_PRODUCTS,
+} from '@/data/catalog.seed';
+import {
+  assessHealthRiskLocal,
+  listHealthPathologiesLocal,
+} from '@/data/health-risk.engine';
+import { enqueue } from './offlineQueue';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -74,27 +84,65 @@ export interface HealthRiskAssessment {
   declaredPathologies: string[];
 }
 
+// ── Fallback offline ──────────────────────────────────────────────────────────
+// Toute méthode tente d'abord l'API ; si le backend est injoignable, elle bascule
+// sur le catalogue local (`@/data/catalog.seed`). Les écritures sont mises en
+// file (`offlineQueue`) pour rejeu au retour de connectivité.
+
+async function withFallback<T>(call: () => Promise<T>, fallback: () => T): Promise<T> {
+  try {
+    return await call();
+  } catch (err) {
+    if (isOfflineError(err)) return fallback();
+    throw err;
+  }
+}
+
+function genLocalId(prefix: string): string {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
 // ── API calls ─────────────────────────────────────────────────────────────────
 
 export const productsService = {
   /** Liste tous les produits actifs avec leurs formules publiques */
   list(): Promise<{ success: boolean; data: Product[] }> {
-    return api.get('/products');
+    return withFallback(
+      () => api.get('/products'),
+      () => ({ success: true, data: SEED_PRODUCTS }),
+    );
   },
 
   /** Détail d'un produit par slug */
   getBySlug(slug: string): Promise<{ success: boolean; data: Product }> {
-    return api.get(`/products/${slug}`);
+    return withFallback(
+      () => api.get(`/products/${slug}`),
+      () => {
+        const product = findProductBySlug(slug);
+        if (!product) throw new Error(`Produit '${slug}' introuvable (mode hors-ligne).`);
+        return { success: true, data: product };
+      },
+    );
   },
 
   /** Formule par ID (pour page souscription) */
   getFormula(id: string): Promise<{ success: boolean; data: Formula & { product: Pick<Product, 'id' | 'slug' | 'name' | 'accentColor' | 'category'> } }> {
-    return api.get(`/products/formula/${id}`);
+    return withFallback(
+      () => api.get(`/products/formula/${id}`),
+      () => {
+        const formula = findFormulaById(id);
+        if (!formula) throw new Error(`Formule '${id}' introuvable (mode hors-ligne).`);
+        return { success: true, data: formula };
+      },
+    );
   },
 
   /** Liste des pathologies du questionnaire santé (RelaxSanté uniquement) */
   getHealthPathologies(slug: string): Promise<{ success: boolean; data: HealthPathology[] }> {
-    return api.get(`/products/${slug}/pathologies`);
+    return withFallback(
+      () => api.get(`/products/${slug}/pathologies`),
+      () => ({ success: true, data: listHealthPathologiesLocal() }),
+    );
   },
 
   /** Évaluation du risque santé à partir des pathologies déclarées */
@@ -102,10 +150,18 @@ export const productsService = {
     slug: string,
     pathologyCodes: string[],
   ): Promise<{ success: boolean; data: HealthRiskAssessment }> {
-    return api.post(`/products/${slug}/assess-risk`, { pathologyCodes });
+    return withFallback(
+      () => api.post(`/products/${slug}/assess-risk`, { pathologyCodes }),
+      () => ({ success: true, data: assessHealthRiskLocal(pathologyCodes) }),
+    );
   },
 
-  /** Créer une souscription et retourner l'URL de redirection Wave */
+  /**
+   * Crée une souscription. En cas d'erreur réseau, la requête est mise en file
+   * et sera rejouée automatiquement vers la (nouvelle) DB dès que le backend
+   * répondra à nouveau. Une réponse simulée est retournée pour ne pas bloquer
+   * le parcours utilisateur.
+   */
   createSubscription(payload: {
     formulaId: string;
     subscriberName: string;
@@ -122,8 +178,22 @@ export const productsService = {
     option2DailyAmount: number | null;
     wavePhone: string;
     healthAssessment?: HealthRiskAssessment;
-  }): Promise<{ success: boolean; data: { subscriptionId: string; waveRedirectUrl: string } }> {
-    return api.post('/subscriptions', payload);
+  }): Promise<{ success: boolean; data: { subscriptionId: string; waveRedirectUrl: string }; offline?: boolean }> {
+    return withFallback(
+      () => api.post('/subscriptions', payload),
+      () => {
+        const queueId = enqueue('post', '/subscriptions', payload);
+        return {
+          success: true,
+          offline: true,
+          data: {
+            subscriptionId: genLocalId('local'),
+            // URL placeholder ; le vrai lien Wave sera obtenu lors du rejeu de la file.
+            waveRedirectUrl: `#offline-pending-${queueId}`,
+          },
+        };
+      },
+    );
   },
 };
 
