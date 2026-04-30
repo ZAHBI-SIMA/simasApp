@@ -38,9 +38,13 @@ const envSchema = z.object({
   S3_BUCKET_NAME: z.string().optional(),
 
   // Wave CI
-  WAVE_API_URL: z.string().optional(),
+  WAVE_API_URL: z.string().default('https://api.wave.com/v1'),
   WAVE_API_KEY: z.string().optional(),
   WAVE_HMAC_SECRET: z.string().optional(),
+
+  // URLs publiques (success_url / error_url Wave, callbacks)
+  API_URL: z.string().default('http://localhost:3000'),
+  FRONTEND_URL: z.string().default('http://localhost:5173'),
 
   // Notifications
   SMS_GATEWAY_URL: z.string().optional(),

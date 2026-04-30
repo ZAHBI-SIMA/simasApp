@@ -5,6 +5,7 @@ import { sendSuccess, sendError } from '../../shared/response';
 import { body, validationResult } from 'express-validator';
 import { Decimal } from '@prisma/client/runtime/library';
 import type { ActivityClass, SubscriptionStatus } from '@prisma/client';
+import { createCheckoutSession, verifyWebhookSignature, WaveServiceError } from './wave.service';
 
 /**
  * POST /api/subscriptions
@@ -189,9 +190,33 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
       });
     }
 
-    // Éligible et pret pour paiement — générer l'URL Wave
-    // TODO: Intégrer le vrai SDK Wave pour générer l'URL
-    waveRedirectUrl = generateWaveRedirectUrl(subscription.id, wavePhone, totalPremium);
+    // Éligible et prêt pour paiement — créer la session Wave
+    try {
+      const session = await createCheckoutSession({
+        amount: totalPremium,
+        clientReference: subscription.id,
+        payerPhone: wavePhone,
+      });
+      waveRedirectUrl = session.wave_launch_url;
+
+      // Lier la session à la souscription pour le webhook
+      await prisma.subscription.update({
+        where: { id: subscription.id },
+        data: {
+          waveTransactionId: session.id,
+          waveStatus: 'pending',
+          paymentAttempts: { increment: 1 },
+          lastPaymentAttemptAt: new Date(),
+        },
+      });
+    } catch (waveErr) {
+      console.error('Wave : échec création session', waveErr);
+      const msg =
+        waveErr instanceof WaveServiceError
+          ? waveErr.message
+          : 'Impossible de générer l\'URL de paiement';
+      return sendError(res, msg, 502);
+    }
 
     sendSuccess(res, 201, {
       subscriptionId: subscription.id,
@@ -205,19 +230,75 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
 });
 
 /**
- * Générer une URL de redirection Wave (temporaire)
- * TODO: À remplacer par l'intégration réelle du SDK Wave
+ * POST /api/subscriptions/wave-webhook
+ *
+ * Endpoint webhook appelé par Wave après paiement.
+ * IMPORTANT : ce handler nécessite le `rawBody` (avant parsing JSON) pour
+ * vérifier la signature HMAC. La route est montée avec `express.raw()` —
+ * voir `subscriptions.routes.ts`.
  */
-function generateWaveRedirectUrl(subscriptionId: string, phoneNumber: string, amount: number): string {
-  // Format temporaire pour développement
-  // À remplacer par : new WaveClient().generateCheckoutUrl(...)
-  const baseUrl = process.env.WAVE_API_URL || 'https://app.wave.ci/checkout';
-  const params = new URLSearchParams({
-    reference: subscriptionId,
-    phone: phoneNumber,
-    amount: Math.round(amount).toString(),
-    description: 'Prime d\'assurance SimasApp',
-    callback: `${process.env.API_URL || 'http://localhost:3000'}/api/subscriptions/wave-callback`,
-  });
-  return `${baseUrl}?${params.toString()}`;
-}
+export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response) => {
+  const rawBody: Buffer | string = (req as any).rawBody ?? req.body;
+  const signature = req.header('Wave-Signature');
+
+  if (!verifyWebhookSignature(rawBody, signature)) {
+    console.warn('Wave webhook : signature invalide');
+    return sendError(res, 'Signature invalide', 401);
+  }
+
+  let event: any;
+  try {
+    event = typeof rawBody === 'string' ? JSON.parse(rawBody) : JSON.parse(rawBody.toString('utf8'));
+  } catch {
+    return sendError(res, 'Payload JSON invalide', 400);
+  }
+
+  const eventType: string = event.type ?? '';
+  const data = event.data ?? {};
+  const clientReference: string | undefined = data.client_reference;
+  const sessionId: string | undefined = data.id;
+
+  if (!clientReference) {
+    // Wave envoie aussi des events qui ne nous concernent pas — on accuse réception
+    return sendSuccess(res, { received: true, ignored: 'no client_reference' });
+  }
+
+  const subscription = await prisma.subscription.findUnique({ where: { id: clientReference } });
+  if (!subscription) {
+    return sendSuccess(res, { received: true, ignored: 'unknown subscription' });
+  }
+
+  if (eventType === 'checkout.session.completed' || data.payment_status === 'succeeded') {
+    await prisma.subscription.update({
+      where: { id: clientReference },
+      data: {
+        status: 'ACTIVE',
+        waveStatus: 'success',
+        waveTransactionId: sessionId ?? subscription.waveTransactionId,
+        waveCallbackPayload: event,
+        paidAt: new Date(),
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 an
+      },
+    });
+  } else if (
+    eventType === 'checkout.session.payment_failed' ||
+    data.payment_status === 'failed'
+  ) {
+    await prisma.subscription.update({
+      where: { id: clientReference },
+      data: {
+        waveStatus: 'failed',
+        waveCallbackPayload: event,
+      },
+    });
+  } else {
+    // Autres events (expired, etc.) — on stocke le payload pour audit
+    await prisma.subscription.update({
+      where: { id: clientReference },
+      data: { waveCallbackPayload: event },
+    });
+  }
+
+  return sendSuccess(res, { received: true });
+});
