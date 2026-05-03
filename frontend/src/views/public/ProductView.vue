@@ -167,34 +167,45 @@
                   <div class="formula-price-label">
                     {{ isTravelProduct ? '/ voyage' : '/ an' }}
                     <span v-if="!isHealthProduct && !isTravelProduct"> · Classe {{ selectedClass }}</span>
+                    <span v-if="isHealthProduct"> · 9 garanties</span>
                   </div>
                 </div>
 
-                <!-- Garanties — format catégorisé (santé) -->
+                <!-- Garanties sélectionnables — 9 catégories (santé) -->
                 <div v-if="isCategorized(formula)" class="guarantee-cats">
                   <div
                     v-for="cat in (formula.guarantees as any[])"
-                    :key="cat.category"
+                    :key="cat.code"
                     class="guarantee-cat"
+                    :class="{ 'guarantee-cat--selected': isCatSelected(formula.id, cat.code) }"
+                    :style="isCatSelected(formula.id, cat.code)
+                      ? { borderColor: product.accentColor, background: product.accentColor + '0c' }
+                      : {}"
+                    @click="toggleCategory(formula.id, cat.code)"
                   >
-                    <div class="guarantee-cat-header" :style="{ borderLeftColor: product.accentColor }">
+                    <div
+                      class="guarantee-cat-header"
+                      :style="{ borderLeftColor: isCatSelected(formula.id, cat.code) ? product.accentColor : 'var(--color-border)' }"
+                    >
+                      <input
+                        type="checkbox"
+                        :checked="isCatSelected(formula.id, cat.code)"
+                        @click.stop
+                        :style="{ accentColor: product.accentColor }"
+                        class="cat-checkbox"
+                      />
                       <span class="guarantee-cat-icon">{{ catIcon(cat.category) }}</span>
                       <span class="guarantee-cat-name">{{ cat.category }}</span>
+                      <span v-if="cat.requiresQuestionnaire" class="cat-questionnaire-badge" title="Questionnaire requis">📋</span>
                       <span
-                        v-if="selectedClass && cat.amounts?.[selectedClass]"
-                        class="guarantee-cat-amount"
-                        :style="{ background: product.accentColor + '18', color: product.accentColor }"
+                        class="guarantee-cat-price"
+                        :style="{ color: isCatSelected(formula.id, cat.code) ? product.accentColor : 'var(--color-text-secondary)' }"
                       >
-                        {{ cat.amounts[selectedClass] }}
+                        +{{ formatFCFA(getCategoryPrice(formula)) }}/an
                       </span>
                       <span class="guarantee-cat-rate">{{ cat.coverageRate }}</span>
                     </div>
-                    <ul class="guarantee-cat-items">
-                      <li v-for="item in cat.items" :key="item" class="guarantee-cat-item">
-                        <span class="g-dot" :style="{ background: product.accentColor }"></span>
-                        {{ item }}
-                      </li>
-                    </ul>
+                    <p class="guarantee-cat-desc">{{ cat.description }}</p>
                   </div>
                 </div>
 
@@ -255,13 +266,18 @@
                 <!-- Total & CTA -->
                 <div class="formula-footer">
                   <div class="formula-total">
-                    <span class="total-label">{{ isTravelProduct ? 'Total par voyage' : 'Total annuel' }}</span>
+                    <span class="total-label">
+                      {{ isTravelProduct ? 'Total par voyage' : 'Total annuel' }}
+                      <span v-if="isHealthProduct" class="total-cats-count">
+                        ({{ getCats(formula.id).length }}/9)
+                      </span>
+                    </span>
                     <span class="total-amount" :style="{ color: product.accentColor }">
                       {{ formatFCFA(getTotalPremium(formula)) }}
                     </span>
                   </div>
                   <RouterLink
-                    :to="{ name: 'Subscription', params: { formulaId: formula.id }, query: { class: selectedClass } }"
+                    :to="subscribeLink(formula)"
                     class="btn-subscribe"
                     :style="{ background: product.accentColor }"
                   >
@@ -345,6 +361,46 @@ const visibleFormulas = computed(() => {
 // Options par formulaId
 const opts = reactive<Record<string, { option1: boolean; option2: { selected: boolean; dailyAmount: number } | null }>>({});
 
+// ── Catégories de garanties sélectionnables (RelaxSanté — 9 catégories) ───
+const selectedCategories = reactive<Record<string, string[]>>({});
+
+function getCats(fid: string): string[] {
+  if (!selectedCategories[fid]) selectedCategories[fid] = [];
+  return selectedCategories[fid];
+}
+
+function isCatSelected(fid: string, code: string): boolean {
+  return getCats(fid).includes(code);
+}
+
+function toggleCategory(fid: string, code: string) {
+  const cats = getCats(fid);
+  const idx = cats.indexOf(code);
+  if (idx >= 0) cats.splice(idx, 1);
+  else cats.push(code);
+}
+
+function getCategoryPrice(formula: Formula): number {
+  if (!selectedClass.value) return 0;
+  return Math.round(getBasePremium(formula, selectedClass.value) / 9);
+}
+
+function getHealthTotal(formula: Formula): number {
+  if (!selectedClass.value) return 0;
+  const count = getCats(formula.id).length;
+  if (count === 0) return 0;
+  if (count === 9) return getBasePremium(formula, selectedClass.value);
+  return Math.round(count * getBasePremium(formula, selectedClass.value) / 9);
+}
+
+function subscribeLink(formula: Formula) {
+  const query: Record<string, string> = { class: selectedClass.value! };
+  if (isHealthProduct.value) {
+    query.cats = getCats(formula.id).join(',');
+  }
+  return { name: 'Subscription', params: { formulaId: formula.id }, query };
+}
+
 function getOpts(fid: string) {
   if (!opts[fid]) opts[fid] = { option1: false, option2: null };
   return opts[fid];
@@ -389,6 +445,7 @@ function toggleOpt2(fid: string, dailyAmount: number) {
 
 function getTotalPremium(formula: Formula): number {
   if (!selectedClass.value) return 0;
+  if (isHealthProduct.value) return getHealthTotal(formula);
   const o = getOpts(formula.id);
   return calculateTotalPremium(formula, selectedClass.value, o);
 }
@@ -400,10 +457,18 @@ function isCategorized(formula: Formula): boolean {
 }
 
 function catIcon(category: string): string {
-  if (category === 'Diagnostic') return '🔬';
-  if (category === 'Soins') return '💊';
-  if (category === 'Hospit') return '🏥';
-  return '✅';
+  const icons: Record<string, string> = {
+    'Diagnostic':                 '🔬',
+    'Soins ambulatoires':         '💊',
+    'Hospitalisation':            '🏥',
+    'Maternité':                  '🤱',
+    'Chirurgies':                 '🔪',
+    'Dentisterie & Ophtalmologie':'🦷',
+    'Maladies chroniques':        '📋',
+    'Transports':                 '🚑',
+    'Vaccins':                    '💉',
+  };
+  return icons[category] ?? '✅';
 }
 
 // ── Données ───────────────────────────────────────────────────────────────
@@ -428,6 +493,11 @@ async function loadProduct() {
     product.value = res.data;
     res.data.formulas.forEach((f: Formula) => {
       opts[f.id] = { option1: false, option2: null };
+      if (res.data.slug === 'relax-sante') {
+        selectedCategories[f.id] = (f.guarantees as any[])
+          .filter((g: any) => g.code)
+          .map((g: any) => g.code as string);
+      }
     });
 
     // Produits sans sélection de classe préalable (ni accident ni santé) :
@@ -567,31 +637,43 @@ onMounted(loadProduct);
 .guarantee-label { color: var(--color-text); line-height: 1.45; }
 .guarantee-amount { font-weight: var(--font-semibold); color: var(--color-text-secondary); font-size: var(--text-xs); line-height: 1.5; word-break: break-word; }
 
-/* ── Guarantees — format catégorisé (santé) ──────────────────────────────── */
+/* ── Guarantees — 9 catégories sélectionnables (santé) ───────────────────── */
 .guarantee-cats { display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-4) var(--space-2); flex: 1; }
-.guarantee-cat { border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
+.guarantee-cat {
+  border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden;
+  cursor: pointer; user-select: none;
+  transition: border-color .15s, background .15s;
+}
+.guarantee-cat:hover { border-color: var(--color-primary); }
 .guarantee-cat-header {
   display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-bg);
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
   border-left: 4px solid;
 }
-.guarantee-cat-icon { font-size: 1.1rem; flex-shrink: 0; }
-.guarantee-cat-name { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-text); flex: 1; }
-.guarantee-cat-amount {
+.cat-checkbox { width: 15px; height: 15px; flex-shrink: 0; pointer-events: none; }
+.guarantee-cat-icon { font-size: 1rem; flex-shrink: 0; }
+.guarantee-cat-name { font-size: var(--text-xs); font-weight: var(--font-bold); color: var(--color-text); flex: 1; }
+.cat-questionnaire-badge { font-size: 0.75rem; flex-shrink: 0; }
+.guarantee-cat-price {
   font-size: var(--text-xs); font-weight: var(--font-bold);
-  padding: 3px 8px; border-radius: var(--radius-md);
-  white-space: nowrap;
+  white-space: nowrap; transition: color .15s;
 }
 .guarantee-cat-rate {
-  font-size: var(--text-xs); font-weight: var(--font-semibold);
+  font-size: 0.65rem; font-weight: var(--font-semibold);
   color: var(--color-text-secondary);
-  background: var(--color-border); padding: 2px 6px; border-radius: var(--radius-sm);
+  background: var(--color-border); padding: 2px 5px; border-radius: var(--radius-sm);
   white-space: nowrap;
 }
+.guarantee-cat-desc {
+  margin: 0; padding: 0 var(--space-3) var(--space-2) calc(var(--space-3) + 4px);
+  font-size: 0.68rem; color: var(--color-text-secondary); line-height: 1.4;
+}
+/* garder les anciens styles pour rétro-compat éventuelle */
 .guarantee-cat-items { list-style: none; padding: var(--space-2) var(--space-4) var(--space-3); display: flex; flex-direction: column; gap: 5px; }
 .guarantee-cat-item { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-xs); color: var(--color-text-secondary); line-height: 1.4; }
 .g-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.total-cats-count { font-size: var(--text-xs); color: var(--color-text-secondary); font-weight: normal; margin-left: 4px; }
 
 /* ── Options ──────────────────────────────────────────────────────────────── */
 .option-block { padding: var(--space-4) var(--space-6); border-top: 1px solid var(--color-border); }

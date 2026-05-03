@@ -136,25 +136,71 @@ const RELAX_SANTE_WAITING_PERIODS = { maternity: 270, hospitalization: 4 };
 const RELAX_SANTE_MAX_AGE = 60;
 const RELAX_SANTE_TERRITORIALITY = 'CI';
 
-function healthGuarantees(
-  coverageRate: string,
-  amounts: { '1'?: string; '2'?: string; '3'?: string },
-) {
+function healthGuarantees(coverageRate: string) {
   return [
     {
-      label: 'Diagnostic',
-      included: true,
-      amount: `${coverageRate} — ${amounts['1'] ?? amounts['2'] ?? amounts['3'] ?? ''}`,
+      code: 'diagnostic',
+      category: 'Diagnostic',
+      description: 'Consultation, imagerie & radiologie, biologies',
+      coverageRate,
+      items: ['Consultation généraliste', 'Consultation spécialiste', 'Radiologie & imagerie', 'Analyses biologiques'],
     },
     {
-      label: 'Soins',
-      included: true,
-      amount: `${coverageRate} — ${amounts['2'] ?? amounts['1'] ?? amounts['3'] ?? ''}`,
+      code: 'soins-ambulatoires',
+      category: 'Soins ambulatoires',
+      description: 'Pharmacie, AMI',
+      coverageRate,
+      items: ['Frais pharmaceutiques & produits', 'AMI (Actes médicaux infirmiers)'],
     },
     {
-      label: 'Hospitalisation',
-      included: true,
-      amount: `${coverageRate} — ${amounts['3'] ?? amounts['2'] ?? amounts['1'] ?? ''}`,
+      code: 'hospit',
+      category: 'Hospitalisation',
+      description: 'Hospitalisation médicale, chirurgicale',
+      coverageRate,
+      items: ['Hospitalisation médicale', 'Hospitalisation chirurgicale'],
+    },
+    {
+      code: 'maternite',
+      category: 'Maternité',
+      description: 'Accouchement simple, multiples',
+      coverageRate,
+      items: ['Accouchement simple', 'Accouchement multiple', 'Suivi prénatal'],
+    },
+    {
+      code: 'chirurgie',
+      category: 'Chirurgies',
+      description: 'Petite chirurgie, accouchement chirurgical',
+      coverageRate,
+      items: ['Petite chirurgie ambulatoire', 'Accouchement chirurgical (césarienne)'],
+    },
+    {
+      code: 'dentaire-ophtalmo',
+      category: 'Dentisterie & Ophtalmologie',
+      description: 'Soins dentaires, verres et montures',
+      coverageRate,
+      items: ['Soins dentaires', 'Verres & monture (sans commodités)'],
+    },
+    {
+      code: 'maladies-chroniques',
+      category: 'Maladies chroniques',
+      description: 'Questionnaire spécifique à renseigner',
+      coverageRate,
+      requiresQuestionnaire: true,
+      items: ['Prise en charge des affections chroniques déclarées'],
+    },
+    {
+      code: 'transport',
+      category: 'Transports',
+      description: 'Ambulances',
+      coverageRate,
+      items: ['Transport médicalisé (ambulance)', 'Évacuation sanitaire'],
+    },
+    {
+      code: 'vaccins',
+      category: 'Vaccins',
+      description: 'Vaccination',
+      coverageRate,
+      items: ['Vaccins du programme élargi', 'Vaccins recommandés'],
     },
   ];
 }
@@ -481,11 +527,7 @@ const FORMULAS_BY_PRODUCT: Record<string, Formula[]> = {
       id: 'relax-sante-essentiel',
       name: 'Essentiel',
       description: '',
-      guarantees: healthGuarantees('70%', {
-        '1': '24 833 F CFA',
-        '2': '48 667 F CFA',
-        '3': '86 667 F CFA',
-      }),
+      guarantees: healthGuarantees('70%'),
       pricingGrid: { '1': 74500, '2': 146000, '3': 260000, '4': 52000 },
       option1Surcharge: null,
       option2Surcharges: null,
@@ -504,11 +546,7 @@ const FORMULAS_BY_PRODUCT: Record<string, Formula[]> = {
       id: 'relax-sante-equilibre',
       name: 'Équilibre',
       description: '',
-      guarantees: healthGuarantees('80%', {
-        '1': '33 667 F CFA',
-        '2': '66 333 F CFA',
-        '3': '118 000 F CFA',
-      }),
+      guarantees: healthGuarantees('80%'),
       pricingGrid: { '1': 101000, '2': 199000, '3': 354000, '4': 70000 },
       option1Surcharge: null,
       option2Surcharges: null,
@@ -527,7 +565,7 @@ const FORMULAS_BY_PRODUCT: Record<string, Formula[]> = {
       id: 'relax-sante-confort',
       name: 'Confort',
       description: '',
-      guarantees: healthGuarantees('80%', { '3': '156 705 F CFA' }),
+      guarantees: healthGuarantees('80%'),
       pricingGrid: { '1': 0, '2': 0, '3': 470116, '4': 91633 },
       option1Surcharge: null,
       option2Surcharges: null,
@@ -546,7 +584,7 @@ const FORMULAS_BY_PRODUCT: Record<string, Formula[]> = {
       id: 'relax-sante-vip',
       name: 'VIP',
       description: '',
-      guarantees: healthGuarantees('80%', { '3': '204 094 F CFA' }),
+      guarantees: healthGuarantees('80%'),
       pricingGrid: { '1': 0, '2': 0, '3': 612282, '4': 118133 },
       option1Surcharge: null,
       option2Surcharges: null,

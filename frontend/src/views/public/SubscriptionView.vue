@@ -153,7 +153,7 @@
                 </div>
                 <SInput v-model="healthPrimary.cmuNumber" label="N° CMU (optionnel)" placeholder="Ex : CMU123456789" />
                 <SInput v-model="healthPrimary.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :required="true" :error-message="healthErrors['primary.phone']" />
-                <SInput v-model="healthPrimary.email" label="Email" type="email" placeholder="Ex : kouassi@email.com" :required="true" :error-message="healthErrors['primary.email']" />
+                <SInput v-model="healthPrimary.email" label="Email (optionnel)" type="email" placeholder="Ex : kouassi@email.com" />
                 <div class="gender-field">
                   <label class="hp-label">Sexe <span class="required-star">*</span></label>
                   <div class="gender-btns">
@@ -177,7 +177,20 @@
                 <SInput v-model="healthPrimary.weight" label="Poids (kg)" placeholder="Ex : 70" :required="true" :error-message="healthErrors['primary.weight']" />
                 <SInput v-model="healthPrimary.height" label="Taille (cm)" placeholder="Ex : 170" :required="true" :error-message="healthErrors['primary.height']" />
                 <SInput v-model="healthPrimary.birthDate" label="Date de naissance" type="date" :required="true" :error-message="healthErrors['primary.birthDate']" :help-text="eligibilityNote" />
-                <SInput v-model="healthPrimary.bloodPressure" label="Tension artérielle" placeholder="Ex : 120/80 mmHg" :required="true" :error-message="healthErrors['primary.bloodPressure']" />
+                <div class="s-input-wrapper" :class="{ 's-input-wrapper--error': !!healthErrors['primary.bloodPressure'] }">
+                  <label class="s-input-label">Tension artérielle <span class="s-input-required" aria-hidden="true">*</span></label>
+                  <div class="s-input-container">
+                    <input
+                      class="s-input" :class="{ 's-input--error': !!healthErrors['primary.bloodPressure'] }"
+                      :value="healthPrimary.bloodPressure"
+                      placeholder="120/80"
+                      maxlength="7"
+                      inputmode="numeric"
+                      @input="onBpInput($event, 'primary')"
+                    />
+                  </div>
+                  <p v-if="healthErrors['primary.bloodPressure']" class="s-input-hint s-input-hint--error" role="alert" aria-live="polite">{{ healthErrors['primary.bloodPressure'] }}</p>
+                </div>
                 <div class="hp-select-field">
                   <label class="hp-label">Groupe sanguin <span class="required-star">*</span></label>
                   <select class="hp-select" v-model="healthPrimary.bloodGroup">
@@ -215,7 +228,7 @@
                   </div>
                   <SInput v-model="healthSpouse.cmuNumber" label="N° CMU (optionnel)" placeholder="Ex : CMU123456789" />
                   <SInput v-model="healthSpouse.phone" label="Téléphone mobile" type="tel" placeholder="Ex : 07 00 00 00 00" :required="true" :error-message="healthErrors['spouse.phone']" />
-                  <SInput v-model="healthSpouse.email" label="Email" type="email" placeholder="Ex : kouassi@email.com" :required="true" :error-message="healthErrors['spouse.email']" />
+                  <SInput v-model="healthSpouse.email" label="Email (optionnel)" type="email" placeholder="Ex : kouassi@email.com" />
                   <div class="gender-field">
                     <label class="hp-label">Sexe <span class="required-star">*</span></label>
                     <div class="gender-btns">
@@ -239,7 +252,20 @@
                   <SInput v-model="healthSpouse.weight" label="Poids (kg)" placeholder="Ex : 60" :required="true" :error-message="healthErrors['spouse.weight']" />
                   <SInput v-model="healthSpouse.height" label="Taille (cm)" placeholder="Ex : 165" :required="true" :error-message="healthErrors['spouse.height']" />
                   <SInput v-model="healthSpouse.birthDate" label="Date de naissance" type="date" :required="true" :error-message="healthErrors['spouse.birthDate']" />
-                  <SInput v-model="healthSpouse.bloodPressure" label="Tension artérielle" placeholder="Ex : 120/80 mmHg" :required="true" :error-message="healthErrors['spouse.bloodPressure']" />
+                  <div class="s-input-wrapper" :class="{ 's-input-wrapper--error': !!healthErrors['spouse.bloodPressure'] }">
+                    <label class="s-input-label">Tension artérielle <span class="s-input-required" aria-hidden="true">*</span></label>
+                    <div class="s-input-container">
+                      <input
+                        class="s-input" :class="{ 's-input--error': !!healthErrors['spouse.bloodPressure'] }"
+                        :value="healthSpouse.bloodPressure"
+                        placeholder="120/80"
+                        maxlength="7"
+                        inputmode="numeric"
+                        @input="onBpInput($event, 'spouse')"
+                      />
+                    </div>
+                    <p v-if="healthErrors['spouse.bloodPressure']" class="s-input-hint s-input-hint--error" role="alert" aria-live="polite">{{ healthErrors['spouse.bloodPressure'] }}</p>
+                  </div>
                   <div class="hp-select-field">
                     <label class="hp-label">Groupe sanguin <span class="required-star">*</span></label>
                     <select class="hp-select" v-model="healthSpouse.bloodGroup">
@@ -702,6 +728,16 @@
                 <span class="recap-row-label">Couverture</span>
                 <span class="recap-row-value">{{ { '1': 'Individuelle', '2': 'Duo', '3': 'Famille' }[form.activityClass] ?? '—' }}</span>
               </div>
+              <div v-if="isHealthProduct && selectedCatCodes.length > 0" class="recap-row recap-row--cats">
+                <span class="recap-row-label">Garanties ({{ selectedCatCodes.length }}/9)</span>
+                <span class="recap-row-value recap-cats-list">
+                  <span
+                    v-for="code in selectedCatCodes"
+                    :key="code"
+                    class="recap-cat-chip"
+                  >{{ CAT_LABELS[code] ?? code }}</span>
+                </span>
+              </div>
               <div class="recap-row" v-if="form.option1">
                 <span class="recap-row-label">Option Décès TC</span>
                 <span class="recap-row-value">Incluse (+{{ formatFCFA(Number(formula.option1Surcharge)) }})</span>
@@ -719,7 +755,10 @@
               </div>
               <div class="recap-row recap-row--total">
                 <span class="recap-row-label">Prime annuelle</span>
-                <span class="recap-row-value recap-total-amount">{{ formatFCFA(totalPremium) }}</span>
+                <span class="recap-row-value recap-total-amount">
+                  {{ formatFCFA(totalPremium) }}
+                  <small v-if="paymentMode === 'monthly'" class="recap-monthly-hint"> · {{ formatFCFA(monthlyPremium) }}/mois</small>
+                </span>
               </div>
             </div>
           </div>
@@ -783,7 +822,7 @@
                 <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ healthPrimary.address }}</span></div>
                 <div v-if="healthPrimary.cmuNumber" class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ healthPrimary.cmuNumber }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ healthPrimary.phone }}</span></div>
-                <div class="recap-row"><span class="recap-row-label">Email</span><span class="recap-row-value">{{ healthPrimary.email }}</span></div>
+                <div v-if="healthPrimary.email" class="recap-row"><span class="recap-row-label">Email</span><span class="recap-row-value">{{ healthPrimary.email }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ healthPrimary.gender === 'M' ? 'Homme' : 'Femme' }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Situation matrimoniale</span><span class="recap-row-value">{{ healthPrimary.maritalStatus }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Poids / Taille</span><span class="recap-row-value">{{ healthPrimary.weight }} kg / {{ healthPrimary.height }} cm</span></div>
@@ -805,7 +844,7 @@
                 <div class="recap-row"><span class="recap-row-label">Résidence</span><span class="recap-row-value">{{ healthSpouse.address }}</span></div>
                 <div v-if="healthSpouse.cmuNumber" class="recap-row"><span class="recap-row-label">N° CMU</span><span class="recap-row-value">{{ healthSpouse.cmuNumber }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Téléphone</span><span class="recap-row-value">{{ healthSpouse.phone }}</span></div>
-                <div class="recap-row"><span class="recap-row-label">Email</span><span class="recap-row-value">{{ healthSpouse.email }}</span></div>
+                <div v-if="healthSpouse.email" class="recap-row"><span class="recap-row-label">Email</span><span class="recap-row-value">{{ healthSpouse.email }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Sexe</span><span class="recap-row-value">{{ healthSpouse.gender === 'M' ? 'Homme' : 'Femme' }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Situation matrimoniale</span><span class="recap-row-value">{{ healthSpouse.maritalStatus }}</span></div>
                 <div class="recap-row"><span class="recap-row-label">Poids / Taille</span><span class="recap-row-value">{{ healthSpouse.weight }} kg / {{ healthSpouse.height }} cm</span></div>
@@ -903,6 +942,42 @@
             </div>
           </div>
 
+          <!-- Mode de paiement -->
+          <div class="recap-card">
+            <div class="recap-card-header">
+              <span class="recap-card-icon">💳</span>
+              <h3 class="recap-card-title">Mode de paiement</h3>
+            </div>
+            <div class="pm-options">
+              <button
+                type="button"
+                class="pm-card"
+                :class="{ 'pm-card--active': paymentMode === 'once' }"
+                @click="paymentMode = 'once'"
+              >
+                <span class="pm-radio" :class="{ 'pm-radio--on': paymentMode === 'once' }"></span>
+                <div class="pm-info">
+                  <span class="pm-label">En une seule fois</span>
+                  <span class="pm-amount">{{ formatFCFA(totalPremium) }}</span>
+                  <span class="pm-freq">Paiement unique · valable 1 an</span>
+                </div>
+              </button>
+              <button
+                type="button"
+                class="pm-card"
+                :class="{ 'pm-card--active': paymentMode === 'monthly' }"
+                @click="paymentMode = 'monthly'"
+              >
+                <span class="pm-radio" :class="{ 'pm-radio--on': paymentMode === 'monthly' }"></span>
+                <div class="pm-info">
+                  <span class="pm-label">Mensuel</span>
+                  <span class="pm-amount">{{ formatFCFA(monthlyPremium) }}<small class="pm-per-month">/mois</small></span>
+                  <span class="pm-freq">× 12 mois = {{ formatFCFA(totalPremium) }}/an</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
           <!-- Notice éligibilité -->
           <div class="eligibility-notice">
             <span class="eligibility-notice-icon">ℹ️</span>
@@ -946,8 +1021,11 @@
 
             <div class="payment-amount-box">
               <span class="payment-amount-label">Montant à payer</span>
-              <span class="payment-amount">{{ formatFCFA(totalPremium) }}</span>
-              <span class="payment-amount-freq">Prime annuelle</span>
+              <span class="payment-amount">{{ formatFCFA(paymentAmount) }}</span>
+              <span class="payment-amount-freq">{{ paymentFreqLabel }}</span>
+              <span v-if="paymentMode === 'monthly'" class="payment-monthly-note">
+                × 12 mensualités = {{ formatFCFA(totalPremium) }}/an
+              </span>
             </div>
 
             <div class="payment-steps-info">
@@ -988,7 +1066,7 @@
               >
                 <span class="wave-btn-content">
                   <img :src="waveLogo" alt="" class="wave-btn-logo" />
-                  <span>Payer {{ formatFCFA(totalPremium) }} avec Wave</span>
+                  <span>Payer {{ formatFCFA(paymentAmount) }} avec Wave</span>
                 </span>
               </SButton>
             </div>
@@ -1025,6 +1103,7 @@ const error = ref('');
 const currentStep = ref(1);
 const submitting = ref(false);
 const wavePhone = ref('');
+const paymentMode = ref<'once' | 'monthly'>('once');
 
 // Évaluation du risque santé (produits `category === 'health'` uniquement)
 const riskAssessment = ref<HealthRiskAssessment | null>(null);
@@ -1164,6 +1243,25 @@ const errors = reactive<Record<string, string>>({});
 // ── Classe d'activité passée depuis la page produit (query param) ─────────
 const selectedClass = computed(() => form.activityClass || route.query.class as string || '');
 
+// ── Catégories sélectionnées passées depuis ProductView (?cats=a,b,c) ─────
+const selectedCatCodes = computed<string[]>(() => {
+  const raw = route.query.cats as string | undefined;
+  if (!raw) return [];
+  return raw.split(',').filter(Boolean);
+});
+
+const CAT_LABELS: Record<string, string> = {
+  'diagnostic':          'Diagnostic',
+  'soins-ambulatoires':  'Soins ambulatoires',
+  'hospit':              'Hospitalisation',
+  'maternite':           'Maternité',
+  'chirurgie':           'Chirurgies',
+  'dentaire-ophtalmo':   'Dentisterie & Ophtalmologie',
+  'maladies-chroniques': 'Maladies chroniques',
+  'transport':           'Transports',
+  'vaccins':             'Vaccins',
+};
+
 // ── Prix par enfant supplémentaire (produit santé) ────────────────────────
 const extraChildPrice = computed(() => {
   if (!formula.value) return 52000;
@@ -1176,18 +1274,30 @@ const totalPremium = computed(() => {
   if (!formula.value || !form.activityClass) return 0;
   const cls = form.activityClass as '1' | '2' | '3' | '4';
   const grid = formula.value.pricingGrid as Record<string, number>;
-  let total = grid[cls] ?? 0;
-  if (form.option1 && formula.value.option1Surcharge) total += Number(formula.value.option1Surcharge);
-  if (form.option2DailyAmount && formula.value.option2Surcharges) {
-    const s = (formula.value.option2Surcharges as any[]).find(x => x.dailyAmount === form.option2DailyAmount);
-    if (s) total += s.byClass[cls] ?? 0;
+  const basePrice = grid[cls] ?? 0;
+
+  let total: number;
+  if (isHealthProduct.value) {
+    const count = selectedCatCodes.value.length;
+    total = count === 0 || count === 9 ? basePrice : Math.round(count * basePrice / 9);
+  } else {
+    total = basePrice;
+    if (form.option1 && formula.value.option1Surcharge) total += Number(formula.value.option1Surcharge);
+    if (form.option2DailyAmount && formula.value.option2Surcharges) {
+      const s = (formula.value.option2Surcharges as any[]).find(x => x.dailyAmount === form.option2DailyAmount);
+      if (s) total += s.byClass[cls] ?? 0;
+    }
   }
-  // Enfants supplémentaires (produits santé)
+
   if (isHealthProduct.value && extraChildren.length > 0) {
     total += extraChildPrice.value * extraChildren.length;
   }
   return total;
 });
+
+const monthlyPremium  = computed(() => Math.ceil(totalPremium.value / 12));
+const paymentAmount   = computed(() => paymentMode.value === 'monthly' ? monthlyPremium.value : totalPremium.value);
+const paymentFreqLabel = computed(() => paymentMode.value === 'monthly' ? 'Mensualité (1ʳᵉ échéance)' : 'Prime annuelle');
 
 const eligibilityNote = computed(() => {
   if (!form.insuredBirthDate) return 'Conditions : entre 15 et 65 ans';
@@ -1224,6 +1334,55 @@ function removeExtraChild(idx: number) {
   });
 }
 
+// ── Masque de saisie tension artérielle (NNN/NN) ─────────────────────────
+function onBpInput(event: Event, target: 'primary' | 'spouse') {
+  const input = event.target as HTMLInputElement;
+  let cleaned = input.value.replace(/[^\d/]/g, '');
+  const slashIdx = cleaned.indexOf('/');
+
+  if (slashIdx === -1) {
+    cleaned = cleaned.slice(0, 3);
+    if (cleaned.length === 3) cleaned += '/';
+  } else {
+    const sys = cleaned.slice(0, slashIdx).slice(0, 3);
+    const dia = cleaned.slice(slashIdx + 1).replace(/\//g, '').slice(0, 3);
+    cleaned = `${sys}/${dia}`;
+  }
+
+  input.value = cleaned;
+  if (target === 'primary') healthPrimary.bloodPressure = cleaned;
+  else healthSpouse.bloodPressure = cleaned;
+}
+
+// ── Helpers de validation médicale ───────────────────────────────────────
+function validateWeight(val: string, prefix: string) {
+  if (!val) { healthErrors[`${prefix}.weight`] = 'Poids requis'; return; }
+  const n = parseFloat(val);
+  if (isNaN(n) || !Number.isFinite(n)) { healthErrors[`${prefix}.weight`] = 'Poids invalide (ex : 70)'; return; }
+  if (n < 30 || n > 200) healthErrors[`${prefix}.weight`] = 'Poids hors plage admissible (30 – 200 kg)';
+}
+
+function validateHeight(val: string, prefix: string) {
+  if (!val) { healthErrors[`${prefix}.height`] = 'Taille requise'; return; }
+  const n = parseFloat(val);
+  if (isNaN(n) || !Number.isFinite(n)) { healthErrors[`${prefix}.height`] = 'Taille invalide (ex : 170)'; return; }
+  if (n < 100 || n > 220) healthErrors[`${prefix}.height`] = 'Taille hors plage admissible (100 – 220 cm)';
+}
+
+function validateBloodPressure(val: string, prefix: string) {
+  if (!val) { healthErrors[`${prefix}.bloodPressure`] = 'Tension artérielle requise'; return; }
+  const match = val.trim().match(/^(\d{2,3})\/(\d{2,3})(\s*mmHg)?$/i);
+  if (!match) {
+    healthErrors[`${prefix}.bloodPressure`] = 'Format invalide — utilisez NNN/NN (ex : 120/80)';
+    return;
+  }
+  const sys = parseInt(match[1], 10);
+  const dia = parseInt(match[2], 10);
+  if (sys < 70 || sys > 250) { healthErrors[`${prefix}.bloodPressure`] = 'Systolique hors plage (70 – 250 mmHg)'; return; }
+  if (dia < 40 || dia > 150) { healthErrors[`${prefix}.bloodPressure`] = 'Diastolique hors plage (40 – 150 mmHg)'; return; }
+  if (dia >= sys)             { healthErrors[`${prefix}.bloodPressure`] = 'La diastolique doit être inférieure à la systolique'; }
+}
+
 // ── Validation ────────────────────────────────────────────────────────────
 function validateHealth(): boolean {
   Object.keys(healthErrors).forEach(k => delete (healthErrors as any)[k]);
@@ -1233,12 +1392,12 @@ function validateHealth(): boolean {
   if (!healthPrimary.profession)   healthErrors['primary.profession']   = 'Profession requise';
   if (!healthPrimary.address)      healthErrors['primary.address']      = 'Lieu de résidence requis';
   if (!healthPrimary.phone)        healthErrors['primary.phone']        = 'Téléphone requis';
-  if (!healthPrimary.email)        healthErrors['primary.email']        = 'Email requis';
+  // Email optionnel
   if (!healthPrimary.gender)       healthErrors['primary.gender']       = 'Sexe requis';
-  if (!healthPrimary.weight)       healthErrors['primary.weight']       = 'Poids requis';
-  if (!healthPrimary.height)       healthErrors['primary.height']       = 'Taille requise';
+  validateWeight(healthPrimary.weight, 'primary');
+  validateHeight(healthPrimary.height, 'primary');
   if (!healthPrimary.birthDate)    healthErrors['primary.birthDate']    = 'Date de naissance requise';
-  if (!healthPrimary.bloodPressure) healthErrors['primary.bloodPressure'] = 'Tension artérielle requise';
+  validateBloodPressure(healthPrimary.bloodPressure, 'primary');
   if (!healthPrimary.bloodGroup)   healthErrors['primary.bloodGroup']   = 'Groupe sanguin requis';
   if (!healthPrimary.maritalStatus) healthErrors['primary.maritalStatus'] = 'Situation matrimoniale requise';
   // N° CMU : optionnel
@@ -1249,12 +1408,12 @@ function validateHealth(): boolean {
     if (!healthSpouse.profession)    healthErrors['spouse.profession']    = 'Profession requise';
     if (!healthSpouse.address)       healthErrors['spouse.address']       = 'Lieu de résidence requis';
     if (!healthSpouse.phone)         healthErrors['spouse.phone']         = 'Téléphone requis';
-    if (!healthSpouse.email)         healthErrors['spouse.email']         = 'Email requis';
+    // Email optionnel
     if (!healthSpouse.gender)        healthErrors['spouse.gender']        = 'Sexe requis';
-    if (!healthSpouse.weight)        healthErrors['spouse.weight']        = 'Poids requis';
-    if (!healthSpouse.height)        healthErrors['spouse.height']        = 'Taille requise';
+    validateWeight(healthSpouse.weight, 'spouse');
+    validateHeight(healthSpouse.height, 'spouse');
     if (!healthSpouse.birthDate)     healthErrors['spouse.birthDate']     = 'Date de naissance requise';
-    if (!healthSpouse.bloodPressure) healthErrors['spouse.bloodPressure'] = 'Tension artérielle requise';
+    validateBloodPressure(healthSpouse.bloodPressure, 'spouse');
     if (!healthSpouse.bloodGroup)    healthErrors['spouse.bloodGroup']    = 'Groupe sanguin requis';
     if (!healthSpouse.maritalStatus) healthErrors['spouse.maritalStatus'] = 'Situation matrimoniale requise';
     // N° CMU : optionnel
@@ -1458,6 +1617,7 @@ async function submitPayment() {
       option1: form.option1,
       option2DailyAmount: form.option2DailyAmount,
       wavePhone: wavePhone.value,
+      paymentMode: paymentMode.value,
       healthAssessment: riskAssessment.value || undefined,
     };
 
@@ -1701,6 +1861,13 @@ onMounted(async () => {
 .font-bold { font-weight: var(--font-bold) !important; }
 .recap-total-amount { font-size: var(--text-lg); font-weight: var(--font-bold); color: var(--color-primary); }
 .recap-row--stack { flex-direction: column; align-items: flex-start; gap: 4px; }
+.recap-row--cats { align-items: flex-start; }
+.recap-cats-list { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 60%; }
+.recap-cat-chip {
+  font-size: 0.68rem; font-weight: var(--font-semibold);
+  background: var(--color-primary-light); color: var(--color-primary);
+  padding: 2px 7px; border-radius: 99px; white-space: nowrap;
+}
 
 /* Pathologies avec personnes attribuées */
 .pathology-list { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0; }
@@ -1776,6 +1943,33 @@ onMounted(async () => {
 .doc-clear:hover { background: #FECACA; }
 
 .doc-error { font-size: var(--text-xs); color: #EF4444; margin-top: 2px; }
+
+/* ── Mode de paiement ──────────────────────────────────────────────────────── */
+.pm-options { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0; }
+.pm-card {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  cursor: pointer; text-align: left;
+  transition: border-color 0.2s, background 0.2s;
+}
+.pm-card:hover { border-color: var(--color-primary); }
+.pm-card--active { border-color: var(--color-primary); background: #EFF6FF; }
+.pm-radio {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 2px solid var(--color-border); flex-shrink: 0;
+  transition: border-color 0.2s, background 0.2s;
+}
+.pm-radio--on { border-color: var(--color-primary); background: var(--color-primary); box-shadow: inset 0 0 0 4px white; }
+.pm-info { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.pm-label { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); }
+.pm-amount { font-size: 1.25rem; font-weight: var(--font-bold); color: var(--color-primary); line-height: 1.2; }
+.pm-per-month { font-size: var(--text-sm); font-weight: var(--font-medium); }
+.pm-freq { font-size: var(--text-xs); color: var(--color-text-secondary); }
+.recap-monthly-hint { font-size: var(--text-sm); font-weight: var(--font-normal); color: var(--color-text-secondary); margin-left: var(--space-2); }
+.payment-monthly-note { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: var(--space-1); }
 
 /* ── Eligibility notice ────────────────────────────────────────────────────── */
 .eligibility-notice { display: flex; gap: var(--space-3); align-items: flex-start; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-6); }

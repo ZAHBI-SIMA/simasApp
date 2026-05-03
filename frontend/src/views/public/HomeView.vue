@@ -176,7 +176,7 @@
             <button
               v-for="(svc, i) in services"
               :key="svc.slug"
-              class="svc-tab reveal"
+              class="svc-tab"
               :class="{ 'svc-tab--active': activeSvc === svc.slug }"
               :style="activeSvc === svc.slug ? { '--tc': svc.color, '--delay': `${i * 80}ms` } : { '--delay': `${i * 80}ms` }"
               @click="activeSvc = svc.slug"
@@ -1109,11 +1109,12 @@ const advantages = [
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 20px;
-  padding: var(--space-6);
+  padding: var(--space-4);
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.2), 0 8px 32px rgba(0, 0, 0, 0.1);
   width: 100%;
-  max-width: 380px;
-  animation: floatCard 4s ease-in-out infinite;
+  max-width: 300px;
+  margin-right: auto;
+  margin-left: 0;
   position: relative;
   z-index: 2;
 }
@@ -1371,6 +1372,8 @@ const advantages = [
   background: transparent;
   color: rgba(255, 255, 255, 0.55);
   cursor: pointer;
+  animation: svc-tab-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--delay, 0ms);
   transition: all 180ms ease;
   font-family: var(--font-sans);
   text-align: left;
@@ -2364,7 +2367,9 @@ const advantages = [
   animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
 }
 .ha-card {
-  animation: fadeRight 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+  animation:
+    fadeRight 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both,
+    floatCard 4s ease-in-out 1.25s infinite;
 }
 .ha-float1 {
   animation:
@@ -2397,6 +2402,11 @@ const advantages = [
 .reveal.is-visible {
   opacity: 1;
   transform: translate(0, 0);
+}
+
+@keyframes svc-tab-in {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* Hover lift sur les cartes */
@@ -2465,6 +2475,7 @@ const advantages = [
     opacity: 1;
   }
   .reveal { opacity: 1; transform: none; transition: none; }
+  .svc-tab { animation: none; }
   .btn-pulse, .btn-pulse-outline { animation: none; }
   * { transition-duration: 0ms !important; }
 }
