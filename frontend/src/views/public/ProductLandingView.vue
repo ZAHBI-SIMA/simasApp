@@ -10,7 +10,7 @@
     <nav class="pl-snav" :class="{ visible: scrollY > wH * 0.9 }"
          :style="product ? { background: product.accentColor + 'f2', borderBottomColor: product.accentColor + '55' } : {}">
       <div class="pl-snav-inner">
-        <RouterLink to="/produits" class="pl-snav-logo">
+        <RouterLink to="/" class="pl-snav-logo">
           <img src="/logo_sim.webp" alt="SIMAS" />
         </RouterLink>
         <div class="pl-snav-links">
@@ -180,16 +180,15 @@
               :key="h.key"
               class="hh-card"
               :class="{ 'hh-card--active': householdType === h.key }"
-              :style="householdType === h.key ? { borderColor: product.accentColor, background: product.accentColor + '12' } : {}"
-              @click="householdType = h.key"
+              @click="selectHousehold(h.key)"
               type="button"
             >
               <span class="hh-icon">{{ h.icon }}</span>
               <div class="hh-info">
-                <strong class="hh-label" :style="householdType === h.key ? { color: product.accentColor } : {}">{{ h.label }}</strong>
+                <strong class="hh-label">{{ h.label }}</strong>
                 <span class="hh-desc">{{ h.desc }}</span>
               </div>
-              <svg v-if="householdType === h.key" class="hh-check" width="18" height="18" viewBox="0 0 24 24" fill="none" :stroke="product.accentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+              <svg class="hh-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
           </div>
 
@@ -201,54 +200,6 @@
             </div>
           </div>
 
-          <!-- ── Cartes formules ───────────────────────────────────────── -->
-          <div v-if="product.formulas?.length" class="formulas-grid anim delay-3" :class="{ show: seen.formules }">
-            <div
-              v-for="(f, fi) in product.formulas"
-              :key="f.id"
-              class="fc"
-              :class="{ 'fc--featured': fi === featuredIdx }"
-              :style="fi === featuredIdx ? { '--fc-accent': product.accentColor } : {}"
-            >
-              <div class="fc-top">
-                <span v-if="fi === featuredIdx" class="fc-badge" :style="{ background: product.accentColor }">
-                  ⭐ Recommandée
-                </span>
-                <h3 class="fc-name">{{ f.name }}</h3>
-                <p v-if="f.description" class="fc-desc">{{ f.description }}</p>
-                <div class="fc-price">
-                  <span class="fc-from">À partir de</span>
-                  <span class="fc-amount" :style="fi === featuredIdx ? { color: product.accentColor } : {}">
-                    {{ fmtPrice(f) }}
-                  </span>
-                  <span class="fc-unit">/ {{ product.slug === 'voyage' ? 'voyage' : 'mois' }}</span>
-                </div>
-              </div>
-              <ul class="fc-list">
-                <li v-for="g in (f.guarantees || []).filter(g => g.included).slice(0, 4)" :key="g.label" class="fc-li">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>{{ g.label }}<small v-if="g.amount">&nbsp;— {{ g.amount }}</small></span>
-                </li>
-              </ul>
-              <RouterLink
-                :to="`/souscrire/${f.id}`"
-                class="fc-cta"
-                :style="fi === featuredIdx
-                  ? { background: product.accentColor }
-                  : { border: `1.5px solid ${product.accentColor}50`, color: product.accentColor }"
-              >
-                Choisir cette formule
-              </RouterLink>
-            </div>
-          </div>
-
-          <div class="formulas-more anim delay-4" :class="{ show: seen.formules }">
-            <RouterLink :to="`/produits/${slug}/formules`"
-                        class="btn-compare"
-                        :style="{ borderColor: product.accentColor + '55', color: product.accentColor }">
-              Comparer toutes les formules en détail →
-            </RouterLink>
-          </div>
         </div>
       </section>
 
@@ -363,7 +314,7 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { SEED_PRODUCTS } from '@/data/catalog.seed';
-import { productsService, type Formula, type Product } from '@/services/products.service';
+import { productsService, type Product } from '@/services/products.service';
 import { useUiStore } from '@/stores/ui.store';
 
 // ── Router ────────────────────────────────────────────────────────────────
@@ -404,32 +355,14 @@ function catLabel(cat: string) { return CAT_LABELS[cat] ?? cat; }
 
 // ── Sélecteur ménage ──────────────────────────────────────────────────────
 const HOUSEHOLDS = [
-  { key: 'individual', icon: '🧑', label: 'Individuelle', desc: '1 personne' },
-  { key: 'duo',        icon: '👫', label: 'Duo',          desc: '2 personnes — couple' },
-  { key: 'family',     icon: '👨‍👩‍👧‍👦', label: 'Famille',     desc: '5 personnes — couple + 3 enfants' },
+  { key: '1', icon: '🧑',    label: 'Individuelle', desc: '1 personne' },
+  { key: '2', icon: '👫',    label: 'Duo',          desc: '2 personnes — couple' },
+  { key: '3', icon: '👨‍👩‍👧‍👦', label: 'Famille',     desc: '5 personnes — couple + 3 enfants' },
 ] as const;
-type HouseholdKey = 'individual' | 'duo' | 'family';
-const householdType = ref<HouseholdKey>('individual');
 
-// ── Prix formule ──────────────────────────────────────────────────────────
-function fmtPrice(f: Formula): string {
-  const hp = f.householdPricing;
-  if (hp) {
-    const val = hp[householdType.value as keyof typeof hp];
-    if (val) return (val as number).toLocaleString('fr-FR') + ' FCFA';
-    // fallback : famille si individual/duo non dispo
-    if (hp.family) return (hp.family as number).toLocaleString('fr-FR') + ' FCFA';
-  }
-  const base = f.pricingGrid?.['1'];
-  if (base) return base.toLocaleString('fr-FR') + ' FCFA';
-  return 'Sur devis';
+function selectHousehold(key: string) {
+  router.push(`/produits/${slug.value}/formules?coverage=${key}`);
 }
-
-// ── Index de la formule recommandée ───────────────────────────────────────
-const featuredIdx = computed(() => {
-  const len = product.value?.formulas?.length ?? 0;
-  return len > 1 ? 1 : 0;
-});
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONTENU PAR PRODUIT
@@ -1004,7 +937,8 @@ onUnmounted(() => {
 }
 
 .pl-snav-logo img {
-  height: 32px;
+  height: 150px;
+  width: auto;
   filter: brightness(0) invert(1);
   flex-shrink: 0;
 }
@@ -1024,12 +958,12 @@ onUnmounted(() => {
   border-radius: 100px;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: rgba(255,255,255,0.5);
+  color: #fff;
   text-decoration: none;
   white-space: nowrap;
   transition: color 0.2s, background 0.2s;
 }
-.pl-snav-link:hover, .pl-snav-link.active { color: #fff; background: rgba(255,255,255,0.07); }
+.pl-snav-link:hover, .pl-snav-link.active { color: #fff; background: rgba(255,255,255,0.15); }
 
 .pl-snav-cta {
   flex-shrink: 0;
@@ -1247,7 +1181,7 @@ onUnmounted(() => {
 /* ════════════════════════════════════════════════════════════════════════════
    S2 — PROBLÈME
 ════════════════════════════════════════════════════════════════════════════ */
-.s-problem { background: #060c1a; }
+.s-problem { background: #F0FDFA; }
 
 .prob-stats {
   display: grid;
@@ -1257,24 +1191,24 @@ onUnmounted(() => {
 }
 
 .prob-stat {
-  background: rgba(255,255,255,0.035);
-  border: 1px solid rgba(255,255,255,0.07);
+  background: #fff;
+  border: 1px solid rgba(20,184,166,0.2);
   border-radius: 16px;
   padding: 1.75rem 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
-.prob-stat:hover { border-color: rgba(255,255,255,0.14); }
+.prob-stat:hover { border-color: rgba(20,184,166,0.5); box-shadow: 0 4px 16px rgba(20,184,166,0.1); }
 .prob-stat-icon { font-size: 1.75rem; }
 .prob-stat-val { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
-.prob-stat-lbl { font-size: 0.875rem; line-height: 1.5; color: rgba(255,255,255,0.5); }
+.prob-stat-lbl { font-size: 0.875rem; line-height: 1.5; color: #64748b; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    S3 — SOLUTION
 ════════════════════════════════════════════════════════════════════════════ */
-.s-solution { background: #03060e; }
+.s-solution { background: #F0FDFA; }
 
 .sol-grid {
   display: grid;
@@ -1297,7 +1231,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 0.75rem;
   font-size: 0.9375rem;
-  color: rgba(255,255,255,0.85);
+  color: #334155;
 }
 
 .sol-check {
@@ -1315,7 +1249,7 @@ onUnmounted(() => {
   border-radius: 20px;
   overflow: hidden;
   aspect-ratio: 4/3;
-  box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.15);
 }
 .sol-img img {
   width: 100%;
@@ -1342,9 +1276,9 @@ onUnmounted(() => {
    S4 — CHIFFRES CLÉS
 ════════════════════════════════════════════════════════════════════════════ */
 .s-numbers {
-  background: #060c1a;
-  border-top: 1px solid rgba(255,255,255,0.05);
-  border-bottom: 1px solid rgba(255,255,255,0.05);
+  background: #F0FDFA;
+  border-top: 1px solid rgba(20,184,166,0.15);
+  border-bottom: 1px solid rgba(20,184,166,0.15);
 }
 
 .numbers-grid {
@@ -1357,12 +1291,12 @@ onUnmounted(() => {
 .num-item { display: flex; flex-direction: column; gap: 0.5rem; align-items: center; }
 .num-ico { font-size: 2rem; }
 .num-val { font-size: clamp(1.75rem, 3.5vw, 2.75rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
-.num-lbl { font-size: 0.875rem; color: rgba(255,255,255,0.5); max-width: 160px; line-height: 1.4; }
+.num-lbl { font-size: 0.875rem; color: #475569; max-width: 160px; line-height: 1.4; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    S5 — COUVERTURE
 ════════════════════════════════════════════════════════════════════════════ */
-.s-coverage { background: #030610; }
+.s-coverage { background: #F0FDFA; }
 
 .cov-grid {
   display: grid;
@@ -1372,13 +1306,13 @@ onUnmounted(() => {
 }
 
 .cov-card {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.07);
+  background: #fff;
+  border: 1px solid rgba(20,184,166,0.2);
   border-radius: 16px;
   padding: 1.75rem;
-  transition: border-color 0.2s, transform 0.25s;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.25s;
 }
-.cov-card:hover { border-color: rgba(255,255,255,0.15); transform: translateY(-4px); }
+.cov-card:hover { border-color: rgba(20,184,166,0.6); box-shadow: 0 6px 24px rgba(20,184,166,0.12); transform: translateY(-4px); }
 
 .cov-ico {
   display: inline-flex;
@@ -1390,14 +1324,11 @@ onUnmounted(() => {
   font-size: 1.5rem;
   margin-bottom: 1rem;
 }
-.cov-title { font-size: 1.0625rem; font-weight: 700; color: #fff; margin-bottom: 0.5rem; }
-.cov-desc { font-size: 0.875rem; line-height: 1.6; color: rgba(255,255,255,0.5); }
+.cov-title { font-size: 1.0625rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; }
+.cov-desc { font-size: 0.875rem; line-height: 1.6; color: #64748b; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    S6 — FORMULES
-════════════════════════════════════════════════════════════════════════════ */
-/* ════════════════════════════════════════════════════════════════════════════
-   S6 — FORMULES (thème clair — style ProductView)
 ════════════════════════════════════════════════════════════════════════════ */
 .s-formulas {
   background: #F0FDFA;
@@ -1430,12 +1361,12 @@ onUnmounted(() => {
   color: #1e293b;
 }
 .hh-card:hover { border-color: #14B8A6; box-shadow: 0 6px 24px rgba(20,184,166,.15); transform: translateY(-3px); }
-.hh-card--active { border-color: #14B8A6; background: #F0FDFA; box-shadow: 0 6px 24px rgba(20,184,166,.2); }
 .hh-icon { font-size: 2.2rem; flex-shrink: 0; }
 .hh-info { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .hh-label { font-size: 1rem; font-weight: 700; color: #0f172a; }
 .hh-desc { font-size: 0.82rem; color: #64748b; }
-.hh-check { flex-shrink: 0; }
+.hh-arrow { flex-shrink: 0; opacity: 0.4; transition: opacity 0.2s, transform 0.2s; }
+.hh-card:hover .hh-arrow { opacity: 1; transform: translateX(3px); }
 
 .hh-note {
   display: flex;
@@ -1453,75 +1384,6 @@ onUnmounted(() => {
 .hh-note p { font-size: 0.83rem; line-height: 1.6; margin: 0; color: #78350F; }
 .hh-note p strong { display: inline; color: #92400E; }
 
-/* ── Cartes formules (thème clair) ──────────────────────────────────────── */
-.formulas-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.25rem;
-  margin-top: 2.5rem;
-}
-
-.fc {
-  background: #fff;
-  border: 2px solid #e2e8f0;
-  border-radius: 20px;
-  padding: 1.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  transition: border-color 0.2s, box-shadow 0.2s, transform 0.25s;
-  position: relative;
-}
-.fc:hover { border-color: #94a3b8; box-shadow: 0 8px 30px rgba(0,0,0,.1); transform: translateY(-4px); }
-
-.fc--featured {
-  border-color: var(--fc-accent, #004B9C);
-  background: #fff;
-  transform: translateY(-6px);
-  box-shadow: 0 20px 48px rgba(0,75,156,.18);
-}
-.fc--featured:hover { transform: translateY(-10px); }
-
-.fc-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 100px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #fff;
-  margin-bottom: 0.5rem;
-}
-
-.fc-name { font-size: 1.2rem; font-weight: 700; color: #0f172a; }
-.fc-desc { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
-
-.fc-price { display: flex; align-items: baseline; gap: 0.25rem; margin-top: 0.75rem; flex-wrap: wrap; }
-.fc-from { font-size: 0.6875rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; }
-.fc-amount { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.03em; color: #0f172a; }
-.fc-unit { font-size: 0.75rem; color: #94a3b8; }
-
-.fc-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  flex: 1;
-}
-
-.fc-li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: #334155;
-}
-.fc-li svg { flex-shrink: 0; color: #16a34a; margin-top: 2px; }
-.fc-li small { color: #94a3b8; }
 
 .fc-cta {
   display: block;
@@ -1552,7 +1414,7 @@ onUnmounted(() => {
 /* ════════════════════════════════════════════════════════════════════════════
    S7 — POUR QUI
 ════════════════════════════════════════════════════════════════════════════ */
-.s-audience { background: #030610; }
+.s-audience { background: #F0FDFA; }
 
 .aud-grid {
   display: grid;
@@ -1562,24 +1424,24 @@ onUnmounted(() => {
 }
 
 .aud-card {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.07);
+  background: #fff;
+  border: 1px solid rgba(20,184,166,0.2);
   border-radius: 16px;
   padding: 1.75rem 1.5rem;
   text-align: center;
-  transition: border-color 0.2s, transform 0.25s;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.25s;
 }
-.aud-card:hover { border-color: rgba(255,255,255,0.15); transform: translateY(-4px); }
+.aud-card:hover { border-color: rgba(20,184,166,0.5); box-shadow: 0 6px 20px rgba(20,184,166,0.1); transform: translateY(-4px); }
 .aud-ico { font-size: 2.25rem; display: block; margin-bottom: 0.875rem; }
-.aud-title { font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 0.5rem; }
-.aud-desc { font-size: 0.8125rem; line-height: 1.55; color: rgba(255,255,255,0.48); }
+.aud-title { font-size: 1rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; }
+.aud-desc { font-size: 0.8125rem; line-height: 1.55; color: #64748b; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    S8 — COMMENT ÇA MARCHE
 ════════════════════════════════════════════════════════════════════════════ */
 .s-steps {
-  background: #060c1a;
-  border-top: 1px solid rgba(255,255,255,0.05);
+  background: #F0FDFA;
+  border-top: 1px solid rgba(20,184,166,0.15);
 }
 
 .steps-row {
@@ -1617,13 +1479,13 @@ onUnmounted(() => {
   opacity: 0.3;
 }
 
-.step-title { font-size: 1.0625rem; font-weight: 700; color: #fff; margin-bottom: 0.5rem; }
-.step-desc { font-size: 0.875rem; line-height: 1.65; color: rgba(255,255,255,0.5); }
+.step-title { font-size: 1.0625rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; }
+.step-desc { font-size: 0.875rem; line-height: 1.65; color: #64748b; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    S9 — FAQ
 ════════════════════════════════════════════════════════════════════════════ */
-.s-faq { background: #030610; }
+.s-faq { background: #F0FDFA; }
 
 .faq-layout {
   display: grid;
@@ -1650,10 +1512,11 @@ onUnmounted(() => {
 .faq-list { display: flex; flex-direction: column; gap: 0; }
 
 .faq-item {
-  border: 1px solid rgba(255,255,255,0.07);
+  border: 1px solid rgba(20,184,166,0.2);
   border-radius: 14px;
   margin-bottom: 0.75rem;
   overflow: hidden;
+  background: #fff;
   transition: border-color 0.25s;
 }
 
@@ -1666,21 +1529,22 @@ onUnmounted(() => {
   padding: 1.25rem 1.5rem;
   background: transparent;
   border: none;
-  color: #fff;
+  color: #0f172a;
   font-size: 0.9375rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
   transition: background 0.2s;
+  font-family: inherit;
 }
-.faq-q:hover { background: rgba(255,255,255,0.04); }
+.faq-q:hover { background: rgba(20,184,166,0.05); }
 
 .faq-chev {
   flex-shrink: 0;
   transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
-  color: rgba(255,255,255,0.4);
+  color: #94a3b8;
 }
-.faq-item.open .faq-chev { transform: rotate(180deg); color: #fff; }
+.faq-item.open .faq-chev { transform: rotate(180deg); color: #14B8A6; }
 
 .faq-a {
   max-height: 0;
@@ -1688,7 +1552,7 @@ onUnmounted(() => {
   transition: max-height 0.4s ease, padding 0.4s ease;
   font-size: 0.9rem;
   line-height: 1.7;
-  color: rgba(255,255,255,0.58);
+  color: #475569;
   padding: 0 1.5rem;
 }
 .faq-item.open .faq-a { max-height: 300px; padding: 0 1.5rem 1.25rem; }
@@ -1697,8 +1561,8 @@ onUnmounted(() => {
    S10 — CTA FINAL
 ════════════════════════════════════════════════════════════════════════════ */
 .s-final {
-  background: #03060e;
-  border-top: 1px solid rgba(255,255,255,0.05);
+  background: #F0FDFA;
+  border-top: 1px solid rgba(20,184,166,0.15);
   position: relative;
 }
 .final-glow { position: absolute; inset: 0; pointer-events: none; }
@@ -1711,7 +1575,7 @@ onUnmounted(() => {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255,255,255,0.35);
+  color: #64748b;
   margin-bottom: 1.25rem;
 }
 
@@ -1720,14 +1584,14 @@ onUnmounted(() => {
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1.05;
-  color: #fff;
+  color: #0f172a;
   margin-bottom: 1.25rem;
 }
 
 .final-sub {
   font-size: 1.0625rem;
   line-height: 1.7;
-  color: rgba(255,255,255,0.48);
+  color: #475569;
   max-width: 520px;
   margin: 0 auto 2.5rem;
 }
@@ -1761,14 +1625,14 @@ onUnmounted(() => {
   align-items: center;
   padding: 1.0625rem 2.25rem;
   border-radius: 100px;
-  border: 1.5px solid rgba(255,255,255,0.2);
+  border: 1.5px solid rgba(20,184,166,0.4);
   font-size: 1rem;
   font-weight: 500;
-  color: rgba(255,255,255,0.75);
+  color: #14B8A6;
   text-decoration: none;
   transition: all 0.22s;
 }
-.final-btn-ghost:hover { border-color: rgba(255,255,255,0.5); color: #fff; background: rgba(255,255,255,0.05); }
+.final-btn-ghost:hover { border-color: #14B8A6; color: #0f172a; background: rgba(20,184,166,0.08); }
 
 .final-trust {
   display: flex;
@@ -1825,6 +1689,17 @@ onUnmounted(() => {
   .faq-layout { grid-template-columns: 1fr; gap: 2.5rem; }
 }
 
+/* Titres et sous-titres — toutes sections claires */
+.s-problem .s-h2, .s-solution .s-h2, .s-numbers .s-h2,
+.s-coverage .s-h2, .s-audience .s-h2, .s-steps .s-h2,
+.s-faq .s-h2, .s-final .s-h2 { color: #0f172a; }
+
+.s-problem .s-lead, .s-solution .s-lead, .s-numbers .s-lead,
+.s-coverage .s-lead, .s-audience .s-lead, .s-steps .s-lead,
+.s-faq .s-lead, .s-final .s-lead { color: #475569; }
+
+.final-divider { color: #cbd5e1; }
+
 @media (max-width: 768px) {
   .s-inner { padding: 4rem 1.5rem; }
   .numbers-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
@@ -1842,7 +1717,6 @@ onUnmounted(() => {
   .aud-grid { grid-template-columns: 1fr; }
   .hero-btns { flex-direction: column; }
   .hero-btn-main, .hero-btn-ghost { justify-content: center; }
-  .formulas-grid { grid-template-columns: 1fr; }
   .hh-grid { grid-template-columns: 1fr; }
   .hh-note { margin-left: 0; margin-right: 0; }
   .fc--featured { transform: none; }

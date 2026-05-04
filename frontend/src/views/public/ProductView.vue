@@ -500,10 +500,13 @@ async function loadProduct() {
       }
     });
 
-    // Produits sans sélection de classe préalable (ni accident ni santé) :
-    // afficher directement les formules avec la classe 1 par défaut.
-    // Pour RelaxSanté : montrer l'étape de sélection de couverture (étape 1).
-    if (slug !== 'individuel-accident' && slug !== 'relax-sante') {
+    // Si un type de ménage est passé en query (?coverage=1/2/3), sauter à l'étape 2
+    const coverageQuery = route.query.coverage as string | undefined;
+    if (coverageQuery && ['1', '2', '3'].includes(coverageQuery)) {
+      selectedClass.value = coverageQuery as ActivityClassKey;
+      showFormulas.value = true;
+      currentStep.value = 2;
+    } else if (slug !== 'individuel-accident' && slug !== 'relax-sante') {
       selectedClass.value = '1';
       showFormulas.value = true;
       currentStep.value = 2;

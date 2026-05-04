@@ -189,7 +189,7 @@
                       @input="onBpInput($event, 'primary')"
                     />
                   </div>
-                  <p v-if="healthErrors['primary.bloodPressure']" class="s-input-hint s-input-hint--error" role="alert" aria-live="polite">{{ healthErrors['primary.bloodPressure'] }}</p>
+                  <p v-if="healthErrors['primary.bloodPressure']" class="hp-error" role="alert" aria-live="polite">{{ healthErrors['primary.bloodPressure'] }}</p>
                 </div>
                 <div class="hp-select-field">
                   <label class="hp-label">Groupe sanguin <span class="required-star">*</span></label>
@@ -264,7 +264,7 @@
                         @input="onBpInput($event, 'spouse')"
                       />
                     </div>
-                    <p v-if="healthErrors['spouse.bloodPressure']" class="s-input-hint s-input-hint--error" role="alert" aria-live="polite">{{ healthErrors['spouse.bloodPressure'] }}</p>
+                    <p v-if="healthErrors['spouse.bloodPressure']" class="hp-error" role="alert" aria-live="polite">{{ healthErrors['spouse.bloodPressure'] }}</p>
                   </div>
                   <div class="hp-select-field">
                     <label class="hp-label">Groupe sanguin <span class="required-star">*</span></label>
@@ -757,7 +757,7 @@
                 <span class="recap-row-label">Prime annuelle</span>
                 <span class="recap-row-value recap-total-amount">
                   {{ formatFCFA(totalPremium) }}
-                  <small v-if="paymentMode === 'monthly'" class="recap-monthly-hint"> · {{ formatFCFA(monthlyPremium) }}/mois</small>
+                  <small v-if="tariffRate < 100" class="recap-monthly-hint"> · Tarif {{ tariffRate }}% → {{ formatFCFA(effectivePremium) }}</small>
                 </span>
               </div>
             </div>
@@ -948,7 +948,16 @@
               <span class="recap-card-icon">💳</span>
               <h3 class="recap-card-title">Mode de paiement</h3>
             </div>
+            <!-- Badge tarif si remise applicable -->
+            <div v-if="tariffRate < 100" class="pm-tariff-notice">
+              <span class="pm-tariff-badge">Tarif {{ tariffRate }}%</span>
+              Votre prime effective est de <strong>{{ formatFCFA(effectivePremium) }}</strong>
+              au lieu de {{ formatFCFA(totalPremium) }}
+              <span class="pm-tariff-save">(−{{ formatFCFA(totalPremium - effectivePremium) }})</span>
+            </div>
+
             <div class="pm-options">
+              <!-- En une seule fois -->
               <button
                 type="button"
                 class="pm-card"
@@ -958,24 +967,118 @@
                 <span class="pm-radio" :class="{ 'pm-radio--on': paymentMode === 'once' }"></span>
                 <div class="pm-info">
                   <span class="pm-label">En une seule fois</span>
-                  <span class="pm-amount">{{ formatFCFA(totalPremium) }}</span>
+                  <span class="pm-amount">{{ formatFCFA(effectivePremium) }}</span>
                   <span class="pm-freq">Paiement unique · valable 1 an</span>
                 </div>
               </button>
+
+              <!-- Paiement échelonné -->
               <button
+                v-if="installmentMonthOptions.length > 0"
                 type="button"
-                class="pm-card"
-                :class="{ 'pm-card--active': paymentMode === 'monthly' }"
-                @click="paymentMode = 'monthly'"
+                class="pm-card pm-card--installment"
+                :class="{ 'pm-card--active': paymentMode === 'installment' }"
+                @click="paymentMode = 'installment'"
               >
-                <span class="pm-radio" :class="{ 'pm-radio--on': paymentMode === 'monthly' }"></span>
+                <span class="pm-radio" :class="{ 'pm-radio--on': paymentMode === 'installment' }"></span>
                 <div class="pm-info">
-                  <span class="pm-label">Mensuel</span>
-                  <span class="pm-amount">{{ formatFCFA(monthlyPremium) }}<small class="pm-per-month">/mois</small></span>
-                  <span class="pm-freq">× 12 mois = {{ formatFCFA(totalPremium) }}/an</span>
+                  <span class="pm-label">Paiement échelonné</span>
+                  <span class="pm-amount">
+                    {{ formatFCFA(upfrontAmount) }}
+                    <small class="pm-per-month"> à la souscription ({{ upfrontPercent }}%)</small>
+                  </span>
+                  <span class="pm-freq">
+                    Puis {{ formatFCFA(monthlyInstallment) }}/mois × {{ selectedInstallmentMonths }} mois
+                    · Dernier versement le 05/12/2026
+                  </span>
+
+                  <!-- Détails affichés uniquement quand sélectionné -->
+                  <template v-if="paymentMode === 'installment'">
+                    <!-- Sélecteur du nombre de mois -->
+                    <div class="pm-month-selector" @click.stop>
+                      <span class="pm-month-label">Durée de remboursement :</span>
+                      <div class="pm-month-options">
+                        <button
+                          v-for="mo in installmentMonthOptions"
+                          :key="mo"
+                          type="button"
+                          class="pm-month-btn"
+                          :class="{ 'pm-month-btn--active': selectedInstallmentMonths === mo }"
+                          @click.stop="selectedInstallmentMonths = mo"
+                        >{{ mo }} mois</button>
+                      </div>
+                    </div>
+
+                    <!-- Tableau de ventilation -->
+                    <table class="pm-breakdown">
+                      <tr>
+                        <td>Versement initial ({{ upfrontPercent }}%)</td>
+                        <td class="pm-breakdown-val">{{ formatFCFA(upfrontAmount) }}</td>
+                      </tr>
+                      <tr>
+                        <td>Solde à étaler sur {{ selectedInstallmentMonths }} mois</td>
+                        <td class="pm-breakdown-val">{{ formatFCFA(remainingAmount) }}</td>
+                      </tr>
+                      <tr>
+                        <td>Mensualité (arrondie)</td>
+                        <td class="pm-breakdown-val">{{ formatFCFA(monthlyInstallment) }}/mois</td>
+                      </tr>
+                      <tr class="pm-breakdown-total">
+                        <td>Total effectif</td>
+                        <td class="pm-breakdown-val">{{ formatFCFA(effectivePremium) }}</td>
+                      </tr>
+                    </table>
+                  </template>
                 </div>
               </button>
             </div>
+          </div>
+
+          <!-- ── Signature du souscripteur ──────────────────────────────── -->
+          <div class="recap-card sig-card">
+            <div class="recap-card-header">
+              <span class="recap-card-icon">✍️</span>
+              <div>
+                <h3 class="recap-card-title">Signature du souscripteur</h3>
+                <p class="recap-card-sub">Signez dans le cadre ci-dessous pour confirmer votre souscription</p>
+              </div>
+            </div>
+
+            <!-- Zone de dessin -->
+            <div class="sig-canvas-wrapper" :class="{ 'sig-canvas-wrapper--filled': hasSignature, 'sig-canvas-wrapper--error': !!errors.signature && !hasSignature }">
+              <canvas
+                ref="signatureCanvas"
+                class="sig-canvas"
+                width="800"
+                height="200"
+                @mousedown="startDraw"
+                @mousemove="onDraw"
+                @mouseup="stopDraw"
+                @mouseleave="stopDraw"
+                @touchstart.prevent="startDraw"
+                @touchmove.prevent="onDraw"
+                @touchend="stopDraw"
+              ></canvas>
+              <span v-if="!hasSignature" class="sig-placeholder">Signez ici…</span>
+            </div>
+
+            <div class="sig-footer">
+              <button type="button" class="sig-clear-btn" :disabled="!hasSignature" @click="clearSignature">
+                ↺ Effacer
+              </button>
+              <span v-if="hasSignature" class="sig-done-badge">✓ Signature enregistrée</span>
+            </div>
+
+            <!-- Consentement -->
+            <label class="sig-consent" :class="{ 'sig-consent--error': !!errors.signature && !consentSigned }">
+              <input type="checkbox" v-model="consentSigned" class="sig-consent-cb" />
+              <span>
+                Je certifie l'exactitude des informations fournies et j'accepte les
+                <a href="#" @click.prevent class="sig-consent-link">conditions générales de souscription</a>.
+              </span>
+            </label>
+
+            <p v-if="errors.signature" class="hp-error" role="alert">{{ errors.signature }}</p>
           </div>
 
           <!-- Notice éligibilité -->
@@ -991,7 +1094,13 @@
           <!-- CTA -->
           <div class="form-actions">
             <SButton variant="outline" @click="goToStep('info')">← Modifier</SButton>
-            <SButton variant="primary" size="lg" @click="goToStep3" :loading="submitting">
+            <SButton
+              variant="primary"
+              size="lg"
+              @click="goToStep3"
+              :loading="submitting"
+              :disabled="!hasSignature || !consentSigned"
+            >
               Procéder au paiement Wave →
             </SButton>
           </div>
@@ -1023,8 +1132,9 @@
               <span class="payment-amount-label">Montant à payer</span>
               <span class="payment-amount">{{ formatFCFA(paymentAmount) }}</span>
               <span class="payment-amount-freq">{{ paymentFreqLabel }}</span>
-              <span v-if="paymentMode === 'monthly'" class="payment-monthly-note">
-                × 12 mensualités = {{ formatFCFA(totalPremium) }}/an
+              <span v-if="paymentMode === 'installment'" class="payment-monthly-note">
+                Puis {{ formatFCFA(monthlyInstallment) }}/mois × {{ selectedInstallmentMonths }} mois
+                · Dernier versement : 05/12/2026
               </span>
             </div>
 
@@ -1103,7 +1213,57 @@ const error = ref('');
 const currentStep = ref(1);
 const submitting = ref(false);
 const wavePhone = ref('');
-const paymentMode = ref<'once' | 'monthly'>('once');
+const paymentMode = ref<'once' | 'installment'>('once');
+const installmentMonths = ref<number>(0); // initialisé par computé
+
+// ── Signature numérique ───────────────────────────────────────────────────
+const signatureCanvas = ref<HTMLCanvasElement | null>(null);
+const signatureData   = ref('');
+const isDrawing       = ref(false);
+const consentSigned   = ref(false);
+const hasSignature    = computed(() => signatureData.value !== '');
+
+function _canvasPos(e: MouseEvent | TouchEvent, canvas: HTMLCanvasElement) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = canvas.width / rect.width;
+  const sy = canvas.height / rect.height;
+  const cx = 'touches' in e ? e.touches[0].clientX : (e as MouseEvent).clientX;
+  const cy = 'touches' in e ? e.touches[0].clientY : (e as MouseEvent).clientY;
+  return { x: (cx - rect.left) * sx, y: (cy - rect.top) * sy };
+}
+
+function startDraw(e: MouseEvent | TouchEvent) {
+  if (!signatureCanvas.value) return;
+  e.preventDefault();
+  const ctx = signatureCanvas.value.getContext('2d')!;
+  const { x, y } = _canvasPos(e, signatureCanvas.value);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  isDrawing.value = true;
+}
+function onDraw(e: MouseEvent | TouchEvent) {
+  if (!isDrawing.value || !signatureCanvas.value) return;
+  e.preventDefault();
+  const ctx = signatureCanvas.value.getContext('2d')!;
+  const { x, y } = _canvasPos(e, signatureCanvas.value);
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineTo(x, y);
+  ctx.stroke();
+}
+function stopDraw() {
+  if (!isDrawing.value || !signatureCanvas.value) return;
+  isDrawing.value = false;
+  signatureData.value = signatureCanvas.value.toDataURL();
+}
+function clearSignature() {
+  if (!signatureCanvas.value) return;
+  const ctx = signatureCanvas.value.getContext('2d')!;
+  ctx.clearRect(0, 0, signatureCanvas.value.width, signatureCanvas.value.height);
+  signatureData.value = '';
+}
 
 // Évaluation du risque santé (produits `category === 'health'` uniquement)
 const riskAssessment = ref<HealthRiskAssessment | null>(null);
@@ -1295,9 +1455,58 @@ const totalPremium = computed(() => {
   return total;
 });
 
-const monthlyPremium  = computed(() => Math.ceil(totalPremium.value / 12));
-const paymentAmount   = computed(() => paymentMode.value === 'monthly' ? monthlyPremium.value : totalPremium.value);
-const paymentFreqLabel = computed(() => paymentMode.value === 'monthly' ? 'Mensualité (1ʳᵉ échéance)' : 'Prime annuelle');
+// ── Tarif échelonné selon la date de souscription ──────────────────────────
+const _today = new Date();
+
+function _getTariffRate(d: Date): number {
+  if (d.getFullYear() !== 2026) return 100;
+  const m = d.getMonth() + 1, day = d.getDate();
+  if ((m === 3 && day >= 20) || m === 4) return 100;
+  if (m === 5) return 90;
+  if (m === 6) return 85;
+  if (m === 7) return 80;
+  if (m === 8 || m === 9) return 75;
+  return 100;
+}
+
+function _getMonthOptions(d: Date): number[] {
+  if (d.getFullYear() !== 2026) return [];
+  const m = d.getMonth() + 1, day = d.getDate();
+  if ((m === 3 && day >= 20) || m === 4) return [7, 8];
+  if (m === 5 || m === 6) return [5, 6];
+  if (m === 7 || m === 8) return [3, 4];
+  if (m === 9 || m === 10) return [1, 2];
+  return [];
+}
+
+const tariffRate          = computed(() => _getTariffRate(_today));
+const installmentMonthOptions = computed(() => _getMonthOptions(_today));
+const effectivePremium    = computed(() => Math.round(totalPremium.value * tariffRate.value / 100));
+
+// Versement initial : 30% pour Individuelle (class '1'), 20% pour Duo/Famille
+const upfrontPercent      = computed(() => form.activityClass === '1' ? 30 : 20);
+const upfrontAmount       = computed(() => Math.round(effectivePremium.value * upfrontPercent.value / 100));
+const remainingAmount     = computed(() => effectivePremium.value - upfrontAmount.value);
+
+// Mensualité (arrondie au supérieur)
+const selectedInstallmentMonths = computed({
+  get: () => installmentMonths.value || installmentMonthOptions.value[0] || 1,
+  set: (v: number) => { installmentMonths.value = v; },
+});
+const monthlyInstallment  = computed(() =>
+  selectedInstallmentMonths.value > 0
+    ? Math.ceil(remainingAmount.value / selectedInstallmentMonths.value)
+    : 0,
+);
+
+const paymentAmount = computed(() =>
+  paymentMode.value === 'installment' ? upfrontAmount.value : effectivePremium.value,
+);
+const paymentFreqLabel = computed(() =>
+  paymentMode.value === 'installment'
+    ? `Versement initial (${upfrontPercent.value}%)`
+    : 'Prime annuelle',
+);
 
 const eligibilityNote = computed(() => {
   if (!form.insuredBirthDate) return 'Conditions : entre 15 et 65 ans';
@@ -1570,8 +1779,18 @@ function goToStep2() {
 }
 
 async function goToStep3() {
+  if (!hasSignature.value) {
+    errors.signature = 'Veuillez signer avant de continuer.';
+    document.querySelector('.sig-canvas-wrapper')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (!consentSigned.value) {
+    errors.signature = 'Vous devez accepter les conditions générales.';
+    return;
+  }
+  errors.signature = '';
   submitting.value = true;
-  await new Promise(r => setTimeout(r, 600)); // Simule vérification éligibilité
+  await new Promise(r => setTimeout(r, 600));
   submitting.value = false;
   goToStep('payment');
 }
@@ -1970,6 +2189,155 @@ onMounted(async () => {
 .pm-freq { font-size: var(--text-xs); color: var(--color-text-secondary); }
 .recap-monthly-hint { font-size: var(--text-sm); font-weight: var(--font-normal); color: var(--color-text-secondary); margin-left: var(--space-2); }
 .payment-monthly-note { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: var(--space-1); }
+
+/* ── Tarif notice ──────────────────────────────────────────────────────────── */
+.pm-tariff-notice {
+  display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  background: #FFFBEB; border: 1px solid #FDE68A; border-radius: var(--radius-lg);
+  font-size: var(--text-sm); color: #78350F;
+  margin-bottom: var(--space-3);
+}
+.pm-tariff-badge {
+  background: #D97706; color: white;
+  font-size: var(--text-xs); font-weight: var(--font-bold);
+  padding: 2px 8px; border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+.pm-tariff-save { color: #15803D; font-weight: var(--font-semibold); }
+
+/* ── Carte installment étendue ─────────────────────────────────────────────── */
+.pm-card--installment { align-items: flex-start; }
+.pm-card--installment .pm-info { width: 100%; }
+
+/* ── Sélecteur de mois ─────────────────────────────────────────────────────── */
+.pm-month-selector {
+  display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.pm-month-label { font-size: var(--text-xs); color: var(--color-text-secondary); font-weight: var(--font-semibold); }
+.pm-month-options { display: flex; gap: var(--space-2); }
+.pm-month-btn {
+  padding: 4px 14px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: white;
+  font-size: var(--text-sm); font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
+  cursor: pointer; transition: all .15s;
+}
+.pm-month-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.pm-month-btn--active { border-color: var(--color-primary); background: var(--color-primary); color: white; }
+
+/* ── Tableau de ventilation ────────────────────────────────────────────────── */
+.pm-breakdown {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+.pm-breakdown td { padding: 5px var(--space-2); color: var(--color-text-secondary); }
+.pm-breakdown tr:first-child td { border-top: 1px solid var(--color-border); padding-top: var(--space-3); }
+.pm-breakdown-val { text-align: right; font-weight: var(--font-semibold); color: var(--color-text); white-space: nowrap; }
+.pm-breakdown-total td {
+  border-top: 2px solid var(--color-border);
+  padding-top: var(--space-2); margin-top: var(--space-1);
+  font-weight: var(--font-bold); color: var(--color-primary);
+  font-size: var(--text-base);
+}
+
+/* ── Signature ───────────────────────────────────────────────────────────── */
+.sig-card { display: flex; flex-direction: column; gap: var(--space-4); }
+.recap-card-sub { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 2px 0 0; }
+
+.sig-canvas-wrapper {
+  position: relative;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+  background: #FAFAFA;
+  overflow: hidden;
+  cursor: crosshair;
+  transition: border-color .2s;
+  min-height: 160px;
+}
+.sig-canvas-wrapper:hover { border-color: var(--color-primary); }
+.sig-canvas-wrapper--filled { border-style: solid; border-color: #86EFAC; background: #F0FDF4; }
+.sig-canvas-wrapper--error  { border-color: #FCA5A5; background: #FEF2F2; }
+
+.sig-canvas {
+  display: block;
+  width: 100%;
+  height: 160px;
+  touch-action: none;
+}
+
+.sig-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: #CBD5E1;
+  font-style: italic;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sig-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.sig-clear-btn {
+  padding: 6px 16px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: white;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all .15s;
+}
+.sig-clear-btn:hover:not(:disabled) { border-color: #EF4444; color: #EF4444; }
+.sig-clear-btn:disabled { opacity: .4; cursor: default; }
+
+.sig-done-badge {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: #16A34A;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sig-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #F8FAFC;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  transition: border-color .2s, background .2s;
+}
+.sig-consent:has(.sig-consent-cb:checked) {
+  border-color: #86EFAC;
+  background: #F0FDF4;
+  color: var(--color-text);
+}
+.sig-consent--error { border-color: #FCA5A5; background: #FEF2F2; }
+.sig-consent-cb { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--color-primary); margin-top: 1px; cursor: pointer; }
+.sig-consent-link { color: var(--color-primary); font-weight: var(--font-semibold); text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .sig-canvas { height: 130px; }
+}
 
 /* ── Eligibility notice ────────────────────────────────────────────────────── */
 .eligibility-notice { display: flex; gap: var(--space-3); align-items: flex-start; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-6); }

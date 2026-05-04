@@ -45,6 +45,12 @@ enum NotificationChannel {
   EMAIL
 }
 
+enum InstallmentStatus {
+  PENDING   // À payer
+  PAID      // Versé
+  OVERDUE   // Échéance dépassée sans paiement
+}
+
 // Classe de risque activité professionnelle (Individuel Accident)
 enum ActivityClass {
   CLASS_1  // Sédentaire / libéral / administratif
@@ -312,7 +318,21 @@ model Subscription {
   // Formule versionnée (snapshot au moment de la souscription)
   formulaVersion   Int
   premiumPaid      Decimal? @db.Decimal(10, 2)
-  premiumFrequency String?  // monthly | annual
+  premiumFrequency String?  // once | installment
+
+  // ── Paiement échelonné ──────────────────────────────────────────────────
+  paymentMode       String?          // 'once' | 'installment'
+  effectivePremium  Decimal? @db.Decimal(10, 2) // Prime après tarif (ex: 90% si mai)
+  upfrontPercent    Int?             // 30 (individuelle) ou 20 (duo/famille)
+  upfrontAmount     Decimal? @db.Decimal(10, 2)
+  installmentCount  Int?             // Nombre de mensualités (1..8)
+  monthlyInstallment Decimal? @db.Decimal(10, 2)
+  installmentLastDate DateTime?      // Toujours le 05/12/2026
+
+  installments InstallmentSchedule[]
+
+  // Signature numérique (base64 data URL du canvas)
+  signatureData String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -323,6 +343,32 @@ model Subscription {
   @@index([productId])
   @@index([waveTransactionId])
   @@map("subscriptions")
+}
+
+// ─────────────────────────────────────────────
+// INSTALLMENT SCHEDULE (échéancier de paiement)
+// ─────────────────────────────────────────────
+
+model InstallmentSchedule {
+  id             String             @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  monthNumber    Int                // 0 = versement initial, 1 = 1er mois, etc.
+  dueDate        DateTime           // Le 5 du mois concerné
+  amount         Int                // Montant en FCFA (entier arrondi)
+  status         InstallmentStatus  @default(PENDING)
+
+  paidAt           DateTime?
+  reminderSentAt   DateTime?        // Dernier envoi de relance J-7
+  suspensionSentAt DateTime?        // Notification de suspension envoyée
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([subscriptionId])
+  @@index([status, dueDate])
+  @@map("installment_schedules")
 }
 
 // ─────────────────────────────────────────────
