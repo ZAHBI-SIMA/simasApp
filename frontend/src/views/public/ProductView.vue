@@ -8,7 +8,7 @@
     <div v-else-if="error" class="error-state">
       <span style="font-size:3rem">⚠️</span>
       <p>{{ error }}</p>
-      <RouterLink to="/" class="btn-back-link">← Retour à l'accueil</RouterLink>
+      <RouterLink :to="`/produits/${route.params.slug}`" class="btn-back-link">← Retour au produit</RouterLink>
     </div>
 
     <template v-else-if="product">
@@ -16,7 +16,7 @@
       <!-- ── Hero ─────────────────────────────────────────────────────────── -->
       <section class="product-hero" :style="{ '--accent': product.accentColor }">
         <div class="hero-inner">
-          <RouterLink to="/" class="btn-back">← Retour</RouterLink>
+          <RouterLink :to="`/produits/${route.params.slug}`" class="btn-back">← Retour</RouterLink>
           <div class="hero-content">
             <span class="hero-icon">{{ productIcon(product.slug) }}</span>
             <div>

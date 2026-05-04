@@ -1,34 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" width="320" height="160">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 160" width="380" height="160">
   <!-- Fond cyan Wave -->
-  <rect width="320" height="160" rx="20" fill="#1CB6FF"/>
+  <rect width="380" height="160" rx="18" fill="#1AB4FF"/>
 
-  <!-- Pingouin -->
-  <g transform="translate(22, 20)">
-    <!-- Bras gauche levé (salutation) -->
-    <path d="M 8 50 Q -6 30 2 18 Q 12 10 22 22 L 22 50 Z" fill="#111"/>
-    <!-- Corps (ovale noir) -->
-    <ellipse cx="48" cy="60" rx="34" ry="50" fill="#111"/>
+  <!-- ── Pingouin ── -->
+  <g transform="translate(18, 8)">
+    <!-- Aile gauche levée -->
+    <path d="M 14 62 Q -4 38 4 20 Q 14 6 28 20 L 30 58 Z" fill="#1A1A1A"/>
+    <!-- Aile droite baissée -->
+    <path d="M 74 70 Q 90 80 86 96 Q 80 106 68 98 L 66 72 Z" fill="#1A1A1A"/>
+    <!-- Corps principal -->
+    <ellipse cx="48" cy="74" rx="36" ry="52" fill="#1A1A1A"/>
     <!-- Ventre blanc -->
-    <ellipse cx="48" cy="72" rx="20" ry="32" fill="#FFFFFF"/>
+    <ellipse cx="48" cy="84" rx="22" ry="36" fill="#F5F5F5"/>
+    <!-- Tête -->
+    <ellipse cx="48" cy="28" rx="26" ry="26" fill="#1A1A1A"/>
     <!-- Œil gauche -->
-    <circle cx="38" cy="30" r="4" fill="#FFFFFF"/>
-    <circle cx="39" cy="31" r="1.6" fill="#111"/>
+    <circle cx="38" cy="24" r="5" fill="white"/>
+    <circle cx="39.5" cy="25" r="2.2" fill="#1A1A1A"/>
+    <circle cx="38.8" cy="23.5" r="0.8" fill="white"/>
     <!-- Œil droit -->
-    <circle cx="56" cy="30" r="4" fill="#FFFFFF"/>
-    <circle cx="57" cy="31" r="1.6" fill="#111"/>
-    <!-- Bec orange -->
-    <path d="M 42 38 L 60 38 L 50 45 Z" fill="#FF8C1A"/>
-    <!-- Pied gauche -->
-    <ellipse cx="34" cy="112" rx="9" ry="5" fill="#FF8C1A"/>
-    <!-- Pied droit -->
-    <ellipse cx="60" cy="112" rx="9" ry="5" fill="#FF8C1A"/>
+    <circle cx="57" cy="24" r="5" fill="white"/>
+    <circle cx="58.5" cy="25" r="2.2" fill="#1A1A1A"/>
+    <circle cx="57.8" cy="23.5" r="0.8" fill="white"/>
+    <!-- Bec -->
+    <path d="M 40 34 Q 48 42 56 34 Q 52 30 48 30 Q 44 30 40 34 Z" fill="#FF9500"/>
+    <!-- Pieds -->
+    <ellipse cx="35" cy="128" rx="11" ry="6" fill="#FF9500"/>
+    <ellipse cx="61" cy="128" rx="11" ry="6" fill="#FF9500"/>
   </g>
 
-  <!-- Texte "wave" -->
-  <text x="120" y="108"
+  <!-- ── Texte wave ── -->
+  <text x="126" y="96"
         font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif"
-        font-size="78"
+        font-size="72"
         font-weight="900"
         fill="#FFFFFF"
-        letter-spacing="-3">wave</text>
+        letter-spacing="-2">wave</text>
+
+  <!-- ── Tagline ── -->
+  <text x="128" y="122"
+        font-family="'Arial', 'Helvetica Neue', Arial, sans-serif"
+        font-size="16"
+        font-weight="500"
+        fill="rgba(255,255,255,0.92)"
+        letter-spacing="0.3">Ton djê est calé</text>
 </svg>

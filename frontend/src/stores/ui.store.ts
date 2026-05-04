@@ -3,6 +3,7 @@ import { ref } from 'vue';
 
 export const useUiStore = defineStore('ui', () => {
   const sidebarCollapsed = ref(false);
+  const hidePublicHeader = ref(false);
 
   // Toast notifications
   interface Toast {
@@ -45,6 +46,7 @@ export const useUiStore = defineStore('ui', () => {
 
   return {
     sidebarCollapsed,
+    hidePublicHeader,
     toggleSidebar,
     toasts,
     addToast,

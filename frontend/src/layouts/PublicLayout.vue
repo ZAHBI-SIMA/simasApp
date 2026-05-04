@@ -25,6 +25,7 @@ import PublicFooter from '@/components/layout/PublicFooter.vue';
 
 .public-main {
   flex: 1;
-  overflow-x: hidden; /* bloque le scroll horizontal des éléments décoratifs */
+  overflow-x: hidden;
 }
+
 </style>

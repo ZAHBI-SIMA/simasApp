@@ -11,7 +11,8 @@ const router = createRouter({
       component: () => import('@/layouts/PublicLayout.vue'),
       children: [
         { path: '', name: 'Home', component: () => import('@/views/public/HomeView.vue') },
-        { path: 'produits/:slug', name: 'Product', component: () => import('@/views/public/ProductView.vue') },
+        { path: 'produits/:slug', name: 'Product', component: () => import('@/views/public/ProductLandingView.vue') },
+        { path: 'produits/:slug/formules', name: 'ProductFormulas', component: () => import('@/views/public/ProductView.vue') },
         { path: 'souscrire/:formulaId', name: 'Subscription', component: () => import('@/views/public/SubscriptionView.vue') },
         { path: 'eligibilite/:id', name: 'EligibilityResult', component: () => import('@/views/public/EligibilityResultView.vue') },
         { path: 'paiement/:id', name: 'Payment', component: () => import('@/views/public/PaymentView.vue') },

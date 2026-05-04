@@ -34,6 +34,20 @@ export const errorHandler = (
     return;
   }
 
+  // Erreur de connexion DB (Prisma ne peut pas joindre PostgreSQL)
+  if (
+    err.constructor.name === 'PrismaClientInitializationError' ||
+    err.constructor.name === 'PrismaClientRustPanicError'
+  ) {
+    logger.error({ err }, 'Base de données indisponible');
+    res.status(503).json({
+      success: false,
+      message: 'Base de données indisponible',
+      code: 'DB_UNAVAILABLE',
+    });
+    return;
+  }
+
   // Erreur de validation Prisma
   if (err.constructor.name === 'PrismaClientKnownRequestError') {
     const prismaErr = err as unknown as { code: string; meta?: { target?: string[] } };

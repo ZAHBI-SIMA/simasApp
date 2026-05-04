@@ -525,14 +525,15 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { productsService, type Product } from '@/services/products.service';
+import { SEED_PRODUCTS } from '@/data/catalog.seed';
 import heroHospitalImg from '@/assets/hero-hospital.webp';
 
 // ── Ref bouton devis ───────────────────────────────────────────────────────
 const devisBtn = ref<HTMLElement | null>(null);
 
 // ── Produits (API) ─────────────────────────────────────────────────────────
-const products = ref<Product[]>([]);
-const loading = ref(true);
+const products = ref<Product[]>(SEED_PRODUCTS);
+const loading = ref(false);
 const error = ref('');
 const failedImages = reactive(new Set<string>());
 
@@ -559,18 +560,13 @@ function observeRevealElements() {
 }
 
 async function loadProducts() {
-  loading.value = true;
-  error.value = '';
   try {
     const res = await productsService.list();
     products.value = res.data;
-    // Les cartes produits viennent d'être rendues : on les observe
     await nextTick();
     observeRevealElements();
-  } catch (e: any) {
-    error.value = e.message || 'Impossible de charger les produits';
-  } finally {
-    loading.value = false;
+  } catch {
+    // Les produits locaux déjà chargés restent affichés
   }
 }
 

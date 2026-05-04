@@ -1,4 +1,6 @@
 <template>
+  <div class="ph-wrapper" :class="{ 'ph-wrapper--hidden': uiStore.hidePublicHeader }">
+
   <!-- ── Barre d'info supérieure ────────────────────────────────────────────── -->
   <div class="topbar">
     <div class="topbar-inner">
@@ -46,7 +48,7 @@
       <!-- Navigation desktop -->
       <nav class="header-nav" aria-label="Navigation principale">
         <RouterLink to="/" exact-active-class="nav-link--active" class="nav-link">Accueil</RouterLink>
-        <a href="/#produits" class="nav-link">Produits</a>
+        <a href="/#produits" class="nav-link">Nos produits</a>
         <a href="/#services" class="nav-link">Nos expertises</a>
         <a href="/#about" class="nav-link">À propos</a>
         <a href="/#contact" class="nav-link">Contact</a>
@@ -88,10 +90,15 @@
       </div>
     </Transition>
   </header>
+
+  </div><!-- /ph-wrapper -->
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { useUiStore } from '@/stores/ui.store';
+
+const uiStore = useUiStore();
 
 const isScrolled = ref(false);
 const isScrolling = ref(false);
@@ -180,14 +187,24 @@ onBeforeUnmount(() => {
 
 .social-link:hover { background: #004B9C; color: white; }
 
+/* ── Wrapper sticky (gère la disparition au scroll produit) ──────────────────── */
+.ph-wrapper {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+}
+.ph-wrapper--hidden {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* ── Main header ─────────────────────────────────────────────────────────────── */
 .public-header {
   background: var(--color-primary);
   padding: 0 var(--space-6);
-  position: sticky;
-  top: 0;
-  z-index: 200;
-  transition: all 250ms ease;
+  transition: background 250ms ease, box-shadow 250ms ease;
 }
 
 .public-header--scrolled {
