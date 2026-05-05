@@ -1239,3 +1239,178 @@ export const getAuditLogFacets = asyncHandler(async (_req: Request, res: Respons
     actorTypes: actorTypes.map((t) => t.actorType),
   });
 });
+
+// ─────────────────────────────────────────────
+// PIPELINE VERSEMENTS ÉCHELONNÉS
+// ─────────────────────────────────────────────
+
+/** KPIs + liste complète des échéances pour le pipeline admin */
+export const getInstallmentPipeline = asyncHandler(async (req: Request, res: Response) => {
+  const search   = typeof req.query.search   === 'string' ? req.query.search.trim()   : '';
+  const statusF  = typeof req.query.status   === 'string' ? req.query.status           : '';
+  const monthF   = typeof req.query.month    === 'string' ? req.query.month            : ''; // YYYY-MM
+
+  // ── KPIs globaux ──
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+  const in7        = new Date(now.getTime() + 7 * 24 * 3600 * 1000);
+
+  const [
+    activeCount,
+    pendingThisMonth,
+    overdueCount,
+    collectedTotal,
+    urgentCount,
+  ] = await Promise.all([
+    prisma.subscription.count({ where: { paymentMode: 'installment', status: 'ACTIVE' } }),
+    prisma.installmentSchedule.aggregate({
+      _sum: { amount: true },
+      where: { status: 'PENDING', dueDate: { gte: monthStart, lte: monthEnd } },
+    }),
+    prisma.installmentSchedule.count({ where: { status: 'OVERDUE' } }),
+    prisma.installmentSchedule.aggregate({
+      _sum: { amount: true },
+      where: { status: 'PAID' },
+    }),
+    prisma.installmentSchedule.count({
+      where: { status: 'PENDING', dueDate: { gte: now, lte: in7 } },
+    }),
+  ]);
+
+  // ── Filtrage des échéances ──
+  const whereSchedule: any = {};
+  if (statusF)  whereSchedule.status  = statusF;
+  if (monthF) {
+    const [y, m] = monthF.split('-').map(Number);
+    whereSchedule.dueDate = {
+      gte: new Date(y, m - 1, 1),
+      lte: new Date(y, m, 0, 23, 59, 59, 999),
+    };
+  }
+
+  const schedules = await prisma.installmentSchedule.findMany({
+    where: {
+      ...whereSchedule,
+      subscription: search ? {
+        OR: [
+          { subscriberName:  { contains: search, mode: 'insensitive' } },
+          { contractNumber:  { contains: search, mode: 'insensitive' } },
+          { subscriberPhone: { contains: search, mode: 'insensitive' } },
+        ],
+      } : undefined,
+    },
+    include: {
+      subscription: {
+        select: {
+          id:              true,
+          subscriberName:  true,
+          subscriberPhone: true,
+          contractNumber:  true,
+          status:          true,
+          paymentMode:     true,
+          effectivePremium: true,
+          upfrontPercent:  true,
+          installmentCount: true,
+          monthlyInstallment: true,
+          installmentLastDate: true,
+          installments:    {
+            select: { id: true, monthNumber: true, dueDate: true, amount: true, status: true, paidAt: true },
+            orderBy: { monthNumber: 'asc' },
+          },
+          product: { select: { name: true, accentColor: true, slug: true } },
+          formula: { select: { name: true } },
+        },
+      },
+    },
+    orderBy: { dueDate: 'asc' },
+  });
+
+  sendSuccess(res, {
+    stats: {
+      activeSubscriptions: activeCount,
+      pendingThisMonth:    Number(pendingThisMonth._sum.amount ?? 0),
+      overdueCount,
+      collectedTotal:      Number(collectedTotal._sum.amount ?? 0),
+      urgentCount,
+    },
+    schedules,
+  });
+});
+
+/** Marquer un versement comme payé */
+export const markInstallmentPaid = asyncHandler(async (req: Request, res: Response) => {
+  const id = String(req.params['id']);
+
+  const scheduleWithSub = await prisma.installmentSchedule.findUnique({
+    where:   { id },
+    include: { subscription: { select: { id: true, installmentCount: true } } },
+  });
+  if (!scheduleWithSub) throw AppError.notFound('Échéance introuvable');
+  if (scheduleWithSub.status === 'PAID') throw AppError.badRequest('Versement déjà marqué payé');
+
+  const updated = await prisma.installmentSchedule.update({
+    where: { id },
+    data:  { status: 'PAID', paidAt: new Date() },
+  });
+
+  // Si toutes les échéances sont payées → noter sur la souscription
+  const remaining = await prisma.installmentSchedule.count({
+    where: { subscriptionId: scheduleWithSub.subscriptionId, status: { not: 'PAID' } },
+  });
+  if (remaining === 0) {
+    await prisma.subscription.update({
+      where: { id: scheduleWithSub.subscriptionId },
+      data:  { premiumFrequency: 'completed' },
+    });
+  }
+
+  sendSuccess(res, updated, 'Versement marqué comme payé');
+});
+
+/** Déclencher une relance manuelle (log + notif DB) */
+export const triggerInstallmentReminder = asyncHandler(async (req: Request, res: Response) => {
+  const id = String(req.params['id']);
+
+  const scheduleWithSub = await prisma.installmentSchedule.findUnique({
+    where:   { id },
+    include: {
+      subscription: {
+        select: {
+          subscriberName:  true,
+          subscriberPhone: true,
+          contractNumber:  true,
+          client:          { select: { id: true } },
+        },
+      },
+    },
+  });
+  if (!scheduleWithSub) throw AppError.notFound('Échéance introuvable');
+
+  const sub    = (scheduleWithSub as typeof scheduleWithSub & {
+    subscription: { subscriberName: string; subscriberPhone: string; contractNumber: string | null; client: { id: string } | null };
+  }).subscription;
+  const amount = new Intl.NumberFormat('fr-FR').format(scheduleWithSub.amount);
+  const due    = scheduleWithSub.dueDate.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+
+  // Journaliser la relance dans client_notifications si client lié
+  if (sub.client?.id) {
+    await prisma.clientNotification.create({
+      data: {
+        clientId: sub.client.id,
+        channel:  'WHATSAPP',
+        subject:  `Relance manuelle — ${sub.contractNumber}`,
+        content:  `Relance versement de ${amount} FCFA prévue le ${due} pour le contrat ${sub.contractNumber}.`,
+        status:   'sent',
+        sentAt:   new Date(),
+      },
+    });
+  }
+
+  await prisma.installmentSchedule.update({
+    where: { id },
+    data:  { reminderSentAt: new Date() },
+  });
+
+  sendSuccess(res, { scheduledId: id }, 'Relance déclenchée avec succès');
+});

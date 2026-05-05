@@ -9,6 +9,7 @@ import { ENV } from './config/env';
 import routes from './routes';
 import { errorHandler, notFound } from './middleware/error.middleware';
 import logger from './shared/logger';
+import { startRemindersScheduler } from './modules/notifications/reminders.scheduler';
 
 const app = express();
 
@@ -75,6 +76,13 @@ const start = async () => {
   app.listen(ENV.PORT, () => {
     logger.info({ port: ENV.PORT, env: ENV.NODE_ENV }, '🚀 SIMAS API démarrée');
   });
+
+  // Planificateur de relances paiements échelonnés
+  // — J-7 : rappel email + WhatsApp à 08h00
+  // — J+1 : suspension contrat + notification à 09h00
+  if (ENV.NODE_ENV !== 'test') {
+    startRemindersScheduler();
+  }
 };
 
 start();

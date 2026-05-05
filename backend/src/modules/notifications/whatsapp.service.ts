@@ -1,5 +1,5 @@
 import https from 'https';
-import { logger } from '../../shared/logger';
+import logger from '../../shared/logger';
 
 const WA_API_URL    = process.env.WHATSAPP_API_URL ?? '';
 const WA_TOKEN      = process.env.WHATSAPP_API_TOKEN ?? '';

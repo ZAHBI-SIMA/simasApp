@@ -1,11 +1,71 @@
 import { Request, Response } from 'express';
 import { prisma } from '../../config/database';
 import { asyncHandler } from '../../shared/asyncHandler';
-import { sendSuccess, sendError } from '../../shared/response';
+import { sendSuccess, sendCreated, sendError } from '../../shared/response';
 import { body, validationResult } from 'express-validator';
 import { Decimal } from '@prisma/client/runtime/library';
 import type { ActivityClass, SubscriptionStatus } from '@prisma/client';
 import { createCheckoutSession, verifyWebhookSignature, WaveServiceError } from './wave.service';
+import { ENV } from '../../config/env';
+
+// ── Tarif selon date de souscription (exercice 2026) ─────────────────────────
+function getTariffRate(): number {
+  const now = new Date();
+  if (now.getFullYear() !== 2026) return 100;
+  const m   = now.getMonth() + 1; // 1-indexed
+  const day = now.getDate();
+  if ((m === 3 && day >= 20) || m === 4) return 100;
+  if (m === 5) return 90;
+  if (m === 6) return 85;
+  if (m === 7) return 80;
+  if (m === 8 || m === 9) return 75;
+  return 100; // Oct-Déc → plein tarif, échelonnement non disponible
+}
+
+// ── Génération automatique des lignes de l'échéancier ─────────────────────────
+async function generateInstallmentSchedules(
+  subscriptionId: string,
+  opts: {
+    upfrontAmount:      number;
+    monthlyInstallment: number;
+    installmentCount:   number;
+    paidAt:             Date;
+  },
+): Promise<void> {
+  const { upfrontAmount, monthlyInstallment, installmentCount, paidAt } = opts;
+
+  const records: Array<{
+    subscriptionId: string;
+    monthNumber:    number;
+    dueDate:        Date;
+    amount:         number;
+    status:         'PAID' | 'PENDING';
+    paidAt?:        Date;
+  }> = [];
+
+  // Index 0 — versement initial déjà encaissé via Wave
+  records.push({
+    subscriptionId,
+    monthNumber: 0,
+    dueDate:     paidAt,
+    amount:      upfrontAmount,
+    status:      'PAID',
+    paidAt,
+  });
+
+  // Index 1..N — mensualités le 5 de chaque mois suivant
+  for (let i = 1; i <= installmentCount; i++) {
+    records.push({
+      subscriptionId,
+      monthNumber: i,
+      dueDate:     new Date(paidAt.getFullYear(), paidAt.getMonth() + i, 5),
+      amount:      monthlyInstallment,
+      status:      'PENDING',
+    });
+  }
+
+  await prisma.installmentSchedule.createMany({ data: records });
+}
 
 /**
  * POST /api/subscriptions
@@ -23,7 +83,7 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
 
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    return sendError(res, 400, 'Données invalides', errors.array());
+    return sendError(res, 'Données invalides', 400);
   }
 
   const {
@@ -47,7 +107,15 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
     option2DailyAmount,
     wavePhone,
     healthAssessment,
+    // Paiement échelonné
+    paymentMode: rawPaymentMode,
+    installmentCount: rawInstallmentCount,
+    signatureData,
   } = req.body;
+
+  const paymentMode: 'once' | 'installment' =
+    rawPaymentMode === 'installment' ? 'installment' : 'once';
+  const installmentCount = Math.max(1, Math.min(8, Number(rawInstallmentCount) || 1));
 
   const isHealthProduct = Array.isArray(healthInsuredPersons) && healthInsuredPersons.length > 0;
 
@@ -59,7 +127,7 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
     });
 
     if (!formula) {
-      return sendError(res, 404, 'Formule non trouvée');
+      return sendError(res, 'Formule non trouvée', 404);
     }
 
     // ── Calculer l'âge et vérifier l'éligibilité ──────────────────────────
@@ -112,6 +180,22 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
       }
     }
 
+    // ── Tarif & calculs échelonnés ────────────────────────────────────────
+    const tariffRate        = getTariffRate();
+    const effectivePremium  = Math.round(totalPremium * tariffRate / 100);
+    const upfrontPct        = activityClass === '1' ? 30 : 20;          // % versement initial
+    const upfrontAmt        = paymentMode === 'installment'
+                              ? Math.round(effectivePremium * upfrontPct / 100)
+                              : effectivePremium;
+    const monthlyAmt        = paymentMode === 'installment' && installmentCount > 0
+                              ? Math.ceil((effectivePremium - upfrontAmt) / installmentCount)
+                              : 0;
+    const lastInstDate      = paymentMode === 'installment'
+                              ? new Date(new Date().getFullYear(), new Date().getMonth() + installmentCount, 5)
+                              : null;
+    // Montant débité maintenant via Wave
+    const waveAmount        = upfrontAmt; // 'once' → effectivePremium, 'installment' → upfrontAmt
+
     // ── Créer la souscription en base ────────────────────────────────────
     const activityClassMap: Record<string, ActivityClass> = {
       '1': 'CLASS_1',
@@ -154,8 +238,17 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
         declaredPathologies: healthAssessment?.declaredPathologies ?? [],
         assessedRiskLevel: healthAssessment?.level ?? null,
         formulaVersion: formula.version ?? 1,
-        premiumPaid: isEligible ? new Decimal(totalPremium) : null,
-        premiumFrequency: 'annual',
+        premiumPaid:      isEligible ? new Decimal(effectivePremium) : null,
+        premiumFrequency: paymentMode === 'installment' ? 'installment' : 'annual',
+        // ── Champs échelonnement ──
+        paymentMode,
+        effectivePremium:    paymentMode === 'installment' ? new Decimal(effectivePremium)  : null,
+        upfrontPercent:      paymentMode === 'installment' ? upfrontPct                     : null,
+        upfrontAmount:       paymentMode === 'installment' ? new Decimal(upfrontAmt)        : null,
+        installmentCount:    paymentMode === 'installment' ? installmentCount               : null,
+        monthlyInstallment:  paymentMode === 'installment' ? new Decimal(monthlyAmt)        : null,
+        installmentLastDate: lastInstDate,
+        signatureData:       signatureData ?? null,
       },
     });
 
@@ -166,10 +259,9 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
     if (!isEligible) {
       // Non éligible — dossier fermé
       nextStatus = 'NOT_ELIGIBLE';
-      waveRedirectUrl = ''; // Pas de redirection
-      return sendSuccess(res, 200, {
+      return sendSuccess(res, {
         subscriptionId: subscription.id,
-        waveRedirectUrl,
+        waveRedirectUrl: '',
         status: nextStatus,
         reason: eligibilityReason,
       });
@@ -182,30 +274,63 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
         where: { id: subscription.id },
         data: { status: nextStatus },
       });
-      return sendSuccess(res, 200, {
+      return sendSuccess(res, {
         subscriptionId: subscription.id,
-        waveRedirectUrl,
+        waveRedirectUrl: '',
         status: nextStatus,
         message: 'Souscription en attente de validation médicale',
       });
     }
 
-    // Éligible et prêt pour paiement — créer la session Wave
-    try {
-      const session = await createCheckoutSession({
-        amount: totalPremium,
-        clientReference: subscription.id,
-        payerPhone: wavePhone,
+    // ── Mode test (WAVE_API_KEY non configurée) ──────────────────────────
+    if (!ENV.WAVE_API_KEY) {
+      const params = new URLSearchParams({
+        ref:     subscription.id,
+        amount:  String(waveAmount),
+        mode:    paymentMode,
+        name:    subscriberName,
+        product: formula.product.name,
       });
-      waveRedirectUrl = session.wave_launch_url;
+      if (paymentMode === 'installment') {
+        params.set('installmentCount', String(installmentCount));
+        params.set('monthlyAmount',    String(monthlyAmt));
+      }
+      waveRedirectUrl = `${ENV.FRONTEND_URL}/souscription/test-paiement?${params}`;
 
-      // Lier la session à la souscription pour le webhook
       await prisma.subscription.update({
         where: { id: subscription.id },
         data: {
-          waveTransactionId: session.id,
-          waveStatus: 'pending',
-          paymentAttempts: { increment: 1 },
+          waveTransactionId:   `test_${Date.now()}`,
+          waveStatus:          'pending',
+          paymentAttempts:     { increment: 1 },
+          lastPaymentAttemptAt: new Date(),
+        },
+      });
+
+      return sendCreated(res, {
+        subscriptionId:  subscription.id,
+        waveRedirectUrl,
+        status:          nextStatus,
+        paymentMode,
+        testMode:        true,
+      });
+    }
+
+    // ── Mode réel — créer la session Wave CI ─────────────────────────────
+    try {
+      const session = await createCheckoutSession({
+        amount:          waveAmount,
+        clientReference: subscription.id,
+        payerPhone:      wavePhone,
+      });
+      waveRedirectUrl = session.wave_launch_url;
+
+      await prisma.subscription.update({
+        where: { id: subscription.id },
+        data: {
+          waveTransactionId:   session.id,
+          waveStatus:          'pending',
+          paymentAttempts:     { increment: 1 },
           lastPaymentAttemptAt: new Date(),
         },
       });
@@ -214,18 +339,19 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
       const msg =
         waveErr instanceof WaveServiceError
           ? waveErr.message
-          : 'Impossible de générer l\'URL de paiement';
+          : "Impossible de générer l'URL de paiement";
       return sendError(res, msg, 502);
     }
 
-    sendSuccess(res, 201, {
-      subscriptionId: subscription.id,
+    return sendCreated(res, {
+      subscriptionId:  subscription.id,
       waveRedirectUrl,
-      status: nextStatus,
+      status:          nextStatus,
+      paymentMode,
     });
   } catch (error: any) {
     console.error('Erreur création souscription:', error);
-    sendError(res, 500, 'Erreur lors de la création de la souscription', error.message);
+    sendError(res, 'Erreur lors de la création de la souscription', 500);
   }
 });
 
@@ -269,18 +395,35 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
   }
 
   if (eventType === 'checkout.session.completed' || data.payment_status === 'succeeded') {
+    const paidAt = new Date();
+
     await prisma.subscription.update({
       where: { id: clientReference },
       data: {
-        status: 'ACTIVE',
-        waveStatus: 'success',
-        waveTransactionId: sessionId ?? subscription.waveTransactionId,
+        status:              'ACTIVE',
+        waveStatus:          'success',
+        waveTransactionId:   sessionId ?? subscription.waveTransactionId,
         waveCallbackPayload: event,
-        paidAt: new Date(),
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 an
+        paidAt,
+        startDate: paidAt,
+        endDate:   new Date(paidAt.getFullYear() + 1, paidAt.getMonth(), paidAt.getDate()),
       },
     });
+
+    // ── Générer l'échéancier si paiement échelonné ────────────────────────
+    if (
+      subscription.paymentMode === 'installment' &&
+      subscription.installmentCount &&
+      subscription.installmentCount > 0 &&
+      !await prisma.installmentSchedule.count({ where: { subscriptionId: clientReference } })
+    ) {
+      await generateInstallmentSchedules(clientReference, {
+        upfrontAmount:      Number(subscription.upfrontAmount     ?? 0),
+        monthlyInstallment: Number(subscription.monthlyInstallment ?? 0),
+        installmentCount:   subscription.installmentCount,
+        paidAt,
+      });
+    }
   } else if (
     eventType === 'checkout.session.payment_failed' ||
     data.payment_status === 'failed'
@@ -301,4 +444,84 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
   }
 
   return sendSuccess(res, { received: true });
+});
+
+/**
+ * POST /api/subscriptions/:id/test-confirm
+ *
+ * Simule un paiement réussi Wave — UNIQUEMENT hors production.
+ * Active la souscription, génère le numéro de contrat et l'échéancier.
+ */
+export const testConfirmPayment = asyncHandler(async (req: Request, res: Response) => {
+  if (ENV.NODE_ENV === 'production') {
+    return sendError(res, 'Mode test non disponible en production', 403);
+  }
+
+  const id = String(req.params['id']);
+
+  // Récupérer la souscription + ses relations produit/formule
+  const subscription = await prisma.subscription.findUnique({
+    where:   { id },
+    include: {
+      product: { select: { name: true, slug: true } },
+      formula: { select: { name: true } },
+    },
+  });
+
+  if (!subscription)                          return sendError(res, 'Souscription introuvable', 404);
+  if (subscription.status === 'ACTIVE')       return sendError(res, 'Souscription déjà active', 400);
+  if (subscription.status === 'NOT_ELIGIBLE') return sendError(res, 'Souscription non éligible', 400);
+
+  const paidAt = new Date();
+
+  // Numéro de contrat test — format SIM-AAAAMMJJ-XXXXXX
+  const datePart = paidAt.toISOString().slice(0, 10).replace(/-/g, '');
+  const randPart = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const contractNumber = `SIM-${datePart}-${randPart}`;
+
+  await prisma.subscription.update({
+    where: { id },
+    data: {
+      status:        'ACTIVE',
+      waveStatus:    'success',
+      paidAt,
+      startDate:     paidAt,
+      endDate:       new Date(paidAt.getFullYear() + 1, paidAt.getMonth(), paidAt.getDate()),
+      contractNumber,
+    },
+  });
+
+  // Générer l'échéancier si paiement échelonné
+  if (
+    subscription.paymentMode === 'installment' &&
+    subscription.installmentCount &&
+    subscription.installmentCount > 0
+  ) {
+    const existingCount = await prisma.installmentSchedule.count({
+      where: { subscriptionId: id },
+    });
+    if (!existingCount) {
+      await generateInstallmentSchedules(id, {
+        upfrontAmount:      Number(subscription.upfrontAmount      ?? 0),
+        monthlyInstallment: Number(subscription.monthlyInstallment ?? 0),
+        installmentCount:   subscription.installmentCount,
+        paidAt,
+      });
+    }
+  }
+
+  // subscription.product / subscription.formula sont disponibles grâce au `include`
+  const sub = subscription as typeof subscription & {
+    product: { name: string; slug: string } | null;
+    formula: { name: string } | null;
+  };
+
+  return sendSuccess(res, {
+    subscriptionId: id,
+    contractNumber,
+    status:         'ACTIVE',
+    paymentMode:    subscription.paymentMode ?? 'once',
+    productName:    sub.product?.name ?? '',
+    formulaName:    sub.formula?.name ?? '',
+  }, 'Paiement test confirmé avec succès ✅');
 });

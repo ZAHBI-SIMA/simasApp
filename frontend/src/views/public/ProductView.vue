@@ -167,45 +167,52 @@
                   <div class="formula-price-label">
                     {{ isTravelProduct ? '/ voyage' : '/ an' }}
                     <span v-if="!isHealthProduct && !isTravelProduct"> · Classe {{ selectedClass }}</span>
-                    <span v-if="isHealthProduct"> · 9 garanties</span>
+                    <span v-if="isHealthProduct"> · {{ (formula.guarantees as any[]).length }} garanties</span>
                   </div>
                 </div>
 
-                <!-- Garanties sélectionnables — 9 catégories (santé) -->
+                <!-- Garanties sélectionnables — catégories (santé) -->
                 <div v-if="isCategorized(formula)" class="guarantee-cats">
                   <div
                     v-for="cat in (formula.guarantees as any[])"
-                    :key="cat.code"
+                    :key="cat.code ?? cat.category"
                     class="guarantee-cat"
-                    :class="{ 'guarantee-cat--selected': isCatSelected(formula.id, cat.code) }"
-                    :style="isCatSelected(formula.id, cat.code)
+                    :class="{ 'guarantee-cat--selected': isCatSelected(formula.id, cat.code ?? cat.category) }"
+                    :style="isCatSelected(formula.id, cat.code ?? cat.category)
                       ? { borderColor: product.accentColor, background: product.accentColor + '0c' }
                       : {}"
-                    @click="toggleCategory(formula.id, cat.code)"
+                    @click="toggleCategory(formula.id, cat.code ?? cat.category)"
                   >
                     <div
                       class="guarantee-cat-header"
-                      :style="{ borderLeftColor: isCatSelected(formula.id, cat.code) ? product.accentColor : 'var(--color-border)' }"
+                      :style="{ borderLeftColor: isCatSelected(formula.id, cat.code ?? cat.category) ? product.accentColor : 'var(--color-border)' }"
                     >
                       <input
                         type="checkbox"
-                        :checked="isCatSelected(formula.id, cat.code)"
+                        :checked="isCatSelected(formula.id, cat.code ?? cat.category)"
                         @click.stop
                         :style="{ accentColor: product.accentColor }"
                         class="cat-checkbox"
                       />
                       <span class="guarantee-cat-icon">{{ catIcon(cat.category) }}</span>
                       <span class="guarantee-cat-name">{{ cat.category }}</span>
-                      <span v-if="cat.requiresQuestionnaire" class="cat-questionnaire-badge" title="Questionnaire requis">📋</span>
+                      <span v-if="cat.requiresQuestionnaire" class="cat-questionnaire-badge" title="Questionnaire médical requis">📋</span>
                       <span
                         class="guarantee-cat-price"
-                        :style="{ color: isCatSelected(formula.id, cat.code) ? product.accentColor : 'var(--color-text-secondary)' }"
+                        :style="{ color: isCatSelected(formula.id, cat.code ?? cat.category) ? product.accentColor : 'var(--color-text-secondary)' }"
                       >
                         +{{ formatFCFA(getCategoryPrice(formula)) }}/an
                       </span>
                       <span class="guarantee-cat-rate">{{ cat.coverageRate }}</span>
                     </div>
-                    <p class="guarantee-cat-desc">{{ cat.description }}</p>
+                    <!-- Items de la garantie -->
+                    <ul v-if="cat.items?.length" class="guarantee-cat-items">
+                      <li v-for="item in cat.items" :key="item" class="guarantee-cat-item">
+                        <span class="g-dot" :style="{ background: product.accentColor }"></span>
+                        {{ item }}
+                      </li>
+                    </ul>
+                    <p v-else-if="cat.description" class="guarantee-cat-desc">{{ cat.description }}</p>
                   </div>
                 </div>
 
@@ -269,7 +276,7 @@
                     <span class="total-label">
                       {{ isTravelProduct ? 'Total par voyage' : 'Total annuel' }}
                       <span v-if="isHealthProduct" class="total-cats-count">
-                        ({{ getCats(formula.id).length }}/9)
+                        ({{ getCats(formula.id).length }}/{{ (formula.guarantees as any[]).length }})
                       </span>
                     </span>
                     <span class="total-amount" :style="{ color: product.accentColor }">
@@ -382,21 +389,26 @@ function toggleCategory(fid: string, code: string) {
 
 function getCategoryPrice(formula: Formula): number {
   if (!selectedClass.value) return 0;
-  return Math.round(getBasePremium(formula, selectedClass.value) / 9);
+  const total = (formula.guarantees as any[]).length || 9;
+  return Math.round(getBasePremium(formula, selectedClass.value) / total);
 }
 
 function getHealthTotal(formula: Formula): number {
   if (!selectedClass.value) return 0;
+  const total = (formula.guarantees as any[]).length || 9;
   const count = getCats(formula.id).length;
   if (count === 0) return 0;
-  if (count === 9) return getBasePremium(formula, selectedClass.value);
-  return Math.round(count * getBasePremium(formula, selectedClass.value) / 9);
+  if (count === total) return getBasePremium(formula, selectedClass.value);
+  return Math.round(count * getBasePremium(formula, selectedClass.value) / total);
 }
 
 function subscribeLink(formula: Formula) {
   const query: Record<string, string> = { class: selectedClass.value! };
   if (isHealthProduct.value) {
-    query.cats = getCats(formula.id).join(',');
+    const cats = getCats(formula.id);
+    query.cats = cats.join(',');
+    // Nb de garanties sélectionnées pour affichage côté souscription
+    query.catsCount = String(cats.length);
   }
   return { name: 'Subscription', params: { formulaId: formula.id }, query };
 }
@@ -458,15 +470,16 @@ function isCategorized(formula: Formula): boolean {
 
 function catIcon(category: string): string {
   const icons: Record<string, string> = {
-    'Diagnostic':                 '🔬',
-    'Soins ambulatoires':         '💊',
-    'Hospitalisation':            '🏥',
-    'Maternité':                  '🤱',
-    'Chirurgies':                 '🔪',
-    'Dentisterie & Ophtalmologie':'🦷',
-    'Maladies chroniques':        '📋',
-    'Transports':                 '🚑',
-    'Vaccins':                    '💉',
+    'Diagnostic':                   '🔬',
+    'Soins':                        '💊',
+    'Soins ambulatoires':           '💊',
+    'Hospitalisation':              '🏥',
+    'Maternité':                    '🤱',
+    'Chirurgies':                   '🩺',
+    'Dentisterie & Ophtalmologie':  '🦷',
+    'Maladies chroniques':          '📋',
+    'Transports':                   '🚑',
+    'Vaccins':                      '💉',
   };
   return icons[category] ?? '✅';
 }
@@ -494,9 +507,10 @@ async function loadProduct() {
     res.data.formulas.forEach((f: Formula) => {
       opts[f.id] = { option1: false, option2: null };
       if (res.data.slug === 'relax-sante') {
+        // Pré-sélectionner toutes les garanties par défaut (code ou category comme clé)
         selectedCategories[f.id] = (f.guarantees as any[])
-          .filter((g: any) => g.code)
-          .map((g: any) => g.code as string);
+          .map((g: any) => (g.code ?? g.category) as string)
+          .filter(Boolean);
       }
     });
 

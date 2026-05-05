@@ -7,9 +7,349 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ─────────────────────────────────────────────
-// ENUMS
-// ─────────────────────────────────────────────
+model Product {
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  name          String
+  description   String
+  accentColor   String
+  isActive      Boolean        @default(false)
+  sortOrder     Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  category      String         @default("general")
+  bannerImage   String?
+  formulas      Formula[]
+  subscriptions Subscription[]
+
+  @@map("products")
+}
+
+model Formula {
+  id                 String         @id @default(cuid())
+  productId          String
+  name               String
+  description        String?
+  guarantees         Json
+  pricingGrid        Json
+  option1Surcharge   Decimal?       @db.Decimal(10, 2)
+  option2Surcharges  Json?
+  isActive           Boolean        @default(true)
+  isPrivate          Boolean        @default(false)
+  privateToken       String?        @unique
+  tokenExpiresAt     DateTime?
+  version            Int            @default(1)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  annualCapPerFamily Decimal?       @db.Decimal(12, 2)
+  annualCapPerPerson Decimal?       @db.Decimal(12, 2)
+  chronicConditions  Json?
+  coverageRate       Int?
+  groupDiscounts     Json?
+  householdPricing   Json?
+  maxSubscriptionAge Int?
+  territoriality     String?
+  waitingPeriods     Json?
+  product            Product        @relation(fields: [productId], references: [id])
+  subscriptions      Subscription[]
+
+  @@index([productId])
+  @@index([isActive, isPrivate])
+  @@map("formulas")
+}
+
+model HealthRiskPathology {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  label      String
+  category   String
+  level      Int
+  commentary String?
+  action     String?
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([level])
+  @@index([category])
+  @@map("health_risk_pathologies")
+}
+
+model HealthRiskCombination {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  label          String
+  pathologyCodes String[]
+  level          Int
+  commentary     String?
+  action         String?
+  cimaRef        String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([level])
+  @@map("health_risk_combinations")
+}
+
+model Client {
+  id                 String               @id @default(cuid())
+  username           String               @unique
+  fullName           String
+  phone              String               @unique
+  cniNumber          String               @unique
+  cniFileUrl         String
+  activityType       String
+  email              String?
+  passwordHash       String
+  mustChangePassword Boolean              @default(true)
+  notifSms           Boolean              @default(true)
+  notifWhatsapp      Boolean              @default(false)
+  notifEmail         Boolean              @default(false)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  claims             Claim[]
+  notifications      ClientNotification[]
+  subscriptions      Subscription[]
+
+  @@index([phone])
+  @@index([cniNumber])
+  @@map("clients")
+}
+
+model Subscription {
+  id                   String             @id @default(cuid())
+  productId            String
+  formulaId            String
+  clientId             String?
+  status               SubscriptionStatus @default(DRAFT)
+  subscriberName       String
+  subscriberPhone      String
+  insuredName          String?
+  insuredPhone         String?
+  insuredBirthDate     DateTime?
+  insuredCniNumber     String?
+  activityType         String?
+  activityClass        ActivityClass?
+  beneficiaryName      String?
+  beneficiaryPhone     String?
+  selectedOptions      Json?
+  isEligible           Boolean?
+  eligibilityAge       Int?
+  eligibilityReason    String?
+  waveTransactionId    String?            @unique
+  wavePhoneNumber      String?
+  waveStatus           String?
+  waveCallbackPayload  Json?
+  paymentAttempts      Int                @default(0)
+  lastPaymentAttemptAt DateTime?
+  paidAt               DateTime?
+  contractNumber       String?            @unique
+  contractPdfUrl       String?
+  startDate            DateTime?
+  endDate              DateTime?
+  formulaVersion       Int
+  premiumPaid          Decimal?           @db.Decimal(10, 2)
+  premiumFrequency     String?
+
+  // ── Paiement échelonné ─────────────────────────────────────────────────
+  paymentMode          String?            // 'once' | 'installment'
+  effectivePremium     Decimal?           @db.Decimal(10, 2)
+  upfrontPercent       Int?               // 30 (individuelle) ou 20 (duo/famille)
+  upfrontAmount        Decimal?           @db.Decimal(10, 2)
+  installmentCount     Int?               // Nombre de mensualités (1..8)
+  monthlyInstallment   Decimal?           @db.Decimal(10, 2)
+  installmentLastDate  DateTime?          // 05/12/2026
+  signatureData        String?            // Base64 canvas signature
+
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  assessedRiskLevel    Int?
+  assessedRiskReasons  Json?
+  declaredPathologies  String[]
+  medicalReviewNote    String?
+  medicalReviewedAt    DateTime?
+  medicalReviewedBy    String?
+  coverageType         String?
+  healthInsuredPersons Json?
+  client               Client?            @relation(fields: [clientId], references: [id])
+  formula              Formula            @relation(fields: [formulaId], references: [id])
+  product              Product            @relation(fields: [productId], references: [id])
+  installments         InstallmentSchedule[]
+
+  @@index([status])
+  @@index([clientId])
+  @@index([formulaId])
+  @@index([productId])
+  @@index([waveTransactionId])
+  @@map("subscriptions")
+}
+
+model Claim {
+  id             String      @id @default(cuid())
+  claimNumber    String      @unique
+  clientId       String
+  contractNumber String
+  productId      String
+  status         ClaimStatus @default(DECLARED)
+  nature         String
+  description    String
+  incidentDate   DateTime
+  documents      Json
+  assignedTo     String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  notes          ClaimNote[]
+  client         Client      @relation(fields: [clientId], references: [id])
+
+  @@index([clientId])
+  @@index([status])
+  @@index([contractNumber])
+  @@map("claims")
+}
+
+model ClaimNote {
+  id         String   @id @default(cuid())
+  claimId    String
+  authorId   String
+  authorRole String
+  content    String
+  isInternal Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  claim      Claim    @relation(fields: [claimId], references: [id])
+
+  @@index([claimId])
+  @@map("claim_notes")
+}
+
+model AdminUser {
+  id            String              @id @default(cuid())
+  email         String              @unique
+  fullName      String
+  passwordHash  String
+  role          AdminRole
+  isActive      Boolean             @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  notifications AdminNotification[]
+
+  @@index([email])
+  @@map("admin_users")
+}
+
+model ClientNotification {
+  id        String              @id @default(cuid())
+  clientId  String
+  channel   NotificationChannel
+  subject   String?
+  content   String
+  sentAt    DateTime?
+  status    String              @default("pending")
+  createdAt DateTime            @default(now())
+  client    Client              @relation(fields: [clientId], references: [id])
+
+  @@index([clientId])
+  @@map("client_notifications")
+}
+
+model AdminNotification {
+  id        String    @id @default(cuid())
+  adminId   String
+  type      String
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean   @default(false)
+  data      Json?
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+  admin     AdminUser @relation(fields: [adminId], references: [id])
+
+  @@index([adminId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("admin_notifications")
+}
+
+model PartnerNotification {
+  id        String        @id @default(cuid())
+  partnerId String
+  type      String
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean       @default(false)
+  data      Json?
+  createdAt DateTime      @default(now())
+  readAt    DateTime?
+  partner   HealthPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("partner_notifications")
+}
+
+model HealthPartner {
+  id            String                @id @default(cuid())
+  companyName   String
+  email         String                @unique
+  passwordHash  String
+  phone         String?
+  address       String?
+  contactName   String?
+  isActive      Boolean               @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  notifications PartnerNotification[]
+
+  @@index([email])
+  @@map("health_partners")
+}
+
+model Partner {
+  id          String        @id @default(cuid())
+  type        PartnerType
+  name        String
+  code        String        @unique
+  contactName String?
+  phone       String?
+  email       String?
+  city        String?
+  address     String?
+  description String?
+  specialty   String?
+  commission  Decimal?      @db.Decimal(5, 2)
+  status      PartnerStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([type])
+  @@index([status])
+  @@map("partners")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actorType  String
+  actorRole  String?
+  action     String
+  resource   String
+  resourceId String?
+  metadata   Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([resource, resourceId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
 
 enum AdminRole {
   SUPER_ADMIN
@@ -20,23 +360,23 @@ enum AdminRole {
 }
 
 enum SubscriptionStatus {
-  DRAFT                   // Brouillon (saisie en cours)
-  PENDING_MEDICAL_REVIEW  // Santé : niveau de risque 3-4, en attente d'avis médecin-conseil
-  PENDING_PAYMENT         // Éligible, en attente de paiement Wave
-  NOT_ELIGIBLE            // Non éligible (dossier clos)
-  ACTIVE                  // Contrat actif (paiement confirmé)
-  SUSPENDED               // Contrat suspendu
-  EXPIRED                 // Contrat expiré
-  CANCELLED               // Contrat résilié
+  DRAFT
+  PENDING_PAYMENT
+  NOT_ELIGIBLE
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  CANCELLED
+  PENDING_MEDICAL_REVIEW
 }
 
 enum ClaimStatus {
-  DECLARED           // Déclaré, en attente d'affectation
-  UNDER_REVIEW       // Gestionnaire affecté, vérification en cours
-  MISSING_DOCUMENTS  // Pièces manquantes demandées au client
-  VALIDATED          // Sinistre accepté, indemnisation en cours
-  REJECTED           // Sinistre refusé avec motif
-  COMPENSATED        // Paiement indemnisation effectué
+  DECLARED
+  UNDER_REVIEW
+  MISSING_DOCUMENTS
+  VALIDATED
+  REJECTED
+  COMPENSATED
 }
 
 enum NotificationChannel {
@@ -45,500 +385,16 @@ enum NotificationChannel {
   EMAIL
 }
 
-enum InstallmentStatus {
-  PENDING   // À payer
-  PAID      // Versé
-  OVERDUE   // Échéance dépassée sans paiement
-}
-
-// Classe de risque activité professionnelle (Individuel Accident)
 enum ActivityClass {
-  CLASS_1  // Sédentaire / libéral / administratif
-  CLASS_2  // Déplacements réguliers ou travail manuel léger
-  CLASS_3  // Travail manuel avec outils/engins dangereux
-  CLASS_4  // Travail manuel en activité à haut risque
+  CLASS_1
+  CLASS_2
+  CLASS_3
+  CLASS_4
 }
-
-// ─────────────────────────────────────────────
-// PRODUCTS & FORMULAS
-// ─────────────────────────────────────────────
-
-model Product {
-  id          String   @id @default(cuid())
-  slug        String   @unique // individuel-accident | deces | secupro | home | relax-sante
-  name        String
-  description String
-  accentColor String   // #F97316 | #EAB308 | #EF4444 | #3B82F6
-  bannerImage String?  // URL de la bannière (image de couverture de la carte produit)
-  isActive    Boolean  @default(false)
-  sortOrder   Int      @default(0)
-
-  // Catégorie métier : "health" (santé), "accident", "life" (vie), "property" (biens), "professional"
-  // Utilisé pour router vers les parcours de souscription spécifiques (ex: santé = config famille, pas classe de risque)
-  category String @default("general")
-
-  formulas      Formula[]
-  subscriptions Subscription[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("products")
-}
-
-model Formula {
-  id          String  @id @default(cuid())
-  productId   String
-  product     Product @relation(fields: [productId], references: [id])
-
-  name        String
-  description String?
-  guarantees  Json    // [{ label: string, included: boolean, amount?: string }]
-
-  // Grille tarifaire par classe de risque (prime annuelle en FCFA)
-  // Ex: { "1": 10000, "2": 12000, "3": 14000, "4": 17000 }
-  // Pour produits sans classe, utiliser la même valeur sur toutes les classes
-  pricingGrid Json
-
-  // Option 1 — Décès Toutes Causes (surprime annuelle fixe par formule, null si non disponible)
-  option1Surcharge Decimal? @db.Decimal(10, 2)
-
-  // Option 2 — Indemnité Journalière (surprime annuelle par montant journalier × classe)
-  // Ex: [{ "dailyAmount": 1500, "byClass": { "1": 1200, "2": 2000, "3": 4100, "4": 5000 } }]
-  option2Surcharges Json?
-
-  // ── Champs spécifiques produit santé (tous optionnels, null pour autres produits) ──
-
-  // Taux de remboursement appliqué par la formule (ex: 70 ou 80)
-  coverageRate Int?
-
-  // Plafonds annuels en FCFA (ex: 500000 / 1000000)
-  annualCapPerPerson Decimal? @db.Decimal(12, 2)
-  annualCapPerFamily Decimal? @db.Decimal(12, 2)
-
-  // Code ISO ou libellé de territorialité (ex: "CI" pour Côte d'Ivoire)
-  territoriality String?
-
-  // Tarification par configuration familiale (TTC annuel en FCFA)
-  // Ex: { "individual": 101000, "duo": 146000, "family": 260000, "extraChild": 52000 }
-  // null → utiliser pricingGrid standard (classe de risque)
-  householdPricing Json?
-
-  // Délais de carence en jours : { "maternity": 270, "hospitalization": 4, ... }
-  waitingPeriods Json?
-
-  // Âge maximum au jour de la souscription (ex: 60)
-  maxSubscriptionAge Int?
-
-  // Affections chroniques prises en charge avec surprime
-  // Ex: [{ "name": "Diabète", "rate": 100, "requiresHospOption": true }, { "name": "Asthme", "rate": 30, ... }]
-  chronicConditions Json?
-
-  // Remises collectives (groupes)
-  // Ex: [{ "minCount": 50, "maxCount": 99, "rate": 1.5, "unit": "individuals" }, ...]
-  groupDiscounts Json?
-
-  isActive  Boolean @default(true)
-  isPrivate Boolean @default(false) // Formule personnalisée (lien privé)
-  privateToken   String?   @unique  // Token URL sécurisé
-  tokenExpiresAt DateTime?           // Expiry du lien privé
-
-  // Versioning : toute modif incrémente version
-  version Int @default(1)
-
-  subscriptions Subscription[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([productId])
-  @@index([isActive, isPrivate])
-  @@map("formulas")
-}
-
-// ─────────────────────────────────────────────
-// HEALTH RISK ASSESSMENT (RelaxSanté)
-// Grille d'assurabilité — pathologies isolées + règles de cumul
-// ─────────────────────────────────────────────
-
-model HealthRiskPathology {
-  id         String  @id @default(cuid())
-  code       String  @unique // CV01, PU01, GY02, ME01, ...
-  label      String           // "Hypertension artérielle"
-  category   String           // "1-Cardiovasculaires", "2-Pulmonaires", ...
-  level      Int              // 1 (standard) → 5 (non assurable)
-  commentary String?          // Justification médicale (affichage admin)
-  action     String?          // Action préconisée (ex: "Accepter + clause de suivi")
-  isActive   Boolean @default(true)
-  sortOrder  Int     @default(0)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([level])
-  @@index([category])
-  @@map("health_risk_pathologies")
-}
-
-model HealthRiskCombination {
-  id             String   @id @default(cuid())
-  code           String   @unique // R01, R02, ...
-  label          String            // "HTA + Diabète"
-  pathologyCodes String[]          // ["CV01", "ME01"] — liste d'au moins 2 codes HealthRiskPathology
-  level          Int               // Niveau résultant si TOUS les codes sont présents dans la déclaration
-  commentary     String?
-  action         String?
-  cimaRef        String?           // "Art. 62 Code CIMA" | "Règle interne SIM"
-  isActive       Boolean  @default(true)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([level])
-  @@map("health_risk_combinations")
-}
-
-// ─────────────────────────────────────────────
-// CLIENTS
-// ─────────────────────────────────────────────
-
-model Client {
-  id       String @id @default(cuid())
-  username String @unique // Auto-généré après paiement
-
-  // Identité (KYC)
-  fullName     String
-  phone        String  @unique
-  cniNumber    String  @unique
-  cniFileUrl   String  // URL S3
-  activityType String
-
-  // Accès
-  email        String?
-  passwordHash String
-  mustChangePassword Boolean @default(true) // Forcé à la 1ère connexion
-
-  // Préférences notifications
-  notifSms      Boolean @default(true)
-  notifWhatsapp Boolean @default(false)
-  notifEmail    Boolean @default(false)
-
-  subscriptions Subscription[]
-  claims        Claim[]
-  notifications ClientNotification[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([phone])
-  @@index([cniNumber])
-  @@map("clients")
-}
-
-// ─────────────────────────────────────────────
-// SUBSCRIPTIONS (parcours complet)
-// ─────────────────────────────────────────────
-
-model Subscription {
-  id        String             @id @default(cuid())
-  productId String
-  product   Product            @relation(fields: [productId], references: [id])
-  formulaId String
-  formula   Formula            @relation(fields: [formulaId], references: [id])
-
-  // Lien client (null jusqu'au paiement confirmé)
-  clientId String?
-  client   Client? @relation(fields: [clientId], references: [id])
-
-  status SubscriptionStatus @default(DRAFT)
-
-  // Bloc 1 — Souscripteur
-  subscriberName  String
-  subscriberPhone String
-
-  // Bloc 2 — Assuré (produits non-santé)
-  insuredName      String?
-  insuredPhone     String?
-  insuredBirthDate DateTime?
-  insuredCniNumber String?
-  activityType     String?
-
-  // Classe de risque déterminée à partir de l'activité (Individuel Accident)
-  activityClass ActivityClass?
-
-  // Bloc 3 — Bénéficiaire (produits non-santé)
-  beneficiaryName  String?
-  beneficiaryPhone String?
-
-  // Bloc 2bis — Assurés multiples (produits santé — Assurance Maladie)
-  // Array of { type, name, profession, address, cmuNumber, phone, gender, weight?, height?, birthDate }
-  healthInsuredPersons Json?
-  coverageType         String?   // 'individuelle' | 'duo' | 'famille'
-
-  // Options souscrites
-  // { option1: boolean, option2: { selected: boolean, dailyAmount: number } | null }
-  selectedOptions Json?
-
-  // Éligibilité
-  isEligible        Boolean?
-  eligibilityAge    Int?     // Âge calculé au moment de la souscription
-  eligibilityReason String?  // Raison si non éligible
-
-  // ── Évaluation santé (RelaxSanté) ──────────────────────────────────────────
-  // Codes pathologies déclarées au questionnaire médical (ex: ["CV01", "ME01"])
-  declaredPathologies String[]
-
-  // Niveau de risque calculé par health-risk.service (1=standard → 5=refus)
-  assessedRiskLevel Int?
-
-  // Règles déclenchées durant l'évaluation
-  // Ex: [{ "code": "R01", "label": "HTA + Diabète", "level": 5, "type": "combination" }]
-  assessedRiskReasons Json?
-
-  // Avis du médecin-conseil (niveau 3-4)
-  medicalReviewNote String?
-  medicalReviewedBy String?   // ID AdminUser
-  medicalReviewedAt DateTime?
-
-  // Paiement Wave
-  waveTransactionId    String?   @unique
-  wavePhoneNumber      String?   // Numéro Wave du payeur
-  waveStatus           String?   // pending | success | failed
-  waveCallbackPayload  Json?     // Payload brut du callback (audit)
-  paymentAttempts      Int       @default(0)
-  lastPaymentAttemptAt DateTime?
-  paidAt               DateTime?
-
-  // Contrat (généré après paiement)
-  contractNumber String?   @unique
-  contractPdfUrl String?   // URL S3
-  startDate      DateTime?
-  endDate        DateTime?
-
-  // Formule versionnée (snapshot au moment de la souscription)
-  formulaVersion   Int
-  premiumPaid      Decimal? @db.Decimal(10, 2)
-  premiumFrequency String?  // once | installment
-
-  // ── Paiement échelonné ──────────────────────────────────────────────────
-  paymentMode       String?          // 'once' | 'installment'
-  effectivePremium  Decimal? @db.Decimal(10, 2) // Prime après tarif (ex: 90% si mai)
-  upfrontPercent    Int?             // 30 (individuelle) ou 20 (duo/famille)
-  upfrontAmount     Decimal? @db.Decimal(10, 2)
-  installmentCount  Int?             // Nombre de mensualités (1..8)
-  monthlyInstallment Decimal? @db.Decimal(10, 2)
-  installmentLastDate DateTime?      // Toujours le 05/12/2026
-
-  installments InstallmentSchedule[]
-
-  // Signature numérique (base64 data URL du canvas)
-  signatureData String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([status])
-  @@index([clientId])
-  @@index([formulaId])
-  @@index([productId])
-  @@index([waveTransactionId])
-  @@map("subscriptions")
-}
-
-// ─────────────────────────────────────────────
-// INSTALLMENT SCHEDULE (échéancier de paiement)
-// ─────────────────────────────────────────────
-
-model InstallmentSchedule {
-  id             String             @id @default(cuid())
-  subscriptionId String
-  subscription   Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-
-  monthNumber    Int                // 0 = versement initial, 1 = 1er mois, etc.
-  dueDate        DateTime           // Le 5 du mois concerné
-  amount         Int                // Montant en FCFA (entier arrondi)
-  status         InstallmentStatus  @default(PENDING)
-
-  paidAt           DateTime?
-  reminderSentAt   DateTime?        // Dernier envoi de relance J-7
-  suspensionSentAt DateTime?        // Notification de suspension envoyée
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([subscriptionId])
-  @@index([status, dueDate])
-  @@map("installment_schedules")
-}
-
-// ─────────────────────────────────────────────
-// CLAIMS (sinistres)
-// ─────────────────────────────────────────────
-
-model Claim {
-  id          String      @id @default(cuid())
-  claimNumber String      @unique // SIMAS-SIN-XXXXXX
-  clientId    String
-  client      Client      @relation(fields: [clientId], references: [id])
-
-  // Contrat concerné (référencé par numéro)
-  contractNumber String
-  productId      String
-
-  status ClaimStatus @default(DECLARED)
-
-  // Déclaration
-  nature       String   // Nature du sinistre
-  description  String
-  incidentDate DateTime
-  documents    Json     // [{ url: string, name: string, type: string }]
-
-  // Traitement
-  assignedTo String? // ID AdminUser gestionnaire sinistres
-
-  notes ClaimNote[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([clientId])
-  @@index([status])
-  @@index([contractNumber])
-  @@map("claims")
-}
-
-model ClaimNote {
-  id      String @id @default(cuid())
-  claimId String
-  claim   Claim  @relation(fields: [claimId], references: [id])
-
-  authorId   String // ID AdminUser
-  authorRole String // Pour affichage
-  content    String
-  isInternal Boolean @default(true) // false = visible par le client
-
-  createdAt DateTime @default(now())
-
-  @@index([claimId])
-  @@map("claim_notes")
-}
-
-// ─────────────────────────────────────────────
-// ADMIN USERS (back-office)
-// ─────────────────────────────────────────────
-
-model AdminUser {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  fullName     String
-  passwordHash String
-  role         AdminRole
-  isActive     Boolean   @default(true)
-  lastLoginAt  DateTime?
-
-  notifications AdminNotification[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([email])
-  @@map("admin_users")
-}
-
-// ─────────────────────────────────────────────
-// NOTIFICATIONS
-// ─────────────────────────────────────────────
-
-model ClientNotification {
-  id       String              @id @default(cuid())
-  clientId String
-  client   Client              @relation(fields: [clientId], references: [id])
-
-  channel NotificationChannel
-  subject String?
-  content String
-  sentAt  DateTime?
-  status  String @default("pending") // pending | sent | failed
-
-  createdAt DateTime @default(now())
-
-  @@index([clientId])
-  @@map("client_notifications")
-}
-
-model AdminNotification {
-  id        String   @id @default(cuid())
-  adminId   String
-  admin     AdminUser @relation(fields: [adminId], references: [id])
-
-  type      String   // claim | subscription | user | system | message
-  title     String
-  message   String
-  link      String?  // URL to navigate to (ex: /admin/claims/123)
-  isRead    Boolean  @default(false)
-  data      Json?    // Extra metadata
-
-  createdAt DateTime @default(now())
-  readAt    DateTime?
-
-  @@index([adminId])
-  @@index([isRead])
-  @@index([createdAt])
-  @@map("admin_notifications")
-}
-
-model PartnerNotification {
-  id          String   @id @default(cuid())
-  partnerId   String
-  partner     HealthPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
-
-  type        String   // prospect | subscription | payment | system | message
-  title       String
-  message     String
-  link        String?  // URL to navigate to
-  isRead      Boolean  @default(false)
-  data        Json?    // Extra metadata
-
-  createdAt DateTime @default(now())
-  readAt    DateTime?
-
-  @@index([partnerId])
-  @@index([isRead])
-  @@index([createdAt])
-  @@map("partner_notifications")
-}
-
-// ─────────────────────────────────────────────
-// HEALTH PARTNERS (Entreprises gestionnaires RelaxSanté)
-// ─────────────────────────────────────────────
-
-model HealthPartner {
-  id           String   @id @default(cuid())
-  companyName  String
-  email        String   @unique
-  passwordHash String
-  phone        String?
-  address      String?
-  contactName  String?
-  isActive     Boolean  @default(true)
-  lastLoginAt  DateTime?
-
-  notifications PartnerNotification[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([email])
-  @@map("health_partners")
-}
-
-// ─────────────────────────────────────────────
-// PARTNERS (Distributeurs & Prestataires)
-// ─────────────────────────────────────────────
 
 enum PartnerType {
-  DISTRIBUTOR  // Distributeurs (agents, courtiers, apporteurs d'affaires)
-  PROVIDER     // Prestataires  (cliniques, hôpitaux, pharmacies, réparateurs)
+  DISTRIBUTOR
+  PROVIDER
 }
 
 enum PartnerStatus {
@@ -547,49 +403,31 @@ enum PartnerStatus {
   SUSPENDED
 }
 
-model Partner {
-  id          String        @id @default(cuid())
-  type        PartnerType
-  name        String
-  code        String        @unique  // ex: DIST-001 | PREST-001
-  contactName String?
-  phone       String?
-  email       String?
-  city        String?
-  address     String?
-  description String?
-  specialty   String?       // Pour prestataires : HOSPITAL | CLINIC | PHARMACY | REPAIR | OTHER
-  commission  Decimal?      @db.Decimal(5, 2)  // Taux de commission en %
-  status      PartnerStatus @default(ACTIVE)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([type])
-  @@index([status])
-  @@map("partners")
+enum InstallmentStatus {
+  PENDING
+  PAID
+  OVERDUE
 }
 
 // ─────────────────────────────────────────────
-// AUDIT LOG (traçabilité complète CIMA)
+// INSTALLMENT SCHEDULE (échéancier de paiement)
 // ─────────────────────────────────────────────
 
-model AuditLog {
-  id         String  @id @default(cuid())
-  actorId    String
-  actorType  String  // client | admin
-  actorRole  String?
-  action     String  // LOGIN | CREATE_SUBSCRIPTION | PAYMENT_INITIATED | etc.
-  resource   String  // subscription | claim | formula | product
-  resourceId String?
-  metadata   Json?   // Données supplémentaires contextuelles
-  ipAddress  String?
-  userAgent  String?
+model InstallmentSchedule {
+  id               String            @id @default(cuid())
+  subscriptionId   String
+  monthNumber      Int               // 0 = versement initial, 1..N = mensualités
+  dueDate          DateTime          // Le 5 du mois concerné
+  amount           Int               // Montant en FCFA (entier)
+  status           InstallmentStatus @default(PENDING)
+  paidAt           DateTime?
+  reminderSentAt   DateTime?         // Dernier envoi relance J-7
+  suspensionSentAt DateTime?         // Notification suspension envoyée
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  subscription     Subscription      @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime @default(now())
-
-  @@index([actorId])
-  @@index([resource, resourceId])
-  @@index([createdAt])
-  @@map("audit_logs")
+  @@index([subscriptionId])
+  @@index([status, dueDate])
+  @@map("installment_schedules")
 }

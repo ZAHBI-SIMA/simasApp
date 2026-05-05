@@ -168,6 +168,21 @@
           <span class="nav-label">Finances</span>
         </RouterLink>
         <RouterLink
+          to="/admin/installments"
+          class="nav-item"
+          active-class="nav-item--active"
+          data-label="Versements échelonnés"
+          aria-label="Accéder au pipeline des versements échelonnés"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+            <line x1="1" y1="10" x2="23" y2="10"></line>
+            <line x1="6" y1="15" x2="10" y2="15"></line>
+            <line x1="14" y1="15" x2="18" y2="15"></line>
+          </svg>
+          <span class="nav-label">Versements échelonnés</span>
+        </RouterLink>
+        <RouterLink
           to="/admin/users"
           class="nav-item"
           active-class="nav-item--active"
@@ -284,7 +299,26 @@ const togglePartners = () => {
   partnersOpen.value = !partnersOpen.value;
 };
 
-const currentPageTitle = computed(() => String(route.name || 'Admin'));
+const PAGE_TITLES: Record<string, string> = {
+  AdminDashboard:          'Tableau de bord',
+  AdminSubscriptions:      'Souscriptions',
+  AdminSubscriptionDetail: 'Détail souscription',
+  AdminProducts:           'Produits & Formules',
+  AdminFormulas:           'Formules',
+  AdminClients:            'Clients',
+  AdminProspects:          'Prospects',
+  AdminClaims:             'Sinistres',
+  AdminContracts:          'Contrats',
+  AdminDistributors:       'Distributeurs',
+  AdminProviders:          'Gestionnaires santé',
+  AdminFinances:           'Finances',
+  AdminInstallments:       'Versements échelonnés',
+  AdminUsers:              'Utilisateurs Admin',
+  AdminAuditLogs:          "Journal d'activité",
+};
+const currentPageTitle = computed(() =>
+  PAGE_TITLES[String(route.name)] ?? String(route.name ?? 'Admin'),
+);
 
 const handleLogout = () => {
   authStore.logout();

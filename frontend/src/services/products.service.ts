@@ -166,19 +166,27 @@ export const productsService = {
     formulaId: string;
     subscriberName: string;
     subscriberPhone: string;
-    insuredName: string;
-    insuredPhone: string;
-    insuredBirthDate: string;
-    insuredCniNumber: string;
-    activityType: string;
+    insuredName?: string;
+    insuredPhone?: string;
+    insuredBirthDate?: string;
+    insuredCniNumber?: string;
+    activityType?: string;
     activityClass: string;
-    beneficiaryName: string;
-    beneficiaryPhone: string;
+    beneficiaryName?: string;
+    beneficiaryPhone?: string;
     option1: boolean;
     option2DailyAmount: number | null;
     wavePhone: string;
     healthAssessment?: HealthRiskAssessment;
-  }): Promise<{ success: boolean; data: { subscriptionId: string; waveRedirectUrl: string }; offline?: boolean }> {
+    // Paiement échelonné
+    paymentMode?: 'once' | 'installment';
+    installmentCount?: number;
+    signatureData?: string;
+    // Santé
+    healthInsuredPersons?: unknown[];
+    coverageType?: string;
+    pathologyAssignments?: unknown;
+  }): Promise<{ success: boolean; data: { subscriptionId: string; waveRedirectUrl: string; status?: string; paymentMode?: string }; offline?: boolean }> {
     return withFallback(
       () => api.post('/subscriptions', payload),
       () => {

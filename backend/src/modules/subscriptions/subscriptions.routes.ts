@@ -1,5 +1,9 @@
 import { Router, raw } from 'express';
-import { createSubscription, handleWaveWebhook } from './subscriptions.controller';
+import {
+  createSubscription,
+  handleWaveWebhook,
+  testConfirmPayment,
+} from './subscriptions.controller';
 
 const router = Router();
 
@@ -14,5 +18,8 @@ router.post(
   raw({ type: 'application/json', limit: '50kb' }),
   handleWaveWebhook,
 );
+
+// ── POST /api/subscriptions/:id/test-confirm — Simulation paiement (hors prod) ─
+router.post('/:id/test-confirm', testConfirmPayment);
 
 export default router;

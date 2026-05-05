@@ -1854,9 +1854,18 @@ async function submitPayment() {
       payload['beneficiaryPhone'] = form.beneficiaryPhone;
     }
 
+    // Champs échelonnement
+    if (paymentMode.value === 'installment') {
+      payload['installmentCount'] = selectedInstallmentMonths.value;
+      payload['signatureData']    = signatureData.value;
+    }
+
     // Appel API pour créer la souscription
     const response = await productsService.createSubscription(payload);
-    const result: any = response.data || {};
+    // Online  → axios response : response.data = { success, message, data: {...} }
+    // Offline → objet simulé  : response       = { success, offline, data: {...} }
+    const body: any = response;
+    const result: any = body?.data?.data ?? body?.data ?? {};
 
     // Cas 1 — Souscription en attente de validation médicale (santé niveau 3-4)
     if (result.status === 'PENDING_MEDICAL_REVIEW') {

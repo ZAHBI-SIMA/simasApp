@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { logger } from '../../shared/logger';
+import logger from '../../shared/logger';
 
 const FROM = process.env.EMAIL_FROM ?? 'no-reply@simassurance.com';
 

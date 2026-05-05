@@ -43,6 +43,9 @@ import {
   getAuditLogFacets,
   listProspects,
   getProspectsStats,
+  getInstallmentPipeline,
+  markInstallmentPaid,
+  triggerInstallmentReminder,
 } from './admin.controller';
 import notificationsRoutes from '../notifications/notifications.routes';
 
@@ -123,5 +126,10 @@ router.get('/audit-logs/facets', getAuditLogFacets);
 
 // ── Notifications ─────────────────────────────────────────────────────────────
 router.use('/notifications', notificationsRoutes);
+
+// ── Pipeline versements échelonnés ────────────────────────────────────────────
+router.get('/installments',                        getInstallmentPipeline);
+router.patch('/installments/:id/mark-paid',        markInstallmentPaid);
+router.post('/installments/:id/remind',            triggerInstallmentReminder);
 
 export default router;

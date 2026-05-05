@@ -17,6 +17,7 @@ const router = createRouter({
         { path: 'eligibilite/:id', name: 'EligibilityResult', component: () => import('@/views/public/EligibilityResultView.vue') },
         { path: 'paiement/:id', name: 'Payment', component: () => import('@/views/public/PaymentView.vue') },
         { path: 'f/:token', name: 'PrivateFormula', component: () => import('@/views/public/PrivateFormulaView.vue') },
+        { path: 'souscription/test-paiement', name: 'PaymentTest', component: () => import('@/views/public/PaymentTestView.vue') },
       ],
     },
 
@@ -70,6 +71,7 @@ const router = createRouter({
         { path: 'finances', name: 'AdminFinances', component: () => import('@/views/admin/FinancesAdminView.vue') },
         { path: 'users', name: 'AdminUsers', component: () => import('@/views/admin/AdminUsersView.vue') },
         { path: 'audit-logs', name: 'AdminAuditLogs', component: () => import('@/views/admin/AuditLogsView.vue') },
+        { path: 'installments', name: 'AdminInstallments', component: () => import('@/views/admin/InstallmentPipelineView.vue') },
       ],
     },
 
