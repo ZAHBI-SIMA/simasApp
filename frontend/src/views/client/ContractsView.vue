@@ -67,8 +67,8 @@
               <span class="card-product-dot" :style="{ background: contract.product.accentColor }"></span>
               <span class="card-product-name">{{ contract.product.name }}</span>
             </div>
-            <span :class="['status-badge', statusClass(contract.status)]">
-              {{ statusLabel(contract.status) }}
+            <span :class="['status-badge', statusClass(contract.status, contract.contractNumber)]">
+              {{ statusLabel(contract.status, contract.contractNumber) }}
             </span>
           </div>
 
@@ -76,7 +76,7 @@
           <p class="card-formula">{{ contract.formula.name }}</p>
 
           <!-- Numéro -->
-          <p class="card-number">{{ contract.contractNumber }}</p>
+          <p class="card-number">{{ contract.contractNumber || 'En attente d\'attribution' }}</p>
 
           <div class="card-divider"></div>
 
@@ -149,7 +149,7 @@
             <div class="modal-header" :style="{ borderTopColor: detail.product.accentColor }">
               <div>
                 <h3 class="modal-title">{{ detail.product.name }}</h3>
-                <p class="modal-sub">{{ detail.formula.name }} · {{ detail.contractNumber }}</p>
+                <p class="modal-sub">{{ detail.formula.name }}<template v-if="detail.contractNumber"> · {{ detail.contractNumber }}</template></p>
               </div>
               <button class="modal-close" @click="detailOpen = false" type="button" aria-label="Fermer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18">
@@ -163,7 +163,7 @@
               <div class="detail-row">
                 <div class="detail-item">
                   <span class="detail-label">Statut</span>
-                  <span :class="['status-badge', statusClass(detail.status)]">{{ statusLabel(detail.status) }}</span>
+                  <span :class="['status-badge', statusClass(detail.status, detail.contractNumber)]">{{ statusLabel(detail.status, detail.contractNumber) }}</span>
                 </div>
                 <div class="detail-item">
                   <span class="detail-label">Début</span>
@@ -366,8 +366,14 @@ const CONTRACT_STATUS: Record<string, { label: string; cls: string }> = {
   DRAFT:                  { label: 'Brouillon',    cls: 'status--neutral' },
 };
 
-const statusLabel = (s: string) => CONTRACT_STATUS[s]?.label ?? s;
-const statusClass = (s: string) => CONTRACT_STATUS[s]?.cls   ?? 'status--neutral';
+const statusLabel = (s: string, contractNumber?: string | null) => {
+  if (s === 'ACTIVE' && !contractNumber) return 'En attente de validation';
+  return CONTRACT_STATUS[s]?.label ?? s;
+};
+const statusClass = (s: string, contractNumber?: string | null) => {
+  if (s === 'ACTIVE' && !contractNumber) return 'status--pending';
+  return CONTRACT_STATUS[s]?.cls ?? 'status--neutral';
+};
 </script>
 
 <style scoped>

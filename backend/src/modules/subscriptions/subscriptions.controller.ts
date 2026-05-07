@@ -7,6 +7,8 @@ import { Decimal } from '@prisma/client/runtime/library';
 import type { ActivityClass, SubscriptionStatus } from '@prisma/client';
 import { createCheckoutSession, verifyWebhookSignature, WaveServiceError } from './wave.service';
 import { ENV } from '../../config/env';
+import bcrypt from 'bcryptjs';
+import { signToken } from '../auth/auth.service';
 
 // ── Tarif selon date de souscription (exercice 2026) ─────────────────────────
 function getTariffRate(): number {
@@ -67,6 +69,45 @@ async function generateInstallmentSchedules(
   await prisma.installmentSchedule.createMany({ data: records });
 }
 
+// ── Génération d'un mot de passe temporaire (8 chars, sans ambiguïté visuelle) ─
+function generateTempPassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  return Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+
+/**
+ * Trouve un Client existant par son numéro de téléphone, ou en crée un nouveau
+ * avec un mot de passe temporaire (mustChangePassword = true).
+ * Idempotent : deux appels pour le même numéro renvoient le même client.
+ */
+async function findOrCreateClient(
+  phone: string,
+  fullName: string,
+  subscriptionId: string,
+  activityType?: string | null,
+): Promise<{ client: any; isNew: boolean }> {
+  const existing = await prisma.client.findUnique({ where: { phone } });
+  if (existing) return { client: existing, isNew: false };
+
+  const tempPassword = generateTempPassword();
+  const passwordHash = await bcrypt.hash(tempPassword, (ENV as any).BCRYPT_ROUNDS ?? 12);
+
+  const client = await prisma.client.create({
+    data: {
+      username:           phone,                                                   // @unique, == phone
+      fullName,
+      phone,
+      email:              null,
+      passwordHash,
+      mustChangePassword: true,
+      cniNumber:          `AUTO-${subscriptionId.slice(0, 8).toUpperCase()}`,      // placeholder @unique
+      cniFileUrl:         '',
+      activityType:       activityType ?? 'non_renseigné',
+    },
+  });
+  return { client, isNew: true };
+}
+
 /**
  * POST /api/subscriptions
  * Créer une souscription et retourner l'URL de redirection Wave
@@ -78,12 +119,18 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
   await body('subscriberPhone').notEmpty().isString().run(req);
   await body('activityClass').notEmpty().isIn(['1', '2', '3', '4']).run(req);
   await body('wavePhone').notEmpty().isString().run(req);
-  await body('option1').isBoolean().run(req);
-  await body('option2DailyAmount').optional().isNumeric().run(req);
+  await body('option1').optional().isBoolean().run(req);
+  await body('option2DailyAmount').optional({ nullable: true }).isNumeric().run(req);
 
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    return sendError(res, 'Données invalides', 400);
+    const details = errors.array().map(e => {
+      const path = (e as any).path ?? (e as any).param ?? 'unknown';
+      const msg  = (e as any).msg ?? 'invalide';
+      return `${path}: ${msg}`;
+    }).join(' | ');
+    console.error('[createSubscription] Validation failed:', details, 'Body:', JSON.stringify(req.body).slice(0, 500));
+    return sendError(res, `Données invalides — ${details}`, 400);
   }
 
   const {
@@ -282,8 +329,11 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
       });
     }
 
-    // ── Mode test (WAVE_API_KEY non configurée) ──────────────────────────
-    if (!ENV.WAVE_API_KEY) {
+    // ── Mode test ────────────────────────────────────────────────────────
+    // Forcé en non-production OU si la clé Wave n'est pas configurée.
+    // Garantit qu'aucun vrai débit Wave ne peut survenir hors prod.
+    const isTestMode = ENV.NODE_ENV !== 'production' || !ENV.WAVE_API_KEY;
+    if (isTestMode) {
       const params = new URLSearchParams({
         ref:     subscription.id,
         amount:  String(waveAmount),
@@ -463,7 +513,7 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
   const subscription = await prisma.subscription.findUnique({
     where:   { id },
     include: {
-      product: { select: { name: true, slug: true } },
+      product: { select: { name: true, slug: true, category: true } },
       formula: { select: { name: true } },
     },
   });
@@ -474,10 +524,18 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
 
   const paidAt = new Date();
 
-  // Numéro de contrat test — format SIM-AAAAMMJJ-XXXXXX
-  const datePart = paidAt.toISOString().slice(0, 10).replace(/-/g, '');
-  const randPart = Math.random().toString(36).slice(2, 8).toUpperCase();
-  const contractNumber = `SIM-${datePart}-${randPart}`;
+  // ── Workflow contrat ───────────────────────────────────────────────────────
+  // Produits SANTÉ : pas de numéro de contrat à l'activation, le gestionnaire
+  // RelaxSanté l'attribue après vérification du dossier (workflow "issue-contract").
+  // Autres produits : numéro de contrat généré directement à la confirmation.
+  const isHealthProduct = subscription.product?.category === 'health';
+
+  let contractNumber: string | null = null;
+  if (!isHealthProduct) {
+    const datePart = paidAt.toISOString().slice(0, 10).replace(/-/g, '');
+    const randPart = Math.random().toString(36).slice(2, 8).toUpperCase();
+    contractNumber = `SIM-${datePart}-${randPart}`;
+  }
 
   await prisma.subscription.update({
     where: { id },
@@ -487,7 +545,7 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
       paidAt,
       startDate:     paidAt,
       endDate:       new Date(paidAt.getFullYear() + 1, paidAt.getMonth(), paidAt.getDate()),
-      contractNumber,
+      ...(contractNumber ? { contractNumber } : {}),
     },
   });
 
@@ -510,18 +568,173 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
     }
   }
 
+  // ── Créer ou retrouver le compte client ────────────────────────────────────
+  const { client } = await findOrCreateClient(
+    subscription.subscriberPhone,
+    subscription.subscriberName,
+    id,
+    subscription.activityType,
+  );
+
+  // Lier la souscription au client (idempotent)
+  if (!subscription.clientId) {
+    await prisma.subscription.update({ where: { id }, data: { clientId: client.id } });
+  }
+
+  // Émettre le JWT client
+  const token = signToken(
+    { id: client.id, type: 'client', role: 'client' },
+    ENV.JWT_EXPIRES_IN,
+  );
+  const { passwordHash: _pw, ...clientPublic } = client;
+
   // subscription.product / subscription.formula sont disponibles grâce au `include`
   const sub = subscription as typeof subscription & {
-    product: { name: string; slug: string } | null;
+    product: { name: string; slug: string; category: string } | null;
     formula: { name: string } | null;
   };
 
   return sendSuccess(res, {
-    subscriptionId: id,
-    contractNumber,
-    status:         'ACTIVE',
-    paymentMode:    subscription.paymentMode ?? 'once',
-    productName:    sub.product?.name ?? '',
-    formulaName:    sub.formula?.name ?? '',
+    subscriptionId:    id,
+    contractNumber,                                       // null pour santé en attente
+    awaitingContract:  isHealthProduct,                   // signal frontend : "en attente validation gestionnaire"
+    status:            'ACTIVE',
+    paymentMode:       subscription.paymentMode ?? 'once',
+    productName:       sub.product?.name ?? '',
+    formulaName:       sub.formula?.name ?? '',
+    // ── Session auto-login ────────────────────────────────────────────────
+    token,
+    user:              clientPublic,
+    mustChangePassword: client.mustChangePassword,
   }, 'Paiement test confirmé avec succès ✅');
+});
+
+/**
+ * POST /api/subscriptions/:id/auto-login
+ *
+ * Appelé par ConfirmationView après redirection Wave (production).
+ * Vérifie que la souscription est ACTIVE et a été payée dans les 30 dernières
+ * minutes, puis crée/retrouve le client et émet un JWT.
+ * Rate-limité à 5 req/15 min/IP via subscriptions.routes.ts.
+ */
+export const autoLoginAfterPayment = asyncHandler(async (req: Request, res: Response) => {
+  const id = String(req.params['id']);
+
+  const subscription = await prisma.subscription.findUnique({
+    where:   { id },
+    include: {
+      product: { select: { name: true } },
+      formula: { select: { name: true } },
+    },
+  });
+
+  if (!subscription) return sendError(res, 'Souscription introuvable', 404);
+
+  if (subscription.status !== 'ACTIVE')
+    return sendError(res, 'Paiement non encore confirmé', 402);
+
+  if (!subscription.paidAt)
+    return sendError(res, 'Date de paiement manquante', 400);
+
+  // Fenêtre anti-rejeu : 30 minutes
+  if (subscription.paidAt < new Date(Date.now() - 30 * 60 * 1000)) {
+    return sendError(
+      res,
+      'Session expirée. Veuillez vous connecter manuellement.',
+      403,
+    );
+  }
+
+  // Idempotence — si la souscription a déjà un clientId, on réutilise le client
+  let clientRecord: any = subscription.clientId
+    ? await prisma.client.findUnique({ where: { id: subscription.clientId } })
+    : null;
+
+  if (!clientRecord) {
+    const result = await findOrCreateClient(
+      subscription.subscriberPhone,
+      subscription.subscriberName,
+      id,
+      subscription.activityType,
+    );
+    clientRecord = result.client;
+    await prisma.subscription.update({ where: { id }, data: { clientId: clientRecord.id } });
+  }
+
+  const token = signToken(
+    { id: clientRecord.id, type: 'client', role: 'client' },
+    ENV.JWT_EXPIRES_IN,
+  );
+  const { passwordHash: _pw, ...clientPublic } = clientRecord;
+  const sub = subscription as typeof subscription & {
+    product: { name: string } | null;
+    formula: { name: string } | null;
+  };
+
+  return sendSuccess(res, {
+    token,
+    user:              clientPublic,
+    mustChangePassword: clientRecord.mustChangePassword,
+    subscriptionId:    id,
+    contractNumber:    subscription.contractNumber,
+    status:            subscription.status,
+    paymentMode:       subscription.paymentMode ?? 'once',
+    productName:       sub.product?.name ?? '',
+    formulaName:       sub.formula?.name ?? '',
+  }, 'Connexion automatique réussie');
+});
+
+/**
+ * GET /api/subscriptions/:id/summary
+ *
+ * Retourne les infos résumées d'une souscription pour la bannière d'activation
+ * du dashboard post-paiement. Requiert JWT client valide (ownership check).
+ */
+export const getSubscriptionSummary = asyncHandler(async (req: any, res: Response) => {
+  const id       = String(req.params['id']);
+  const clientId = req.user?.id as string;
+
+  const subscription = await prisma.subscription.findFirst({
+    where:   { id, clientId },
+    include: {
+      product:      { select: { name: true, accentColor: true } },
+      formula:      { select: { name: true } },
+      installments: { orderBy: { monthNumber: 'asc' } },
+    },
+  });
+
+  if (!subscription) return sendError(res, 'Souscription introuvable', 404);
+
+  const s = subscription as typeof subscription & {
+    product:      { name: string; accentColor: string } | null;
+    formula:      { name: string } | null;
+    installments: Array<{
+      monthNumber: number; dueDate: Date; amount: any;
+      status: string; paidAt: Date | null;
+    }>;
+  };
+
+  return sendSuccess(res, {
+    id:                 s.id,
+    contractNumber:     s.contractNumber,
+    status:             s.status,
+    paymentMode:        s.paymentMode,
+    paidAt:             s.paidAt,
+    startDate:          s.startDate,
+    endDate:            s.endDate,
+    productName:        s.product?.name ?? '',
+    accentColor:        s.product?.accentColor ?? '',
+    formulaName:        s.formula?.name ?? '',
+    effectivePremium:   s.effectivePremium ? Number(s.effectivePremium) : null,
+    upfrontAmount:      s.upfrontAmount    ? Number(s.upfrontAmount)    : null,
+    installmentCount:   s.installmentCount,
+    monthlyInstallment: s.monthlyInstallment ? Number(s.monthlyInstallment) : null,
+    installments:       s.installments.map(inst => ({
+      monthNumber: inst.monthNumber,
+      dueDate:     inst.dueDate,
+      amount:      Number(inst.amount),
+      status:      inst.status,
+      paidAt:      inst.paidAt,
+    })),
+  });
 });

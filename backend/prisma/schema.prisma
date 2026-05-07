@@ -173,6 +173,13 @@ model Subscription {
   medicalReviewedBy    String?
   coverageType         String?
   healthInsuredPersons Json?
+
+  // ── Cycle de vie contrat (gestionnaire santé) ───────────────────────────
+  suspensionReason     String?            // Motif suspension carte (ex. retard paiement)
+  suspendedAt          DateTime?          // Date de suspension de la carte
+  cancellationReason   String?            // Motif résiliation
+  cancelledAt          DateTime?          // Date de résiliation
+
   client               Client?            @relation(fields: [clientId], references: [id])
   formula              Formula            @relation(fields: [formulaId], references: [id])
   product              Product            @relation(fields: [productId], references: [id])

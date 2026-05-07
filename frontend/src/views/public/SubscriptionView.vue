@@ -4,13 +4,6 @@
     <!-- ── Loading ──────────────────────────────────────────────────────────── -->
     <div v-if="loading" class="page-loader"><div class="spinner" /></div>
 
-    <!-- ── Error ────────────────────────────────────────────────────────────── -->
-    <div v-else-if="error" class="error-state">
-      <span style="font-size:3rem">⚠️</span>
-      <p>{{ error }}</p>
-      <RouterLink to="/" class="link-back">← Retour à l'accueil</RouterLink>
-    </div>
-
     <template v-else-if="formula">
 
       <!-- ── Hero résumé formule ──────────────────────────────────────────── -->
@@ -1209,7 +1202,6 @@ const router = useRouter();
 // ── State ─────────────────────────────────────────────────────────────────
 const formula = ref<(Formula & { product: { id: string; slug: string; name: string; accentColor: string; category?: string } }) | null>(null);
 const loading = ref(true);
-const error = ref('');
 const currentStep = ref(1);
 const submitting = ref(false);
 const wavePhone = ref('');
@@ -1891,11 +1883,22 @@ async function submitPayment() {
     if (result.waveRedirectUrl) {
       window.location.href = result.waveRedirectUrl;
     } else {
-      error.value = 'Erreur : URL de paiement non reçue';
+      errors['wave'] = 'Erreur : URL de paiement non reçue. Veuillez réessayer.';
+      // Scroll vers le banner d'erreur pour que l'utilisateur le voie
+      setTimeout(() => {
+        document.querySelector('.error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
     }
   } catch (e: any) {
-    error.value = e.message || 'Erreur lors de la création de la souscription';
-    errors['wave'] = error.value;
+    // Erreur de paiement / création souscription — on garde le formulaire visible
+    // et on affiche l'erreur dans le banner inline `errors.wave` (pas de page d'erreur globale).
+    const message = e?.response?.data?.message
+                 ?? e?.message
+                 ?? 'Erreur lors de la création de la souscription. Veuillez réessayer.';
+    errors['wave'] = message;
+    setTimeout(() => {
+      document.querySelector('.error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 50);
   } finally {
     submitting.value = false;
   }
@@ -1909,7 +1912,10 @@ onMounted(async () => {
     // Pré-remplir la classe depuis le query param (passé depuis ProductView)
     if (route.query.class) form.activityClass = route.query.class as string;
   } catch (e: any) {
-    error.value = e.message || 'Formule introuvable';
+    // Si la formule est introuvable, rediriger directement vers l'accueil
+    // (pas de page d'erreur statique avec "Retour à l'accueil").
+    console.warn('[SubscriptionView] Formule introuvable :', e?.message);
+    router.replace('/');
   } finally {
     loading.value = false;
   }

@@ -51,8 +51,11 @@ app.use('/api/auth', authLimiter);
 app.use(compression());
 
 // ── Parsing ───────────────────────────────────────────────────────────────────
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+// Limite à 5 MB pour supporter les payloads de souscription avec signature
+// PNG en base64 (~100-200 KB) + données santé multi-assurés.
+// Le webhook Wave utilise sa propre instance `raw()` avec une limite de 50 KB.
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => {

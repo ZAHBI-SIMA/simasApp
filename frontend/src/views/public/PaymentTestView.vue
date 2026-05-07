@@ -110,10 +110,13 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth.store';
 import api from '@/services/api';
 
-const route = useRoute();
+const route     = useRoute();
+const router    = useRouter();
+const authStore = useAuthStore();
 
 // ── Query params ──────────────────────────────────────────────────────────────
 const q = computed(() => ({
@@ -155,12 +158,23 @@ async function confirm() {
   loading.value  = true;
   errorMsg.value = '';
   try {
-    const res = await api.post(`/subscriptions/${q.value.ref}/test-confirm`);
+    const res  = await api.post(`/subscriptions/${q.value.ref}/test-confirm`);
     const data = res.data?.data ?? res.data ?? {};
-    contractNumber.value = data.contractNumber ?? '';
-    productName.value    = data.productName    ?? q.value.product;
-    formulaName.value    = data.formulaName    ?? '';
-    confirmed.value      = true;
+
+    // ── Auto-login : stocker le JWT et rediriger vers le dashboard ──────────
+    if (data.token && data.user) {
+      authStore.setClientSession({ token: data.token, user: data.user });
+      sessionStorage.setItem('skipPasswordChange', '1');
+      await router.push({
+        name:  'ClientDashboard',
+        query: { nouveau: q.value.ref },
+      });
+      return;
+    }
+
+    // Fallback (cas dégradé : pas de token) — rediriger vers le login client
+    // au lieu d'afficher une page statique avec "Retour à l'accueil".
+    await router.push({ name: 'Login' });
   } catch (e: any) {
     const msg = e?.response?.data?.message ?? e?.message ?? 'Erreur lors de la confirmation';
     errorMsg.value = msg;

@@ -52,7 +52,7 @@ export async function createCheckoutSession(
   ensureConfigured();
 
   const successUrl =
-    input.successUrl ?? `${ENV.FRONTEND_URL}/souscription/succes?ref=${input.clientReference}`;
+    input.successUrl ?? `${ENV.FRONTEND_URL}/souscription/confirmation?sub=${input.clientReference}`;
   const errorUrl =
     input.errorUrl ?? `${ENV.FRONTEND_URL}/souscription/echec?ref=${input.clientReference}`;
 

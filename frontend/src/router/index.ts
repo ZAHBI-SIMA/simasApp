@@ -18,6 +18,7 @@ const router = createRouter({
         { path: 'paiement/:id', name: 'Payment', component: () => import('@/views/public/PaymentView.vue') },
         { path: 'f/:token', name: 'PrivateFormula', component: () => import('@/views/public/PrivateFormulaView.vue') },
         { path: 'souscription/test-paiement', name: 'PaymentTest', component: () => import('@/views/public/PaymentTestView.vue') },
+        { path: 'souscription/confirmation', name: 'PaymentConfirmation', component: () => import('@/views/public/ConfirmationView.vue') },
       ],
     },
 
@@ -134,6 +135,11 @@ router.beforeEach((to) => {
   }
 
   if (auth.isClient && auth.clientUser?.mustChangePassword && to.name !== 'ChangePassword') {
+    // Après un auto-login post-paiement, laisser passer une seule fois vers le dashboard
+    if (sessionStorage.getItem('skipPasswordChange') === '1') {
+      sessionStorage.removeItem('skipPasswordChange');
+      return; // accès autorisé
+    }
     return { name: 'ChangePassword' };
   }
 });

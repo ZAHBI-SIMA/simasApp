@@ -1,6 +1,76 @@
 <template>
   <div class="dashboard">
 
+    <!-- ── Bannière d'activation post-paiement ──────────────────────────── -->
+    <Transition name="banner-slide">
+      <div v-if="activationSub && !bannerDismissed" class="activation-banner">
+        <button class="activation-dismiss" @click="bannerDismissed = true" aria-label="Fermer">✕</button>
+
+        <div class="activation-header">
+          <h3 class="activation-title">🎉 Bienvenue dans votre espace assuré !</h3>
+          <p class="activation-sub">{{ activationSub.productName }} — {{ activationSub.formulaName }}</p>
+        </div>
+
+        <!-- Stepper d'activation -->
+        <div class="activation-steps">
+          <div class="act-step act-step--done">
+            <span class="act-step-icon">✅</span>
+            <div class="act-step-body">
+              <b class="act-step-label">Paiement confirmé</b>
+              <small class="act-step-detail" v-if="activationSub.contractNumber">
+                Réf. {{ activationSub.contractNumber }}
+              </small>
+              <small class="act-step-detail" v-else>Dossier enregistré</small>
+            </div>
+          </div>
+          <div class="act-step act-step--pending">
+            <span class="act-step-icon">⏳</span>
+            <div class="act-step-body">
+              <b class="act-step-label">Vérification du dossier</b>
+              <small class="act-step-detail">En cours par notre équipe</small>
+            </div>
+          </div>
+          <div class="act-step act-step--pending">
+            <span class="act-step-icon">⏳</span>
+            <div class="act-step-body">
+              <b class="act-step-label">Émission du contrat officiel</b>
+              <small class="act-step-detail">Sous 24–48h ouvrées</small>
+            </div>
+          </div>
+          <div class="act-step act-step--pending">
+            <span class="act-step-icon">⏳</span>
+            <div class="act-step-body">
+              <b class="act-step-label">Attestation disponible</b>
+              <small class="act-step-detail">Téléchargeable dans "Mes contrats"</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Échéancier (mode échelonné uniquement) -->
+        <div
+          v-if="activationSub.paymentMode === 'installment' && activationSub.installments?.length"
+          class="activation-schedule"
+        >
+          <h4 class="schedule-title">Votre échéancier de paiement</h4>
+          <div class="schedule-grid">
+            <div class="schedule-row schedule-row--head">
+              <span>Versement</span><span>Date</span><span>Montant</span><span>Statut</span>
+            </div>
+            <div
+              v-for="inst in activationSub.installments"
+              :key="inst.monthNumber"
+              :class="['schedule-row', inst.status === 'PAID' ? 'schedule-row--paid' : 'schedule-row--pending']"
+            >
+              <span>{{ inst.monthNumber === 0 ? 'Initial' : `Mensualité ${inst.monthNumber}` }}</span>
+              <span>{{ new Date(inst.dueDate).toLocaleDateString('fr-FR') }}</span>
+              <span>{{ inst.amount.toLocaleString('fr-FR') }} FCFA</span>
+              <span>{{ inst.status === 'PAID' ? '✅ Payé' : '⏳ À venir' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
     <!-- ── Bannière de bienvenue ───────────────────────────────────────── -->
     <div class="welcome-banner">
       <div class="welcome-content">
@@ -133,8 +203,8 @@
               <span class="contract-premium" v-if="contract.premiumPaid">
                 {{ formatAmount(Number(contract.premiumPaid)) }}
               </span>
-              <span :class="['status-badge', statusClass(contract.status)]">
-                {{ statusLabel(contract.status) }}
+              <span :class="['status-badge', statusClass(contract.status, contract.contractNumber)]">
+                {{ statusLabel(contract.status, contract.contractNumber) }}
               </span>
             </div>
           </div>
@@ -258,14 +328,29 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import { clientService, type ClientKPIs, type ClientContract, type ClientClaim } from '@/services/client.service';
+import api from '@/services/api';
 
 const authStore = useAuthStore();
+const route     = useRoute();
 
 // ── État ─────────────────────────────────────────────────────────────────────
 const loading = ref(true);
 const error   = ref('');
+
+// ── Bannière d'activation post-paiement ──────────────────────────────────────
+interface ActivationSub {
+  id: string; contractNumber: string | null; status: string;
+  paymentMode: string | null; productName: string; formulaName: string;
+  accentColor: string; effectivePremium: number | null;
+  upfrontAmount: number | null; installmentCount: number | null;
+  monthlyInstallment: number | null;
+  installments: Array<{ monthNumber: number; dueDate: string; amount: number; status: string }>;
+}
+const activationSub   = ref<ActivationSub | null>(null);
+const bannerDismissed = ref(false);
 
 const kpis = ref<ClientKPIs>({
   activeContracts: 0,
@@ -317,6 +402,18 @@ const nextExpiryProduct = computed(() =>
 
 // ── Chargement ───────────────────────────────────────────────────────────────
 onMounted(async () => {
+  // Bannière d'activation : charger les infos de la souscription si ?nouveau=ID
+  const newSubId = route.query.nouveau as string | undefined;
+  if (newSubId) {
+    try {
+      const r = await api.get(`/subscriptions/${newSubId}/summary`);
+      activationSub.value = r.data?.data ?? null;
+    } catch {
+      // Non-bloquant — la bannière est cosmétique
+    }
+  }
+
+  // Données principales du dashboard
   try {
     const res = await clientService.getDashboard();
     kpis.value            = res.data.kpis;
@@ -346,13 +443,20 @@ const CONTRACT_STATUS: Record<string, { label: string; cls: string }> = {
   PENDING_MEDICAL_REVIEW: { label: 'En révision',  cls: 'status--pending' },
   SUSPENDED:              { label: 'Suspendu',     cls: 'status--warning' },
   EXPIRED:                { label: 'Expiré',       cls: 'status--error'   },
-  CANCELLED:              { label: 'Annulé',       cls: 'status--error'   },
+  CANCELLED:              { label: 'Résilié',      cls: 'status--error'   },
   NOT_ELIGIBLE:           { label: 'Non éligible', cls: 'status--error'   },
   DRAFT:                  { label: 'Brouillon',    cls: 'status--neutral' },
 };
 
-const statusLabel = (s: string) => CONTRACT_STATUS[s]?.label ?? s;
-const statusClass = (s: string) => CONTRACT_STATUS[s]?.cls   ?? 'status--neutral';
+// Statut affiché : ACTIVE sans n° police = "En attente de validation"
+const statusLabel = (status: string, contractNumber?: string | null) => {
+  if (status === 'ACTIVE' && !contractNumber) return 'En attente de validation';
+  return CONTRACT_STATUS[status]?.label ?? status;
+};
+const statusClass = (status: string, contractNumber?: string | null) => {
+  if (status === 'ACTIVE' && !contractNumber) return 'status--pending';
+  return CONTRACT_STATUS[status]?.cls ?? 'status--neutral';
+};
 
 const CLAIM_STATUS: Record<string, { label: string; cls: string; iconCls: string }> = {
   DECLARED:          { label: 'Déclaré',        cls: 'status--pending', iconCls: 'claim-icon--blue'   },
@@ -812,6 +916,73 @@ const claimIconClass   = (s: string) => CLAIM_STATUS[s]?.iconCls ?? 'claim-icon-
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
 }
+
+/* ── Bannière activation post-paiement ─────────────────── */
+.activation-banner {
+  position: relative;
+  background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+  border: 1.5px solid #86EFAC;
+  border-radius: var(--radius-2xl);
+  padding: var(--space-6) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  box-shadow: 0 4px 20px rgba(22, 163, 74, .12);
+}
+
+.activation-dismiss {
+  position: absolute; top: var(--space-3); right: var(--space-3);
+  background: none; border: none; cursor: pointer;
+  color: #6B7280; font-size: 1rem; line-height: 1;
+  padding: 4px 8px; border-radius: var(--radius-lg);
+  transition: background var(--transition-fast);
+}
+.activation-dismiss:hover { background: rgba(0,0,0,.06); }
+
+.activation-title {
+  font-size: var(--text-xl); font-weight: var(--font-bold);
+  color: #14532D; margin: 0 0 4px;
+}
+.activation-sub { font-size: var(--text-sm); color: #166534; margin: 0; }
+
+.activation-steps { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.act-step { display: flex; align-items: flex-start; gap: var(--space-3); }
+.act-step-icon { font-size: 1.2rem; line-height: 1.4; flex-shrink: 0; }
+.act-step-body { display: flex; flex-direction: column; gap: 2px; }
+.act-step-label { font-size: var(--text-sm); font-weight: var(--font-semibold); }
+.act-step--done    .act-step-label { color: #166534; }
+.act-step--pending .act-step-label { color: #6B7280; }
+.act-step-detail { font-size: var(--text-xs); color: var(--color-text-secondary); }
+
+/* Échéancier */
+.activation-schedule {
+  border-top: 1px solid #BBF7D0;
+  padding-top: var(--space-4);
+}
+.schedule-title {
+  font-size: var(--text-sm); font-weight: var(--font-bold); color: #166534;
+  margin: 0 0 var(--space-3);
+}
+.schedule-grid { display: flex; flex-direction: column; gap: var(--space-1); }
+.schedule-row {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+}
+.schedule-row--head    { font-weight: var(--font-bold); color: #166534; background: transparent; }
+.schedule-row--paid    { background: rgba(16,185,129,.08); }
+.schedule-row--pending { background: rgba(0,0,0,.03); }
+
+/* Transition bannière */
+.banner-slide-enter-active { transition: all .4s cubic-bezier(.16,1,.3,1); }
+.banner-slide-leave-active { transition: all .25s ease; }
+.banner-slide-enter-from   { opacity: 0; transform: translateY(-16px); }
+.banner-slide-leave-to     { opacity: 0; transform: translateY(-8px); }
 
 /* ── Animation shimmer ─────────────────────────────────── */
 @keyframes shimmer {

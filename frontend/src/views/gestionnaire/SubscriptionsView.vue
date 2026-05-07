@@ -7,14 +7,28 @@
           <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
         </svg>
         En attente
-        <span class="tab-count">{{ mode === 'pending' ? meta?.total ?? 0 : pendingCount }}</span>
+        <span class="tab-count tab-count--warning">{{ stats.pending }}</span>
       </button>
       <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'issued' }" @click="switchMode('issued')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
-        Contrats émis
-        <span class="tab-count tab-count--success">{{ mode === 'issued' ? meta?.total ?? 0 : '' }}</span>
+        Contrats actifs
+        <span class="tab-count tab-count--success">{{ stats.issuedTotal }}</span>
+      </button>
+      <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'suspended' }" @click="switchMode('suspended')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" />
+        </svg>
+        Suspendus
+        <span class="tab-count tab-count--orange">{{ stats.suspended }}</span>
+      </button>
+      <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'cancelled' }" @click="switchMode('cancelled')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+        </svg>
+        Résiliés
+        <span class="tab-count tab-count--danger">{{ stats.cancelled }}</span>
       </button>
     </div>
 
@@ -33,8 +47,8 @@
               <th>Couverture</th>
               <th>Formule</th>
               <th>Prime</th>
-              <th v-if="mode === 'issued'">N° Police</th>
-              <th>{{ mode === 'pending' ? 'Reçu le' : 'Émis le' }}</th>
+              <th v-if="mode === 'issued' || mode === 'suspended' || mode === 'cancelled'">N° Police</th>
+              <th>{{ dateColLabel }}</th>
               <th class="col-action">Action</th>
             </tr>
           </thead>
@@ -48,15 +62,18 @@
                 {{ insuredCount(sub) }} personne{{ insuredCount(sub) > 1 ? 's' : '' }}
               </td>
               <td><span class="badge-coverage">{{ coverageLabel(sub.coverageType) }}</span></td>
-              <td class="cell-muted">{{ sub.formula.name }}</td>
-              <td class="cell-muted">{{ formatAmount(sub.premiumPaid) }}</td>
-              <td v-if="mode === 'issued'">
-                <span class="badge-police">{{ sub.contractNumber }}</span>
+              <td class="cell-muted">
+                {{ sub.formula.name }}
+                <span v-if="sub.paymentMode === 'installment'" class="badge-mode">📅 {{ sub.installmentCount }}× échelonné</span>
+              </td>
+              <td class="cell-muted">{{ formatAmount(sub.premiumPaid ?? sub.effectivePremium) }}</td>
+              <td v-if="mode === 'issued' || mode === 'suspended' || mode === 'cancelled'">
+                <span class="badge-police">{{ sub.contractNumber || '—' }}</span>
               </td>
               <td class="cell-muted">{{ formatDate(mode === 'pending' ? sub.createdAt : sub.updatedAt) }}</td>
               <td>
-                <RouterLink :to="`/gestionnaire/souscriptions/${sub.id}`" class="btn-action">
-                  {{ mode === 'pending' ? 'Traiter' : 'Voir' }}
+                <RouterLink :to="`/gestionnaire/souscriptions/${sub.id}`" :class="['btn-action', actionClass]">
+                  {{ actionLabel }}
                 </RouterLink>
               </td>
             </tr>
@@ -82,8 +99,7 @@
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
           <polyline points="14 2 14 8 20 8"/>
         </svg>
-        <p v-if="mode === 'pending'">Aucune souscription en attente</p>
-        <p v-else>Aucun contrat émis pour le moment</p>
+        <p>{{ emptyLabel }}</p>
       </div>
     </div>
   </div>
@@ -91,14 +107,15 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { gestionnaireService, type HealthSubscription } from '@/services/gestionnaire.service';
+import { gestionnaireService, type HealthSubscription, type ListMode } from '@/services/gestionnaire.service';
 
-const mode = ref<'pending' | 'issued'>('pending');
+const mode = ref<ListMode>('pending');
 const list = ref<HealthSubscription[]>([]);
 const meta = ref<{ total: number; page: number; limit: number; totalPages: number } | null>(null);
 const page = ref(1);
 const loading = ref(false);
-const pendingCount = ref(0);
+
+const stats = ref({ pending: 0, issuedTotal: 0, suspended: 0, cancelled: 0 });
 
 const pagesToShow = computed(() => {
   if (!meta.value) return [];
@@ -107,6 +124,35 @@ const pagesToShow = computed(() => {
   for (let i = Math.max(1, cur - 2); i <= Math.min(total, cur + 2); i++) pages.push(i);
   return pages;
 });
+
+// Libellés contextuels par mode
+const dateColLabel = computed(() => ({
+  pending: 'Reçu le', issued: 'Émis le',
+  suspended: 'Suspendu le', cancelled: 'Résilié le',
+}[mode.value]));
+
+const actionLabel = computed(() => mode.value === 'pending' ? 'Traiter' : 'Voir');
+const actionClass = computed(() => mode.value === 'pending' ? 'btn-action--primary' : 'btn-action--ghost');
+
+const emptyLabel = computed(() => ({
+  pending: 'Aucune souscription en attente',
+  issued: 'Aucun contrat actif',
+  suspended: 'Aucune carte suspendue',
+  cancelled: 'Aucun contrat résilié',
+}[mode.value]));
+
+const loadStats = async () => {
+  try {
+    const res: any = await gestionnaireService.getStats();
+    const s = res.data ?? res;
+    stats.value = {
+      pending:     s.pending     ?? 0,
+      issuedTotal: s.issuedTotal ?? 0,
+      suspended:   s.suspended   ?? 0,
+      cancelled:   s.cancelled   ?? 0,
+    };
+  } catch { /* non-bloquant */ }
+};
 
 const load = async (p = 1) => {
   page.value = p;
@@ -120,7 +166,7 @@ const load = async (p = 1) => {
   }
 };
 
-const switchMode = (m: 'pending' | 'issued') => {
+const switchMode = (m: ListMode) => {
   mode.value = m;
   load(1);
 };
@@ -140,12 +186,7 @@ const formatDate = (date: string) =>
   new Date(date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
 onMounted(async () => {
-  await load(1);
-  // Récupérer le compteur pending pour l'onglet issued
-  if (mode.value === 'issued') {
-    const stats: any = await gestionnaireService.getStats();
-    pendingCount.value = stats.data?.pending ?? 0;
-  }
+  await Promise.all([loadStats(), load(1)]);
 });
 </script>
 
@@ -183,6 +224,21 @@ onMounted(async () => {
 }
 
 .tab-count--success { background: rgba(16,185,129,0.15); color: #059669; }
+.tab-count--warning { background: rgba(245,158,11,0.15); color: #B45309; }
+.tab-count--orange  { background: rgba(249,115,22,0.15); color: #C2410C; }
+.tab-count--danger  { background: rgba(239,68,68,0.15); color: #B91C1C; }
+
+.badge-mode {
+  display: inline-block; margin-left: 8px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: var(--font-bold);
+  background: rgba(99,102,241,.1); color: #4338CA;
+  border: 1px solid rgba(99,102,241,.2);
+}
+
+.btn-action--primary { background: var(--color-primary); color: white; }
+.btn-action--ghost   { background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-border); }
+.btn-action--ghost:hover { background: var(--color-border); }
 
 .table-card {
   background: var(--color-surface);
