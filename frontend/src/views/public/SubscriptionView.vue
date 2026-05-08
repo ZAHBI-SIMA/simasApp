@@ -1194,6 +1194,7 @@ import HealthRiskQuestionnaire from '@/components/products/HealthRiskQuestionnai
 import HealthRiskResult from '@/components/products/HealthRiskResult.vue';
 import { productsService, formatFCFA } from '@/services/products.service';
 import type { Formula, HealthRiskAssessment } from '@/services/products.service';
+import api from '@/services/api';
 import waveLogo from '@/assets/wave-logo.svg';
 
 const route = useRoute();
@@ -1303,6 +1304,60 @@ const childrenDocs = reactive<Array<{ birthCert: DocFile; photo: DocFile }>>([
 ]);
 const extraChildrenDocs = reactive<Array<{ birthCert: DocFile; photo: DocFile }>>([]);
 const docErrors = reactive<Record<string, string>>({});
+
+// URLs retournées par le serveur après upload (clé = identifiant du slot)
+const uploadedDocUrls = reactive<Record<string, string>>({});
+
+/** Téléverse un seul fichier et stocke son URL dans uploadedDocUrls */
+async function uploadDocFile(slot: DocFile, key: string): Promise<void> {
+  if (!slot?.file) return;
+  const fd = new FormData();
+  fd.append('file', slot.file);
+  try {
+    const res: any = await api.post('/subscriptions/upload-doc', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    const url: string = res.data?.data?.url ?? res.data?.url ?? '';
+    if (url) uploadedDocUrls[key] = url;
+  } catch {
+    // L'upload d'un document ne bloque pas la souscription
+  }
+}
+
+/** Téléverse tous les documents en parallèle avant l'envoi du payload */
+async function uploadAllDocuments(): Promise<void> {
+  const tasks: Promise<void>[] = [
+    uploadDocFile(primaryDocs.cniRecto, 'primary.cniRecto'),
+    uploadDocFile(primaryDocs.cniVerso, 'primary.cniVerso'),
+    uploadDocFile(primaryDocs.photo,    'primary.photo'),
+  ];
+
+  if (coverageType.value === 'duo' || coverageType.value === 'famille') {
+    tasks.push(
+      uploadDocFile(spouseDocs.cniRecto, 'spouse.cniRecto'),
+      uploadDocFile(spouseDocs.cniVerso, 'spouse.cniVerso'),
+      uploadDocFile(spouseDocs.photo,    'spouse.photo'),
+    );
+  }
+
+  if (coverageType.value === 'famille') {
+    healthChildren.forEach((_, idx) => {
+      tasks.push(
+        uploadDocFile(childrenDocs[idx]?.birthCert, `child${idx}.birthCert`),
+        uploadDocFile(childrenDocs[idx]?.photo,     `child${idx}.photo`),
+      );
+    });
+  }
+
+  extraChildren.forEach((_, idx) => {
+    tasks.push(
+      uploadDocFile(extraChildrenDocs[idx]?.birthCert, `extra${idx}.birthCert`),
+      uploadDocFile(extraChildrenDocs[idx]?.photo,     `extra${idx}.photo`),
+    );
+  });
+
+  await Promise.allSettled(tasks);
+}
 
 // ── Liste des personnes couvertes (avec couleur) pour le questionnaire ────
 const PERSON_COLORS = {
@@ -1640,20 +1695,52 @@ function validateHealth(): boolean {
 }
 
 function buildHealthPersons(): Record<string, any>[] {
+  const u = uploadedDocUrls;
   const persons: Record<string, any>[] = [];
-  persons.push({ type: 'principal', ...healthPrimary });
+
+  persons.push({
+    type: 'principal', ...healthPrimary,
+    documents: {
+      cniRecto: u['primary.cniRecto'] || null,
+      cniVerso: u['primary.cniVerso'] || null,
+      photo:    u['primary.photo']    || null,
+    },
+  });
+
   if (coverageType.value === 'duo' || coverageType.value === 'famille') {
-    persons.push({ type: 'conjoint', ...healthSpouse });
-  }
-  if (coverageType.value === 'famille') {
-    healthChildren.forEach((child, idx) => {
-      persons.push({ type: `enfant_${idx + 1}`, ...child });
+    persons.push({
+      type: 'conjoint', ...healthSpouse,
+      documents: {
+        cniRecto: u['spouse.cniRecto'] || null,
+        cniVerso: u['spouse.cniVerso'] || null,
+        photo:    u['spouse.photo']    || null,
+      },
     });
   }
+
+  if (coverageType.value === 'famille') {
+    healthChildren.forEach((child, idx) => {
+      persons.push({
+        type: `enfant_${idx + 1}`, ...child,
+        documents: {
+          birthCert: u[`child${idx}.birthCert`] || null,
+          photo:     u[`child${idx}.photo`]     || null,
+        },
+      });
+    });
+  }
+
   // Enfants supplémentaires (tous types de couverture)
   extraChildren.forEach((child, idx) => {
-    persons.push({ type: `enfant_supp_${idx + 1}`, ...child });
+    persons.push({
+      type: `enfant_supp_${idx + 1}`, ...child,
+      documents: {
+        birthCert: u[`extra${idx}.birthCert`] || null,
+        photo:     u[`extra${idx}.photo`]     || null,
+      },
+    });
   });
+
   return persons;
 }
 
@@ -1819,6 +1906,11 @@ async function submitPayment() {
   if (!validateWavePhone()) return;
   submitting.value = true;
   try {
+    // Téléverser les documents avant d'envoyer le payload (produits santé)
+    if (isHealthProduct.value) {
+      await uploadAllDocuments();
+    }
+
     // Construire le payload de souscription
     const payload: Record<string, any> = {
       formulaId: formula.value!.id,

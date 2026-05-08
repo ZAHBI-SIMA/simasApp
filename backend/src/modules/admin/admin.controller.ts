@@ -1,10 +1,11 @@
 import { Request, Response } from 'express';
 import { prisma } from '../../config/database';
 import { asyncHandler } from '../../shared/asyncHandler';
-import { sendSuccess, sendCreated, sendPaginated } from '../../shared/response';
+import { sendSuccess, sendCreated, sendPaginated, sendError } from '../../shared/response';
 import { AppError } from '../../shared/errors';
 import { AuthRequest } from '../../types';
 import bcrypt from 'bcryptjs';
+import { generateContractPdf } from '../subscriptions/contract.pdf';
 
 // ─────────────────────────────────────────────
 // STATS / DASHBOARD
@@ -265,6 +266,45 @@ export const getSubscription = asyncHandler(async (req: Request, res: Response) 
   sendSuccess(res, sub);
 });
 
+// ── GET /api/admin/subscriptions/:id/contract-pdf ────────────────────────────
+export const getAdminContractPdf = asyncHandler(async (req: Request, res: Response) => {
+  const sub = await prisma.subscription.findUnique({
+    where:   { id: req.params.id as string },
+    include: {
+      product: { select: { name: true } },
+      formula: { select: { name: true, guarantees: true } },
+    },
+  });
+
+  if (!sub)                return sendError(res, 'Souscription introuvable', 404);
+  if (!sub.contractNumber) return sendError(res, 'Contrat non encore émis', 400);
+
+  const persons = Array.isArray(sub.healthInsuredPersons)
+    ? (sub.healthInsuredPersons as any[])
+    : [];
+
+  const guarantees = Array.isArray((sub.formula as any)?.guarantees)
+    ? (sub.formula as any).guarantees
+    : [];
+
+  generateContractPdf({
+    contractNumber:  sub.contractNumber,
+    subscriberName:  sub.subscriberName,
+    subscriberPhone: sub.subscriberPhone,
+    formulaName:     (sub.formula as any)?.name ?? '',
+    coverageType:    sub.coverageType,
+    premiumPaid:     sub.premiumPaid?.toString() ?? null,
+    startDate:       sub.startDate?.toISOString() ?? null,
+    endDate:         sub.endDate?.toISOString() ?? null,
+    paidAt:          sub.paidAt?.toISOString() ?? null,
+    activityType:    sub.activityType,
+    activityClass:   sub.activityClass ?? null,
+    productName:     (sub.product as any)?.name ?? '',
+    insuredPersons:  persons,
+    guarantees,
+  }, res);
+});
+
 export const updateSubscriptionStatus = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { status } = req.body;
   if (!status) throw AppError.badRequest('Statut requis');
@@ -294,28 +334,49 @@ export const listContracts = asyncHandler(async (req: Request, res: Response) =>
   const status    = typeof req.query.status    === 'string' ? req.query.status    : undefined;
   const dateFrom  = typeof req.query.dateFrom  === 'string' ? req.query.dateFrom  : undefined;
   const dateTo    = typeof req.query.dateTo    === 'string' ? req.query.dateTo    : undefined;
+  // 'active' = contrats émis (contractNumber != null)
+  // 'pending' = en attente de validation gestionnaire (ACTIVE sans contrat ou PENDING_MEDICAL_REVIEW)
+  const view      = typeof req.query.view      === 'string' ? req.query.view      : 'active';
 
-  const where: Record<string, unknown> = {
-    contractNumber: { not: null },
-  };
+  const where: Record<string, unknown> = {};
 
-  if (status)    where.status    = status;
+  if (view === 'pending') {
+    // Contrats en attente de validation : santé payé (ACTIVE) sans numéro de contrat,
+    // ou en révision médicale
+    where.OR = [
+      { status: 'PENDING_MEDICAL_REVIEW' },
+      { status: 'ACTIVE', contractNumber: null },
+    ];
+  } else {
+    // Contrats émis : ont un numéro de contrat
+    where.contractNumber = { not: null };
+    if (status) where.status = status;
+  }
+
   if (productId) where.productId = productId;
 
   if (dateFrom || dateTo) {
-    where.startDate = {
+    const dateField = view === 'pending' ? 'paidAt' : 'startDate';
+    where[dateField] = {
       ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
       ...(dateTo   ? { lte: new Date(dateTo + 'T23:59:59.999Z') } : {}),
     };
   }
 
   if (search) {
-    where.OR = [
-      { contractNumber:  { contains: search, mode: 'insensitive' } },
-      { subscriberName:  { contains: search, mode: 'insensitive' } },
-      { subscriberPhone: { contains: search, mode: 'insensitive' } },
-      { insuredName:     { contains: search, mode: 'insensitive' } },
+    const searchClauses = [
+      { contractNumber:  { contains: search, mode: 'insensitive' as const } },
+      { subscriberName:  { contains: search, mode: 'insensitive' as const } },
+      { subscriberPhone: { contains: search, mode: 'insensitive' as const } },
+      { insuredName:     { contains: search, mode: 'insensitive' as const } },
     ];
+    // Combiner avec le filtre OR du mode pending si nécessaire
+    if (where.OR) {
+      where.AND = [{ OR: where.OR as any[] }, { OR: searchClauses }];
+      delete where.OR;
+    } else {
+      where.OR = searchClauses;
+    }
   }
 
   const [total, data] = await Promise.all([
@@ -324,7 +385,7 @@ export const listContracts = asyncHandler(async (req: Request, res: Response) =>
       where,
       skip,
       take: limit,
-      orderBy: { startDate: 'desc' },
+      orderBy: view === 'pending' ? { createdAt: 'desc' } : { startDate: 'desc' },
       select: {
         id: true,
         contractNumber: true,
@@ -335,6 +396,8 @@ export const listContracts = asyncHandler(async (req: Request, res: Response) =>
         insuredPhone: true,
         premiumPaid: true,
         premiumFrequency: true,
+        paymentMode: true,
+        paidAt: true,
         startDate: true,
         endDate: true,
         createdAt: true,
@@ -346,6 +409,52 @@ export const listContracts = asyncHandler(async (req: Request, res: Response) =>
   ]);
 
   sendPaginated(res, data, { total, page, limit, totalPages: Math.ceil(total / limit) });
+});
+
+// ─────────────────────────────────────────────
+// DÉTAIL CONTRAT ADMIN
+// ─────────────────────────────────────────────
+
+/**
+ * GET /api/admin/contracts/:id
+ * Retourne tous les champs d'une souscription + échéancier complet + infos client.
+ */
+export const getContractDetail = asyncHandler(async (req: Request, res: Response) => {
+  const id = String(req.params['id']);
+
+  const sub = await prisma.subscription.findUnique({
+    where: { id },
+    include: {
+      product:      { select: { id: true, name: true, slug: true, accentColor: true } },
+      formula:      { select: { id: true, name: true, guarantees: true } },
+      client:       {
+        select: {
+          id: true, username: true, fullName: true,
+          phone: true, email: true, createdAt: true,
+          mustChangePassword: true,
+        },
+      },
+      installments: { orderBy: { monthNumber: 'asc' } },
+    },
+  });
+
+  if (!sub) return sendError(res, 'Contrat introuvable', 404);
+
+  // Calculer les stats de paiement pour les contrats échelonnés
+  const installmentStats = sub.installments.length > 0 ? {
+    total:   sub.installments.length,
+    paid:    sub.installments.filter(i => i.status === 'PAID').length,
+    overdue: sub.installments.filter(i => i.status === 'OVERDUE').length,
+    pending: sub.installments.filter(i => i.status === 'PENDING').length,
+    totalAmountPaid: sub.installments
+      .filter(i => i.status === 'PAID')
+      .reduce((sum, i) => sum + Number(i.amount), 0),
+    totalAmountRemaining: sub.installments
+      .filter(i => i.status !== 'PAID')
+      .reduce((sum, i) => sum + Number(i.amount), 0),
+  } : null;
+
+  sendSuccess(res, { ...sub, installmentStats });
 });
 
 // ─────────────────────────────────────────────
@@ -405,6 +514,47 @@ export const listClients = asyncHandler(async (req: Request, res: Response) => {
   ]);
 
   sendPaginated(res, data, { total, page, limit, totalPages: Math.ceil(total / limit) });
+});
+
+export const getClient = asyncHandler(async (req: Request, res: Response) => {
+  const id = String(req.params['id']);
+
+  const client = await prisma.client.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      username: true,
+      fullName: true,
+      phone: true,
+      email: true,
+      activityType: true,
+      mustChangePassword: true,
+      temporaryPassword: true,
+      createdAt: true,
+      subscriptions: {
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          contractNumber: true,
+          status: true,
+          premiumPaid: true,
+          startDate: true,
+          endDate: true,
+          product: { select: { name: true, accentColor: true } },
+          formula: { select: { name: true } },
+          createdAt: true,
+        },
+      },
+      _count: { select: { subscriptions: true, claims: true } },
+    },
+  });
+
+  if (!client) return sendError(res, 'Client introuvable', 404);
+
+  sendSuccess(res, {
+    ...client,
+    temporaryPassword: client.mustChangePassword ? client.temporaryPassword : null,
+  });
 });
 
 // ─────────────────────────────────────────────

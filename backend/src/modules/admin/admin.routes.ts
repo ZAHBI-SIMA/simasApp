@@ -6,9 +6,12 @@ import {
   getAdminStats,
   getDashboardData,
   listContracts,
+  getContractDetail,
   listClients,
+  getClient,
   listSubscriptions,
   getSubscription,
+  getAdminContractPdf,
   updateSubscriptionStatus,
   listProducts,
   createProduct,
@@ -60,19 +63,22 @@ router.get('/stats', getAdminStats);
 router.get('/dashboard', getDashboardData);
 
 // ── Contrats ───────────────────────────────────────────────────────────────────
-router.get('/contracts', listContracts);
+router.get('/contracts',     listContracts);
+router.get('/contracts/:id', getContractDetail);
 
 // ── Clients ────────────────────────────────────────────────────────────────────
 router.get('/clients', listClients);
+router.get('/clients/:id', getClient);
 
 // ── Prospects ─────────────────────────────────────────────────────────────────
 router.get('/prospects', listProspects);
 router.get('/prospects/stats', getProspectsStats);
 
 // ── Souscriptions ──────────────────────────────────────────────────────────────
-router.get('/subscriptions', listSubscriptions);
-router.get('/subscriptions/:id', getSubscription);
-router.patch('/subscriptions/:id/status', updateSubscriptionStatus);
+router.get('/subscriptions',                  listSubscriptions);
+router.get('/subscriptions/:id',              getSubscription);
+router.get('/subscriptions/:id/contract-pdf', getAdminContractPdf);
+router.patch('/subscriptions/:id/status',     updateSubscriptionStatus);
 
 // ── Upload image bannière produit ─────────────────────────────────────────────
 router.post('/products/upload-banner', multerUpload.single('image'), uploadProductBanner);

@@ -78,7 +78,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in clients" :key="c.id">
+          <tr v-for="c in clients" :key="c.id" class="row-clickable" @click="openDetail(c)">
             <td>
               <p class="cell-name">{{ c.fullName }}</p>
               <p class="cell-sub">@{{ c.username }}</p>
@@ -126,12 +126,138 @@
         Suivant ›
       </button>
     </div>
+
+    <!-- Modale de détail client -->
+    <Teleport to="body">
+      <div v-if="detailOpen" class="modal-overlay" @click.self="closeDetail">
+        <div class="modal-panel">
+          <!-- En-tête -->
+          <div class="modal-header">
+            <div class="modal-title-group">
+              <div class="modal-avatar">{{ initials(detail?.fullName) }}</div>
+              <div>
+                <h2 class="modal-title">{{ detail?.fullName }}</h2>
+                <p class="modal-sub">@{{ detail?.username }}</p>
+              </div>
+            </div>
+            <button class="modal-close" @click="closeDetail">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <div v-if="detailLoading" class="modal-loading">
+            <div class="loader" /><span>Chargement…</span>
+          </div>
+
+          <div v-else-if="detail" class="modal-body">
+            <!-- Informations générales -->
+            <section class="detail-section">
+              <h3 class="section-title">Informations</h3>
+              <div class="info-grid">
+                <div class="info-item">
+                  <span class="info-label">Téléphone</span>
+                  <span class="info-value">{{ detail.phone }}</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Email</span>
+                  <span class="info-value">{{ detail.email || '—' }}</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Type d'activité</span>
+                  <span class="info-value">
+                    <span class="activity-badge">{{ detail.activityType }}</span>
+                  </span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Inscrit le</span>
+                  <span class="info-value">{{ fmtDate(detail.createdAt) }}</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Souscriptions</span>
+                  <span class="info-value">{{ detail._count.subscriptions }}</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Sinistres</span>
+                  <span class="info-value">{{ detail._count.claims }}</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Accès compte / Mot de passe provisoire -->
+            <section class="detail-section">
+              <h3 class="section-title">Accès compte</h3>
+              <div v-if="detail.mustChangePassword && detail.temporaryPassword" class="password-block">
+                <div class="password-badge-row">
+                  <span class="badge-warning">Mot de passe non encore changé</span>
+                </div>
+                <p class="password-hint">
+                  Ce mot de passe provisoire a été créé automatiquement lors de la première souscription. Il sera effacé dès que le client le changera.
+                </p>
+                <div class="password-display">
+                  <span class="password-value">{{ showPassword ? detail.temporaryPassword : '••••••••' }}</span>
+                  <button class="btn-icon" :title="showPassword ? 'Masquer' : 'Afficher'" @click="showPassword = !showPassword">
+                    <svg v-if="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  </button>
+                  <button class="btn-icon" title="Copier" @click="copyPassword(detail.temporaryPassword!)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                  </button>
+                </div>
+                <p v-if="copied" class="copy-confirm">Copié !</p>
+              </div>
+              <div v-else class="password-ok">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+                <span>Mot de passe défini par le client</span>
+              </div>
+            </section>
+
+            <!-- Souscriptions -->
+            <section v-if="detail.subscriptions.length > 0" class="detail-section">
+              <h3 class="section-title">Souscriptions ({{ detail.subscriptions.length }})</h3>
+              <div class="subs-list">
+                <div v-for="s in detail.subscriptions" :key="s.id" class="sub-item">
+                  <div class="sub-left">
+                    <div class="sub-dot" :style="{ background: s.product.accentColor }" />
+                    <div>
+                      <p class="sub-product">{{ s.product.name }} — {{ s.formula.name }}</p>
+                      <p class="sub-meta">
+                        <span v-if="s.contractNumber">N° {{ s.contractNumber }}</span>
+                        <span v-else class="cell-empty">Sans numéro</span>
+                        · {{ fmtDate(s.createdAt) }}
+                      </p>
+                    </div>
+                  </div>
+                  <span class="status-badge" :class="`status-${s.status.toLowerCase()}`">{{ fmtStatus(s.status) }}</span>
+                </div>
+              </div>
+            </section>
+            <section v-else class="detail-section">
+              <h3 class="section-title">Souscriptions</h3>
+              <p class="cell-empty" style="font-size: var(--text-sm)">Aucune souscription.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import { adminService, type ClientAdmin, type Product } from '@/services/admin.service';
+import { adminService, type ClientAdmin, type ClientDetail, type Product } from '@/services/admin.service';
 import { useExportExcel } from '@/composables/useExportExcel';
 
 const clients = ref<ClientAdmin[]>([]);
@@ -184,6 +310,60 @@ const resetFilters = () => {
 
 const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'Brouillon',
+  PENDING_PAYMENT: 'En attente',
+  NOT_ELIGIBLE: 'Non éligible',
+  ACTIVE: 'Actif',
+  SUSPENDED: 'Suspendu',
+  EXPIRED: 'Expiré',
+  CANCELLED: 'Annulé',
+};
+const fmtStatus = (s: string) => STATUS_LABELS[s] ?? s;
+
+const initials = (name?: string) =>
+  (name ?? '?')
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
+// ── Modale détail ─────────────────────────────────────────────────────────────
+
+const detailOpen = ref(false);
+const detailLoading = ref(false);
+const detail = ref<ClientDetail | null>(null);
+const showPassword = ref(false);
+const copied = ref(false);
+
+const openDetail = async (client: ClientAdmin) => {
+  detailOpen.value = true;
+  detailLoading.value = true;
+  showPassword.value = false;
+  copied.value = false;
+  detail.value = null;
+  try {
+    const res = await adminService.getClient(client.id);
+    detail.value = res.data;
+  } finally {
+    detailLoading.value = false;
+  }
+};
+
+const closeDetail = () => {
+  detailOpen.value = false;
+  detail.value = null;
+};
+
+const copyPassword = async (pwd: string) => {
+  await navigator.clipboard.writeText(pwd);
+  copied.value = true;
+  setTimeout(() => { copied.value = false; }, 2000);
+};
+
+// ── Export ────────────────────────────────────────────────────────────────────
 
 const { exportData } = useExportExcel();
 
@@ -306,6 +486,8 @@ onMounted(async () => {
 .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table tbody tr:hover { background: var(--color-bg); }
 
+.row-clickable { cursor: pointer; }
+
 .cell-name { margin: 0; font-weight: var(--font-semibold); }
 .cell-sub { margin: 2px 0 0; font-size: var(--text-xs); color: var(--color-text-secondary); }
 .cell-date { color: var(--color-text-secondary); white-space: nowrap; }
@@ -356,4 +538,166 @@ onMounted(async () => {
   border-radius: 50%; animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Modale ─────────────────────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: center; justify-content: flex-end;
+}
+
+.modal-panel {
+  width: 480px; max-width: 96vw; height: 100vh;
+  background: var(--color-surface);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  box-shadow: -4px 0 32px rgba(0, 0, 0, 0.15);
+}
+
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.modal-title-group {
+  display: flex; align-items: center; gap: var(--space-3);
+}
+
+.modal-avatar {
+  width: 44px; height: 44px; border-radius: var(--radius-full);
+  background: var(--color-primary); color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--text-sm); font-weight: var(--font-bold);
+  flex-shrink: 0;
+}
+
+.modal-title { margin: 0; font-size: var(--text-lg); font-weight: var(--font-semibold); color: var(--color-text); }
+.modal-sub { margin: 2px 0 0; font-size: var(--text-xs); color: var(--color-text-secondary); }
+
+.modal-close {
+  width: 32px; height: 32px; border: none; background: transparent;
+  border-radius: var(--radius-md); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--color-text-secondary);
+  transition: background var(--transition-fast);
+}
+.modal-close:hover { background: var(--color-bg); }
+.modal-close svg { width: 18px; height: 18px; }
+
+.modal-loading {
+  display: flex; align-items: center; justify-content: center;
+  gap: var(--space-3); padding: var(--space-12, 3rem);
+  color: var(--color-text-secondary); font-size: var(--text-sm);
+  flex: 1;
+}
+
+.modal-body {
+  flex: 1; overflow-y: auto;
+  padding: var(--space-6);
+  display: flex; flex-direction: column; gap: var(--space-6);
+}
+
+.detail-section { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.section-title {
+  margin: 0; font-size: var(--text-xs); font-weight: var(--font-semibold);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.info-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);
+}
+.info-item { display: flex; flex-direction: column; gap: 2px; }
+.info-label { font-size: var(--text-xs); color: var(--color-text-secondary); }
+.info-value { font-size: var(--text-sm); color: var(--color-text); font-weight: var(--font-medium); }
+
+/* Bloc mot de passe */
+.password-block {
+  background: #FFF7ED;
+  border: 1px solid #FED7AA;
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex; flex-direction: column; gap: var(--space-3);
+}
+
+.password-badge-row { display: flex; align-items: center; }
+
+.badge-warning {
+  display: inline-block; padding: 2px 10px;
+  background: #FEF3C7; color: #D97706;
+  border: 1px solid #FCD34D;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs); font-weight: var(--font-semibold);
+}
+
+.password-hint {
+  margin: 0; font-size: var(--text-xs); color: #92400E; line-height: 1.5;
+}
+
+.password-display {
+  display: flex; align-items: center; gap: var(--space-2);
+  background: white; border: 1px solid #FED7AA;
+  border-radius: var(--radius-md); padding: var(--space-2) var(--space-3);
+}
+
+.password-value {
+  flex: 1; font-family: monospace; font-size: var(--text-base);
+  font-weight: var(--font-bold); color: #92400E; letter-spacing: 0.08em;
+}
+
+.btn-icon {
+  width: 28px; height: 28px; border: none; background: transparent;
+  border-radius: var(--radius-sm); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #D97706; transition: background var(--transition-fast);
+  flex-shrink: 0;
+}
+.btn-icon:hover { background: #FEF3C7; }
+.btn-icon svg { width: 15px; height: 15px; }
+
+.copy-confirm {
+  margin: 0; font-size: var(--text-xs); color: #059669; font-weight: var(--font-medium);
+  text-align: right;
+}
+
+.password-ok {
+  display: flex; align-items: center; gap: var(--space-2);
+  color: #059669; font-size: var(--text-sm); font-weight: var(--font-medium);
+  background: #F0FDF4; border: 1px solid #BBF7D0;
+  border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);
+}
+.password-ok svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+/* Souscriptions */
+.subs-list { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.sub-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); gap: var(--space-3);
+}
+
+.sub-left { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.sub-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.sub-product { margin: 0; font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); }
+.sub-meta { margin: 2px 0 0; font-size: var(--text-xs); color: var(--color-text-secondary); }
+
+.status-badge {
+  display: inline-block; padding: 2px 8px;
+  border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: var(--font-medium);
+  white-space: nowrap; flex-shrink: 0;
+}
+.status-active      { background: #DCFCE7; color: #166534; }
+.status-pending_payment { background: #FEF9C3; color: #854D0E; }
+.status-draft       { background: var(--color-bg); color: var(--color-text-secondary); border: 1px solid var(--color-border); }
+.status-suspended   { background: #FEE2E2; color: #991B1B; }
+.status-expired     { background: #F3F4F6; color: #6B7280; }
+.status-cancelled   { background: #F3F4F6; color: #6B7280; }
+.status-not_eligible { background: #FEE2E2; color: #991B1B; }
 </style>

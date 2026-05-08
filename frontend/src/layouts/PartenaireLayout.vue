@@ -28,14 +28,6 @@
           <span class="nav-label">Prospects</span>
         </RouterLink>
 
-        <RouterLink to="/partenaire/cotations" class="nav-item" active-class="nav-item--active"
-          data-label="Cotations" aria-label="Cotations en attente d'émission">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 12h6m-3-3v6M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
-          </svg>
-          <span class="nav-label">Cotations</span>
-        </RouterLink>
-
         <RouterLink to="/partenaire/contrats" class="nav-item" active-class="nav-item--active"
           data-label="Contrats" aria-label="Contrats émis">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -137,8 +129,7 @@ const collapsed = ref(false);
 const PAGE_TITLES: Record<string, string> = {
   PartenaireDashboard:       'Tableau de bord',
   PartenaireProspects:       'Prospects',
-  PartenaireCotations:       'Cotations',
-  PartenaireContrats:        'Contrats',
+PartenaireContrats:        'Contrats',
   PartenaireSinistres:       'Sinistres',
   PartenaireClients:         'Clients',
   PartenaireSubscriptions:   'Souscriptions santé',

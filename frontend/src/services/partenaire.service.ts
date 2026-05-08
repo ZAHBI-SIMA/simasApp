@@ -27,6 +27,32 @@ export interface PartenaireStats {
 
 // ── Shared sub-types ──────────────────────────────────────────────────────────
 
+export interface GuaranteeCategory {
+  code:                  string;
+  category:              string;
+  description?:          string;
+  coverageRate?:         string;
+  items:                 string[];
+  requiresQuestionnaire?: boolean;
+}
+
+export interface InstallmentRow {
+  id:          string;
+  monthNumber: number;
+  dueDate:     string;
+  amount:      string | number;
+  status:      'PAID' | 'PENDING' | 'OVERDUE';
+  paidAt:      string | null;
+  paidAmount:  string | number | null;
+}
+
+export interface PersonDocuments {
+  cniRecto?:  string | null;
+  cniVerso?:  string | null;
+  photo?:     string | null;
+  birthCert?: string | null;
+}
+
 export interface HealthPerson {
   type:        string;
   name:        string;
@@ -35,29 +61,61 @@ export interface HealthPerson {
   gender?:     string;
   phone?:      string;
   cmuNumber?:  string;
+  address?:    string;
+  documents?:  PersonDocuments | null;
 }
 
 export interface ProductRef { id: string; name: string; slug: string }
-export interface FormulaRef  { id: string; name: string; coverageRate: number | null }
+export interface FormulaRef  {
+  id:            string;
+  name:          string;
+  coverageRate:  number | null;
+  guarantees?:   GuaranteeCategory[];
+}
 
 // ── Souscription santé ────────────────────────────────────────────────────────
 
 export interface HealthSubscription {
-  id:             string;
-  subscriberName: string;
-  subscriberPhone: string;
-  coverageType:   string | null;
-  premiumPaid:    string | null;
-  contractNumber: string | null;
-  startDate:      string | null;
-  endDate:        string | null;
-  status:         string;
-  createdAt:      string;
-  updatedAt:      string;
+  id:               string;
+  subscriberName:   string;
+  subscriberPhone:  string;
+  coverageType:     string | null;
+  premiumPaid:      string | null;
+  contractNumber:   string | null;
+  startDate:        string | null;
+  endDate:          string | null;
+  status:           string;
+  createdAt:        string;
+  updatedAt:        string;
   healthInsuredPersons: HealthPerson[] | null;
   formula: FormulaRef & { householdPricing?: unknown };
   product: ProductRef;
-  client:  { id: string; fullName: string; phone: string; email?: string } | null;
+  client:  { id?: string; fullName: string; phone: string; email?: string } | null;
+  // ── Paiement ────────────────────────────────────────────────────────────
+  paidAt:               string | null;
+  waveTransactionId:    string | null;
+  wavePhoneNumber:      string | null;
+  // ── Échelonnement ───────────────────────────────────────────────────────
+  paymentMode:          'once' | 'installment' | null;
+  effectivePremium:     string | null;
+  upfrontPercent:       number | null;
+  upfrontAmount:        string | null;
+  installmentCount:     number | null;
+  monthlyInstallment:   string | null;
+  installmentLastDate:  string | null;
+  installments?:        InstallmentRow[];
+  // ── Cycle de vie ────────────────────────────────────────────────────────
+  suspensionReason:     string | null;
+  suspendedAt:          string | null;
+  cancellationReason:   string | null;
+  cancelledAt:          string | null;
+  // ── Informations client complémentaires ─────────────────────────────────
+  signatureData:        string | null;
+  activityClass:        string | null;
+  activityType:         string | null;
+  selectedOptions:      { option1?: boolean; option2?: { selected: boolean; dailyAmount: number } | null } | null;
+  declaredPathologies:  string[];
+  assessedRiskLevel:    number | null;
 }
 
 // ── Sinistre ─────────────────────────────────────────────────────────────────

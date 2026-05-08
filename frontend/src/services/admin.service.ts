@@ -77,6 +77,22 @@ export interface ClientAdmin {
   _count: { subscriptions: number; claims: number };
 }
 
+export interface ClientDetail extends ClientAdmin {
+  mustChangePassword: boolean;
+  temporaryPassword: string | null;
+  subscriptions: Array<{
+    id: string;
+    contractNumber: string | null;
+    status: SubscriptionStatus;
+    premiumPaid: string | null;
+    startDate: string | null;
+    endDate: string | null;
+    product: { name: string; accentColor: string };
+    formula: { name: string };
+    createdAt: string;
+  }>;
+}
+
 export interface Subscription {
   id: string;
   status: SubscriptionStatus;
@@ -96,6 +112,7 @@ export interface Subscription {
   endDate: string | null;
   premiumPaid: string | null;
   premiumFrequency: string | null;
+  paymentMode: string | null;
   formulaVersion: number;
   waveTransactionId: string | null;
   waveStatus: string | null;
@@ -108,6 +125,48 @@ export interface Subscription {
   client: ClientSummary | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminInstallmentLine {
+  id:          string;
+  monthNumber: number;
+  dueDate:     string;
+  amount:      string | number;
+  status:      'PENDING' | 'PAID' | 'OVERDUE';
+  paidAt:      string | null;
+}
+
+export interface InstallmentStats {
+  total:                number;
+  paid:                 number;
+  overdue:              number;
+  pending:              number;
+  totalAmountPaid:      number;
+  totalAmountRemaining: number;
+}
+
+export interface ContractDetail extends Subscription {
+  effectivePremium:    string | null;
+  upfrontAmount:       string | null;
+  upfrontPercent:      number | null;
+  installmentCount:    number | null;
+  monthlyInstallment:  string | null;
+  installmentLastDate: string | null;
+  coverageType:        string | null;
+  healthInsuredPersons: Array<{
+    type: string; name: string; birthDate?: string;
+    gender?: string; phone?: string; profession?: string;
+    cmuNumber?: string; address?: string; subPoliceNumber?: string;
+  }> | null;
+  wavePhoneNumber:     string | null;
+  medicalReviewNote:   string | null;
+  medicalReviewedAt:   string | null;
+  suspensionReason:    string | null;
+  cancellationReason:  string | null;
+  installments:        AdminInstallmentLine[];
+  installmentStats:    InstallmentStats | null;
+  formula: FormulaSummary & { guarantees: unknown };
+  client: (ClientSummary & { email: string | null; createdAt: string; mustChangePassword: boolean }) | null;
 }
 
 export interface Product {
@@ -266,8 +325,13 @@ export const adminService = {
     status?: string;
     dateFrom?: string;
     dateTo?: string;
+    view?: 'active' | 'pending';
   }): Promise<PaginatedResponse<Subscription>> {
     return api.get('/admin/contracts', { params });
+  },
+
+  getContractDetail(id: string): Promise<ApiResponse<ContractDetail>> {
+    return api.get(`/admin/contracts/${id}`);
   },
 
   // Clients
@@ -280,6 +344,10 @@ export const adminService = {
     dateTo?: string;
   }): Promise<PaginatedResponse<ClientAdmin>> {
     return api.get('/admin/clients', { params });
+  },
+
+  getClient(id: string): Promise<ApiResponse<ClientDetail>> {
+    return api.get(`/admin/clients/${id}`);
   },
 
   // Souscriptions

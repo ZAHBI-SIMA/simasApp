@@ -96,9 +96,10 @@
             <div class="dl-row" v-if="sub.startDate"><dt>Début</dt><dd>{{ formatDate(sub.startDate) }}</dd></div>
             <div class="dl-row" v-if="sub.endDate"><dt>Fin</dt><dd>{{ formatDate(sub.endDate) }}</dd></div>
           </dl>
-          <a v-if="sub.contractPdfUrl" :href="sub.contractPdfUrl" target="_blank" class="btn-download">
-            Télécharger le contrat PDF
-          </a>
+          <button class="btn-download" :disabled="pdfLoading" @click="downloadPdf" type="button">
+            <span v-if="pdfLoading" class="pdf-spin"></span>
+            {{ pdfLoading ? 'Génération…' : '⬇ Télécharger le contrat PDF' }}
+          </button>
         </div>
 
         <!-- Éligibilité -->
@@ -142,6 +143,7 @@
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { adminService, type Subscription, type SubscriptionStatus } from '@/services/admin.service';
+import api from '@/services/api';
 
 const STATUSES: { value: SubscriptionStatus; label: string }[] = [
   { value: 'DRAFT', label: 'Brouillon' },
@@ -159,6 +161,7 @@ const loading = ref(true);
 const saving = ref(false);
 const sub = ref<Subscription | null>(null);
 const newStatus = ref<SubscriptionStatus | ''>('');
+const pdfLoading = ref(false);
 
 const statusLabel = (s: string) => STATUS_LABELS[s] ?? s;
 
@@ -175,6 +178,24 @@ const loadSub = async () => {
     sub.value = res.data;
   } finally {
     loading.value = false;
+  }
+};
+
+const downloadPdf = async () => {
+  if (!sub.value) return;
+  pdfLoading.value = true;
+  try {
+    const blob = await api.get(`/admin/subscriptions/${sub.value.id}/contract-pdf`, { responseType: 'blob' }) as unknown as Blob;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `contrat-${sub.value.contractNumber ?? sub.value.id}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch {
+    alert('Impossible de générer le contrat PDF.');
+  } finally {
+    pdfLoading.value = false;
   }
 };
 
@@ -354,11 +375,27 @@ dd { margin: 0; color: var(--color-text); font-weight: var(--font-medium); text-
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
+  background: var(--color-primary);
+  color: white;
+  border: none;
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
-  color: var(--color-primary);
-  text-decoration: none;
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  margin-top: var(--space-3);
+  transition: opacity var(--transition-fast);
+  width: 100%;
+  justify-content: center;
 }
-.btn-download:hover { background: var(--color-bg); }
+.btn-download:hover:not(:disabled) { opacity: 0.85; }
+.btn-download:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.pdf-spin {
+  display: inline-block;
+  width: 13px; height: 13px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
 </style>

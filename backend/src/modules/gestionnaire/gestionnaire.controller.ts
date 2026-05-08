@@ -15,7 +15,7 @@ const healthProductWhere = {
 
 const subInclude = {
   product: { select: { id: true, name: true, slug: true, accentColor: true } },
-  formula: { select: { id: true, name: true, coverageRate: true, householdPricing: true } },
+  formula: { select: { id: true, name: true, coverageRate: true, householdPricing: true, guarantees: true } },
   client:  { select: { id: true, fullName: true, phone: true, email: true } },
 };
 
@@ -174,7 +174,7 @@ export const issueContract = asyncHandler(async (req: AuthRequest, res: Response
       startDate: newStart,
       endDate:   newEnd,
     },
-    include: subInclude,
+    include: subDetailInclude,
   });
 
   sendSuccess(res, updated, 'Contrat émis avec succès');

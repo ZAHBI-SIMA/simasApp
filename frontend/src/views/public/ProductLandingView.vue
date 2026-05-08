@@ -51,11 +51,6 @@
         }" />
 
         <div class="s-hero-content" :class="{ show: seen.hero }">
-          <RouterLink to="/produits" class="hero-back-link">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-            Tous nos produits
-          </RouterLink>
-
           <span class="hero-cat" :style="{ background: product.accentColor }">
             {{ C.icon }}&nbsp;&nbsp;{{ catLabel(product.category) }}
           </span>
@@ -1078,17 +1073,6 @@ onUnmounted(() => {
 }
 .s-hero-content.show { opacity: 1; transform: translateY(0); }
 
-.hero-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: rgba(255,255,255,0.5);
-  font-size: 0.8125rem;
-  text-decoration: none;
-  margin-bottom: 1.5rem;
-  transition: color 0.2s;
-}
-.hero-back-link:hover { color: #fff; }
 
 .hero-cat {
   display: inline-block;

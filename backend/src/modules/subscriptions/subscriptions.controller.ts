@@ -9,6 +9,7 @@ import { createCheckoutSession, verifyWebhookSignature, WaveServiceError } from 
 import { ENV } from '../../config/env';
 import bcrypt from 'bcryptjs';
 import { signToken } from '../auth/auth.service';
+import { generateContractPdf } from './contract.pdf';
 
 // ── Tarif selon date de souscription (exercice 2026) ─────────────────────────
 function getTariffRate(): number {
@@ -99,6 +100,7 @@ async function findOrCreateClient(
       phone,
       email:              null,
       passwordHash,
+      temporaryPassword:  tempPassword,
       mustChangePassword: true,
       cniNumber:          `AUTO-${subscriptionId.slice(0, 8).toUpperCase()}`,      // placeholder @unique
       cniFileUrl:         '',
@@ -439,6 +441,18 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
     return sendSuccess(res, { received: true, ignored: 'no client_reference' });
   }
 
+  // ── Paiement d'une mensualité (clientReference = "inst_<id>") ─────────────
+  if (clientReference.startsWith('inst_')) {
+    const instId = clientReference.slice(5);
+    if (eventType === 'checkout.session.completed' || data.payment_status === 'succeeded') {
+      await prisma.installmentSchedule.update({
+        where: { id: instId },
+        data: { status: 'PAID', paidAt: new Date() },
+      });
+    }
+    return sendSuccess(res, { received: true, type: 'installment' });
+  }
+
   const subscription = await prisma.subscription.findUnique({ where: { id: clientReference } });
   if (!subscription) {
     return sendSuccess(res, { received: true, ignored: 'unknown subscription' });
@@ -737,4 +751,46 @@ export const getSubscriptionSummary = asyncHandler(async (req: any, res: Respons
       paidAt:      inst.paidAt,
     })),
   });
+});
+
+// ── GET /api/subscriptions/:id/contract-pdf — Télécharger le contrat en PDF ──
+export const getClientContractPdf = asyncHandler(async (req: any, res: Response) => {
+  const id       = String(req.params['id']);
+  const clientId = req.user?.id as string;
+
+  const sub = await prisma.subscription.findFirst({
+    where:   { id, clientId },
+    include: {
+      product:  { select: { name: true } },
+      formula:  { select: { name: true, guarantees: true } },
+    },
+  });
+
+  if (!sub)                  return sendError(res, 'Souscription introuvable', 404);
+  if (!sub.contractNumber)   return sendError(res, 'Contrat non encore émis', 400);
+
+  const persons = Array.isArray(sub.healthInsuredPersons)
+    ? (sub.healthInsuredPersons as any[])
+    : [];
+
+  const guarantees = Array.isArray((sub.formula as any)?.guarantees)
+    ? (sub.formula as any).guarantees
+    : [];
+
+  generateContractPdf({
+    contractNumber:  sub.contractNumber,
+    subscriberName:  sub.subscriberName,
+    subscriberPhone: sub.subscriberPhone,
+    formulaName:     (sub.formula as any)?.name ?? '',
+    coverageType:    sub.coverageType,
+    premiumPaid:     sub.premiumPaid?.toString() ?? null,
+    startDate:       sub.startDate?.toISOString() ?? null,
+    endDate:         sub.endDate?.toISOString() ?? null,
+    paidAt:          sub.paidAt?.toISOString() ?? null,
+    activityType:    sub.activityType,
+    activityClass:   sub.activityClass ?? null,
+    productName:     (sub.product as any)?.name ?? '',
+    insuredPersons:  persons,
+    guarantees,
+  }, res);
 });

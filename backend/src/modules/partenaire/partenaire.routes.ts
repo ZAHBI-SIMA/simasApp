@@ -12,6 +12,7 @@ import {
   getClaimDetail,
   listClients,
   getClientDetail,
+  getPartenaireContractPdf,
 } from './partenaire.controller';
 import notificationsRoutes from './notifications.routes';
 
@@ -43,8 +44,9 @@ router.get('/clients',     listClients);
 router.get('/clients/:id', getClientDetail);
 
 // ── Souscriptions santé (endpoint générique conservé) ────────────────────────
-router.get('/subscriptions',     listSubscriptions);
-router.get('/subscriptions/:id', getSubscription);
-router.post('/subscriptions/:id/issue-contract', issueContract);
+router.get('/subscriptions',                        listSubscriptions);
+router.get('/subscriptions/:id',                    getSubscription);
+router.get('/subscriptions/:id/contract-pdf',       getPartenaireContractPdf);
+router.post('/subscriptions/:id/issue-contract',    issueContract);
 
 export default router;

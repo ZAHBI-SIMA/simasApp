@@ -103,6 +103,7 @@ model Client {
   activityType       String
   email              String?
   passwordHash       String
+  temporaryPassword  String?
   mustChangePassword Boolean              @default(true)
   notifSms           Boolean              @default(true)
   notifWhatsapp      Boolean              @default(false)

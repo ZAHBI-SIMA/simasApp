@@ -1,155 +1,240 @@
 <template>
-  <div class="payments-view">
+  <div class="page">
 
-    <!-- ── Bannière récapitulatif ─────────────────────────────────────────── -->
-    <div class="summary-banner">
-      <div class="summary-item">
-        <div class="summary-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="12" y1="1" x2="12" y2="23"/>
-            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+    <!-- ── KPI Tiles ─────────────────────────────────────────────────────── -->
+    <div class="kpi-row">
+      <!-- Total versé -->
+      <div class="kpi-tile kpi-tile--blue">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
           </svg>
         </div>
-        <div class="summary-body">
-          <span class="summary-value" v-if="!loading">{{ formatCFA(summary.totalPaid) }}</span>
-          <span class="summary-value skeleton-text" v-else>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-          <span class="summary-label">Total des primes payées</span>
+        <div class="kpi-body">
+          <span class="kpi-val">
+            <template v-if="summaryLoading"><span class="kpi-skel" style="width:90px"></span></template>
+            <template v-else>{{ fmtCFA(summary.totalPaid) }}</template>
+          </span>
+          <span class="kpi-lbl">Total versé</span>
         </div>
       </div>
 
-      <div class="summary-divider" />
+      <!-- Primes initiales -->
+      <div class="kpi-tile kpi-tile--purple">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-val">
+            <template v-if="summaryLoading"><span class="kpi-skel" style="width:80px"></span></template>
+            <template v-else>{{ fmtCFA(summary.totalPremiums) }}</template>
+          </span>
+          <span class="kpi-lbl">Primes · {{ summary.subscriptionCount }} contrats</span>
+        </div>
+      </div>
 
-      <div class="summary-item">
-        <div class="summary-icon summary-icon--teal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <!-- Mensualités -->
+      <div class="kpi-tile kpi-tile--teal">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-val">
+            <template v-if="summaryLoading"><span class="kpi-skel" style="width:70px"></span></template>
+            <template v-else>{{ fmtCFA(summary.totalInstallments) }}</template>
+          </span>
+          <span class="kpi-lbl">Mensualités · {{ summary.installmentCount }} versements</span>
+        </div>
+      </div>
+
+      <!-- Nb transactions -->
+      <div class="kpi-tile kpi-tile--green">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
           </svg>
         </div>
-        <div class="summary-body">
-          <span class="summary-value" v-if="!loading">{{ summary.transactionCount }}</span>
-          <span class="summary-value skeleton-text" v-else>&nbsp;&nbsp;&nbsp;&nbsp;</span>
-          <span class="summary-label">Transactions effectuées</span>
-        </div>
-      </div>
-
-      <div class="summary-divider" />
-
-      <div class="summary-item">
-        <div class="summary-icon summary-icon--purple">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
-            <line x1="1" y1="10" x2="23" y2="10"/>
-          </svg>
-        </div>
-        <div class="summary-body">
-          <span class="summary-value" v-if="!loading">Wave</span>
-          <span class="summary-value skeleton-text" v-else>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-          <span class="summary-label">Mode de paiement</span>
+        <div class="kpi-body">
+          <span class="kpi-val">
+            <template v-if="summaryLoading"><span class="kpi-skel" style="width:40px"></span></template>
+            <template v-else>{{ summary.transactionCount }}</template>
+          </span>
+          <span class="kpi-lbl">Transactions effectuées</span>
         </div>
       </div>
     </div>
 
-    <!-- ── Erreur ────────────────────────────────────────────────────────── -->
+    <!-- ── Onglets + recherche ────────────────────────────────────────────── -->
+    <div class="toolbar">
+      <div class="tabs">
+        <button
+          v-for="tab in TABS" :key="tab.value"
+          :class="['tab', { 'tab--active': activeTab === tab.value }]"
+          @click="switchTab(tab.value)"
+          type="button"
+        >
+          {{ tab.label }}
+          <span v-if="!summaryLoading && tab.count !== undefined" class="tab-count">{{ tab.count }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Erreur ──────────────────────────────────────────────────────────── -->
     <div v-if="error" class="error-banner">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="10"/>
-        <line x1="12" y1="8" x2="12" y2="12"/>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
         <line x1="12" y1="16" x2="12.01" y2="16"/>
       </svg>
       {{ error }}
     </div>
 
-    <!-- ── Skeleton ──────────────────────────────────────────────────────── -->
+    <!-- ── Skeleton ────────────────────────────────────────────────────────── -->
     <div v-if="loading" class="payments-list">
-      <div v-for="i in 5" :key="i" class="payment-card payment-card--skeleton">
-        <div class="skeleton-badge" />
-        <div class="skeleton-block" style="width: 60%; height: 18px; margin-bottom: 6px;" />
-        <div class="skeleton-block" style="width: 40%; height: 14px;" />
-        <div class="skeleton-block skeleton-amount" />
-      </div>
-    </div>
-
-    <!-- ── Liste des paiements ───────────────────────────────────────────── -->
-    <div v-else-if="payments.length > 0" class="payments-list">
-      <div
-        v-for="payment in payments"
-        :key="payment.id"
-        class="payment-card"
-        :style="{ '--accent': payment.product.accentColor || '#004B9C' }"
-      >
-        <!-- Barre colorée gauche -->
-        <div class="payment-accent" />
-
-        <!-- Contenu principal -->
-        <div class="payment-content">
-          <div class="payment-top">
-            <div class="payment-info">
-              <div class="payment-product">
-                <span class="product-badge" :style="{ background: (payment.product.accentColor || '#004B9C') + '1A', color: payment.product.accentColor || '#004B9C' }">
-                  {{ payment.product.name }}
-                </span>
-                <span class="payment-formula">{{ payment.formula.name }}</span>
-              </div>
-              <p class="payment-contract">
-                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                  <polyline points="14 2 14 8 20 8"/>
-                </svg>
-                {{ payment.contractNumber || '—' }}
-              </p>
-            </div>
-            <div class="payment-amount-block">
-              <span class="payment-amount">{{ formatCFA(payment.premiumPaid) }}</span>
-              <span class="payment-freq" v-if="payment.premiumFrequency">/ {{ FREQ_LABELS[payment.premiumFrequency] ?? payment.premiumFrequency }}</span>
-            </div>
+      <div v-for="i in 5" :key="i" class="pcard pcard--skel">
+        <div class="pcard-accent"></div>
+        <div class="pcard-body">
+          <div class="skel-row">
+            <div class="skel-block" style="width:110px;height:20px;border-radius:20px"></div>
+            <div class="skel-block" style="width:80px;height:18px;border-radius:6px"></div>
           </div>
-
-          <div class="payment-meta">
-            <span class="meta-chip">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
-              </svg>
-              {{ formatDate(payment.paidAt) }}
-            </span>
-
-            <span v-if="payment.waveTransactionId" class="meta-chip meta-chip--wave">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-              </svg>
-              Wave · {{ payment.waveTransactionId }}
-            </span>
-
-            <span class="status-chip" :class="waveStatusClass(payment.waveStatus)">
-              {{ waveStatusLabel(payment.waveStatus) }}
-            </span>
+          <div class="skel-row" style="margin-top:8px">
+            <div class="skel-block" style="width:160px;height:14px"></div>
+            <div class="skel-block" style="width:100px;height:14px"></div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ── État vide ─────────────────────────────────────────────────────── -->
+    <!-- ── Liste paiements ────────────────────────────────────────────────── -->
+    <div v-else-if="payments.length > 0" class="payments-list">
+      <div
+        v-for="payment in payments"
+        :key="`${payment.type}-${payment.id}`"
+        class="pcard"
+        :style="{ '--acc': payment.product?.accentColor || '#004B9C' }"
+      >
+        <!-- Bande colorée gauche -->
+        <div class="pcard-accent"></div>
+
+        <div class="pcard-body">
+          <div class="pcard-top">
+            <!-- Infos gauche -->
+            <div class="pcard-left">
+              <!-- Type badge -->
+              <div class="pcard-badges">
+                <span
+                  class="type-badge"
+                  :class="payment.type === 'installment' ? 'type-badge--inst' : 'type-badge--sub'"
+                >
+                  <svg v-if="payment.type === 'installment'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="10" height="10">
+                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
+                  <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="10" height="10">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                  </svg>
+                  {{ payment.type === 'installment' ? 'Mensualité' : 'Prime' }}
+                </span>
+                <span
+                  class="product-badge"
+                  :style="{ background: (payment.product?.accentColor || '#004B9C') + '20', color: payment.product?.accentColor || '#004B9C' }"
+                >
+                  {{ payment.product?.name }}
+                </span>
+              </div>
+
+              <!-- Label + formule -->
+              <p class="pcard-label">{{ payment.label }} · <span class="pcard-formula">{{ payment.formula?.name }}</span></p>
+
+              <!-- Contrat -->
+              <p class="pcard-contract" v-if="payment.contractNumber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+                {{ payment.contractNumber }}
+              </p>
+            </div>
+
+            <!-- Montant + date droite -->
+            <div class="pcard-right">
+              <span class="pcard-amount">{{ fmtCFA(payment.amount) }}</span>
+              <span class="pcard-date">{{ fmtDate(payment.paidAt) }}</span>
+            </div>
+          </div>
+
+          <!-- Ligne meta (Wave ref + statut) -->
+          <div class="pcard-meta">
+            <span class="meta-chip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              {{ fmtDate(payment.paidAt) }}
+            </span>
+            <span v-if="payment.waveTransactionId" class="meta-chip meta-chip--wave">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+              Wave · {{ payment.waveTransactionId }}
+            </span>
+            <span v-else class="meta-chip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+              Paiement test
+            </span>
+            <span :class="['wave-status', waveStatusCls(payment.waveStatus)]">
+              {{ waveStatusLbl(payment.waveStatus) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Icône checkmark -->
+        <div class="pcard-check">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="14" height="14">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Vide ────────────────────────────────────────────────────────────── -->
     <div v-else class="empty-state">
       <div class="empty-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-          <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
-          <line x1="1" y1="10" x2="23" y2="10"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="40" height="40">
+          <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
         </svg>
       </div>
-      <h3>Aucun paiement enregistré</h3>
-      <p>Vos transactions Wave apparaîtront ici après souscription.</p>
+      <p class="empty-title">
+        {{ activeTab === 'installment' ? 'Aucune mensualité payée' :
+           activeTab === 'subscription' ? 'Aucune prime enregistrée' :
+           'Aucun paiement enregistré' }}
+      </p>
+      <p class="empty-sub">Vos transactions apparaîtront ici après souscription.</p>
     </div>
 
     <!-- ── Pagination ─────────────────────────────────────────────────────── -->
     <div v-if="meta.totalPages > 1" class="pagination">
-      <button class="page-btn" :disabled="meta.page <= 1" @click="goToPage(meta.page - 1)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      <button class="pag-btn" :disabled="meta.page <= 1" @click="goToPage(meta.page - 1)" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
       </button>
-      <span class="page-info">Page {{ meta.page }} / {{ meta.totalPages }}</span>
-      <button class="page-btn" :disabled="meta.page >= meta.totalPages" @click="goToPage(meta.page + 1)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      <button
+        v-for="p in pageNumbers" :key="p"
+        :class="['pag-btn', { 'pag-btn--active': p === meta.page }]"
+        @click="goToPage(p)" type="button"
+      >{{ p }}</button>
+      <button class="pag-btn" :disabled="meta.page >= meta.totalPages" @click="goToPage(meta.page + 1)" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
       </button>
     </div>
 
@@ -157,36 +242,58 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { clientService, type ClientPayment, type PaymentSummary } from '@/services/client.service';
 
-// ── Config ────────────────────────────────────────────────────────────────────
-
-const FREQ_LABELS: Record<string, string> = {
-  MONTHLY: 'mois',
-  QUARTERLY: 'trimestre',
-  SEMI_ANNUAL: 'semestre',
-  ANNUAL: 'an',
-};
+// ── Types ─────────────────────────────────────────────────────────────────────
+type TabType = 'all' | 'subscription' | 'installment';
 
 // ── State ─────────────────────────────────────────────────────────────────────
+const payments      = ref<ClientPayment[]>([]);
+const summary       = ref<PaymentSummary>({
+  totalPaid: 0, totalPremiums: 0, totalInstallments: 0,
+  transactionCount: 0, subscriptionCount: 0, installmentCount: 0,
+});
+const meta          = ref({ total: 0, page: 1, limit: 10, totalPages: 1 });
+const loading       = ref(true);
+const summaryLoading = ref(true);
+const error         = ref('');
+const activeTab     = ref<TabType>('all');
 
-const payments  = ref<ClientPayment[]>([]);
-const summary   = ref<PaymentSummary>({ totalPaid: 0, transactionCount: 0 });
-const meta      = ref({ total: 0, page: 1, limit: 10, totalPages: 1 });
-const loading   = ref(true);
-const error     = ref('');
+// ── Onglets ───────────────────────────────────────────────────────────────────
+const TABS = computed(() => [
+  { value: 'all',          label: 'Tous',        count: summary.value.transactionCount },
+  { value: 'subscription', label: 'Primes',      count: summary.value.subscriptionCount },
+  { value: 'installment',  label: 'Mensualités', count: summary.value.installmentCount },
+]);
 
-// ── Data loading ──────────────────────────────────────────────────────────────
+// ── Pagination ────────────────────────────────────────────────────────────────
+const pageNumbers = computed(() => {
+  const pages: number[] = [];
+  const start = Math.max(1, meta.value.page - 2);
+  const end   = Math.min(meta.value.totalPages, start + 4);
+  for (let i = start; i <= end; i++) pages.push(i);
+  return pages;
+});
 
-async function loadPayments(page = 1) {
+// ── Chargement ────────────────────────────────────────────────────────────────
+async function load(page = 1, type: TabType = activeTab.value) {
   loading.value = true;
-  error.value = '';
+  error.value   = '';
   try {
-    const res = await clientService.getPayments({ page, limit: 10 });
-    payments.value  = res.data;
-    meta.value      = res.meta;
-    summary.value   = res.summary;
+    const res      = await clientService.getPayments({ page, limit: 10, type });
+    payments.value = res.data;
+    meta.value     = res.meta;
+    if (page === 1 || summaryLoading.value) {
+      // Toujours charger le summary depuis "all"
+      if (type !== 'all') {
+        const summaryRes = await clientService.getPayments({ page: 1, limit: 1, type: 'all' });
+        summary.value = summaryRes.summary;
+      } else {
+        summary.value = res.summary;
+      }
+      summaryLoading.value = false;
+    }
   } catch {
     error.value = 'Impossible de charger vos paiements. Veuillez réessayer.';
   } finally {
@@ -194,436 +301,363 @@ async function loadPayments(page = 1) {
   }
 }
 
-function goToPage(page: number) {
-  loadPayments(page);
+function switchTab(tab: TabType) {
+  activeTab.value = tab;
+  load(1, tab);
 }
 
-onMounted(() => loadPayments());
+function goToPage(page: number) {
+  load(page, activeTab.value);
+}
+
+onMounted(() => load());
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatCFA(amount: number | null): string {
-  if (amount == null) return '—';
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', maximumFractionDigits: 0 }).format(amount);
+function fmtCFA(n: number | null | undefined): string {
+  if (n == null) return '—';
+  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n) + ' FCFA';
 }
 
-function formatDate(dateStr: string | null): string {
-  if (!dateStr) return '—';
-  return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(dateStr));
+function fmtDate(d: string | null): string {
+  if (!d) return '—';
+  return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(d));
 }
 
-function waveStatusLabel(status: string | null): string {
+function waveStatusLbl(s: string | null): string {
   const map: Record<string, string> = {
-    SUCCESS: 'Succès',
-    FAILED: 'Échoué',
-    PENDING: 'En attente',
-    CANCELLED: 'Annulé',
+    SUCCESS: 'Confirmé', FAILED: 'Échoué', PENDING: 'En attente', CANCELLED: 'Annulé',
   };
-  return status ? (map[status] ?? status) : 'Non renseigné';
+  return s ? (map[s] ?? s) : 'Test';
 }
 
-function waveStatusClass(status: string | null): string {
+function waveStatusCls(s: string | null): string {
   const map: Record<string, string> = {
-    SUCCESS: 'status--success',
-    FAILED: 'status--failed',
-    PENDING: 'status--pending',
-    CANCELLED: 'status--cancelled',
+    SUCCESS: 'ws--success', FAILED: 'ws--failed', PENDING: 'ws--pending', CANCELLED: 'ws--cancelled',
   };
-  return status ? (map[status] ?? 'status--default') : 'status--default';
+  return s ? (map[s] ?? 'ws--default') : 'ws--test';
 }
 </script>
 
 <style scoped>
-.payments-view {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+.page { display: flex; flex-direction: column; gap: var(--space-5); }
+
+/* ── KPI tiles ────────────────────────────────────────────────────────── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
 }
 
-/* ── Bannière récapitulatif ─────────────────────────────────────────────────── */
-.summary-banner {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  background: linear-gradient(135deg, #004B9C 0%, #51AEE2 100%);
-  border-radius: 16px;
-  padding: 28px 36px;
-  color: #fff;
-}
-
-.summary-item {
+.kpi-tile {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-5);
   display: flex;
   align-items: center;
-  gap: 16px;
-  flex: 1;
+  gap: var(--space-4);
+  box-shadow: var(--shadow-sm);
+  transition: transform .15s, box-shadow .15s;
 }
+.kpi-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 
-.summary-divider {
-  width: 1px;
-  height: 56px;
-  background: rgba(255, 255, 255, 0.3);
-  margin: 0 24px;
+.kpi-icon {
+  width: 44px; height: 44px;
+  border-radius: var(--radius-xl);
+  display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
+.kpi-tile--blue   .kpi-icon { background: rgba(0,75,156,.1);   color: #004B9C; }
+.kpi-tile--purple .kpi-icon { background: rgba(139,92,246,.1); color: #7C3AED; }
+.kpi-tile--teal   .kpi-icon { background: rgba(20,184,166,.1); color: #0F766E; }
+.kpi-tile--green  .kpi-icon { background: rgba(16,185,129,.1); color: #059669; }
 
-.summary-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+.kpi-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.kpi-val {
+  font-size: var(--text-xl);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+.kpi-lbl {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 
-.summary-icon svg {
-  width: 24px;
-  height: 24px;
-  stroke: #fff;
-}
-
-.summary-icon--teal {
-  background: rgba(32, 220, 180, 0.3);
-}
-
-.summary-icon--purple {
-  background: rgba(162, 89, 255, 0.3);
-}
-
-.summary-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.summary-value {
-  font-size: 22px;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1.2;
-}
-
-.summary-label {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.skeleton-text {
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 6px;
+.kpi-skel {
   display: inline-block;
-  animation: shimmer 1.5s infinite;
+  height: 24px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--color-border) 25%, var(--color-bg) 50%, var(--color-border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
 }
 
-/* ── Erreur ─────────────────────────────────────────────────────────────────── */
-.error-banner {
+/* ── Toolbar ──────────────────────────────────────────────────────────── */
+.toolbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  border-radius: 10px;
-  padding: 14px 18px;
-  font-size: 14px;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
-.error-banner svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-/* ── Liste ──────────────────────────────────────────────────────────────────── */
-.payments-list {
+.tabs {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  gap: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  padding: 4px;
 }
 
-.payment-card {
-  position: relative;
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border: none;
+  border-radius: var(--radius-xl);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: all .15s;
+}
+.tab:hover { background: var(--color-bg); color: var(--color-text); }
+.tab--active { background: var(--color-primary); color: white; font-weight: var(--font-semibold); }
+
+.tab-count {
+  font-size: 11px;
+  font-weight: var(--font-bold);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255,255,255,.25);
+}
+.tab:not(.tab--active) .tab-count {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+/* ── Liste paiements ──────────────────────────────────────────────────── */
+.payments-list { display: flex; flex-direction: column; gap: 10px; }
+
+.pcard {
   display: flex;
   align-items: stretch;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #e5e7eb;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
   overflow: hidden;
-  transition: box-shadow 0.2s, transform 0.2s;
+  transition: box-shadow .15s, transform .15s;
 }
+.pcard:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
 
-.payment-card:hover {
-  box-shadow: 0 4px 20px rgba(0, 75, 156, 0.1);
-  transform: translateY(-1px);
-}
+.pcard--skel { cursor: default; pointer-events: none; min-height: 90px; }
+.pcard--skel:hover { box-shadow: none; transform: none; }
 
-.payment-accent {
-  width: 5px;
-  background: var(--accent, #004B9C);
-  flex-shrink: 0;
-}
+.pcard-accent { width: 5px; flex-shrink: 0; background: var(--acc, #004B9C); }
 
-.payment-content {
+.pcard-body {
   flex: 1;
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
 }
 
-.payment-top {
+.pcard-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
 }
 
-.payment-info {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+.pcard-left { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 
-.payment-product {
-  display: flex;
+.pcard-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.type-badge {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 20px;
 }
+.type-badge--sub  { background: rgba(0,75,156,.1);   color: #004B9C; }
+.type-badge--inst { background: rgba(20,184,166,.12); color: #0F766E; }
 
 .product-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 20px;
 }
 
-.payment-formula {
-  font-size: 13px;
-  color: #6b7280;
+.pcard-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+.pcard-formula {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
 }
 
-.payment-contract {
+.pcard-contract {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  color: #374151;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-family: ui-monospace, monospace;
   margin: 0;
 }
 
-.payment-amount-block {
+.pcard-right {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
-.payment-amount {
+.pcard-amount {
   font-size: 20px;
-  font-weight: 700;
-  color: #004B9C;
+  font-weight: 800;
+  color: var(--color-primary, #004B9C);
+  white-space: nowrap;
 }
 
-.payment-freq {
-  font-size: 12px;
-  color: #9ca3af;
+.pcard-date {
+  font-size: 11px;
+  color: var(--color-text-secondary);
 }
 
-.payment-meta {
+.pcard-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .meta-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: #6b7280;
-  background: #f3f4f6;
-  padding: 4px 10px;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg);
+  padding: 3px 8px;
+  border-radius: 20px;
+  border: 1px solid var(--color-border);
+}
+.meta-chip--wave { background: #e0f2fe; color: #0284c7; border-color: #bae6fd; }
+
+/* Statut Wave */
+.wave-status {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
   border-radius: 20px;
 }
+.ws--success  { background: #d1fae5; color: #065f46; }
+.ws--failed   { background: #fee2e2; color: #991b1b; }
+.ws--pending  { background: #fef3c7; color: #92400e; }
+.ws--cancelled{ background: #f3f4f6; color: #6b7280; }
+.ws--test     { background: #ede9fe; color: #5b21b6; }
+.ws--default  { background: #f3f4f6; color: #6b7280; }
 
-.meta-chip--wave {
-  background: #e0f2fe;
-  color: #0284c7;
-}
-
-.status-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.status--success  { background: #d1fae5; color: #065f46; }
-.status--failed   { background: #fee2e2; color: #991b1b; }
-.status--pending  { background: #fef3c7; color: #92400e; }
-.status--cancelled { background: #f3f4f6; color: #6b7280; }
-.status--default  { background: #f3f4f6; color: #6b7280; }
-
-.icon-sm {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-}
-
-/* ── Skeleton ───────────────────────────────────────────────────────────────── */
-.payment-card--skeleton {
-  padding: 16px 20px;
+/* Check icon vert -->
+.pcard-check {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  cursor: default;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  flex-shrink: 0;
+  color: #10B981;
+  background: rgba(16,185,129,.06);
+  border-left: 1px solid rgba(16,185,129,.15);
 }
 
-.payment-card--skeleton:hover {
-  box-shadow: none;
-  transform: none;
-}
+/* ── Skeleton ─────────────────────────────────────────────────────────── */
+.skel-row { display: flex; align-items: center; justify-content: space-between; }
 
-.skeleton-badge {
-  width: 100px;
-  height: 22px;
-  background: #e5e7eb;
-  border-radius: 20px;
-  animation: shimmer 1.5s infinite;
-}
-
-.skeleton-block {
-  background: #e5e7eb;
+.skel-block {
+  background: linear-gradient(90deg, var(--color-border) 25%, var(--color-bg) 50%, var(--color-border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
   border-radius: 6px;
-  animation: shimmer 1.5s infinite;
 }
 
-.skeleton-amount {
-  width: 120px;
-  height: 28px;
-  align-self: flex-end;
-}
-
-@keyframes shimmer {
-  0%   { opacity: 1; }
-  50%  { opacity: 0.5; }
-  100% { opacity: 1; }
-}
-
-/* ── État vide ──────────────────────────────────────────────────────────────── */
+/* ── Vide ─────────────────────────────────────────────────────────────── */
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 64px 24px;
-  text-align: center;
-  color: #9ca3af;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px dashed #d1d5db;
+  gap: var(--space-3);
+  padding: var(--space-16) var(--space-4);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-2xl);
 }
 
 .empty-icon {
-  width: 72px;
-  height: 72px;
+  width: 64px; height: 64px;
   border-radius: 50%;
-  background: #f3f4f6;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 20px;
+  background: var(--color-bg);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--color-text-secondary);
 }
 
-.empty-icon svg {
-  width: 36px;
-  height: 36px;
-  stroke: #9ca3af;
+.empty-title { font-size: var(--text-base); font-weight: var(--font-semibold); color: var(--color-text); margin: 0; }
+.empty-sub   { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0; }
+
+/* ── Erreur ───────────────────────────────────────────────────────────── */
+.error-banner {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-4); border-radius: var(--radius-xl);
+  background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.25);
+  color: #DC2626; font-size: var(--text-sm);
 }
 
-.empty-state h3 {
-  font-size: 17px;
-  font-weight: 600;
-  color: #374151;
-  margin: 0 0 8px;
-}
+/* ── Pagination ───────────────────────────────────────────────────────── */
+.pagination { display: flex; align-items: center; justify-content: center; gap: 4px; }
 
-.empty-state p {
-  font-size: 14px;
-  margin: 0;
-  max-width: 300px;
-}
-
-/* ── Pagination ─────────────────────────────────────────────────────────────── */
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-
-.page-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.pag-btn {
+  min-width: 36px; height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm); font-weight: var(--font-medium);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.pag-btn:hover:not(:disabled) { background: var(--color-bg); border-color: var(--color-primary); color: var(--color-primary); }
+.pag-btn--active { background: var(--color-primary); border-color: var(--color-primary); color: white; }
+.pag-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── Responsive ───────────────────────────────────────────────────────── */
+@media (max-width: 1100px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px)  {
+  .kpi-row  { grid-template-columns: 1fr; }
+  .pcard-top { flex-direction: column; }
+  .pcard-right { align-items: flex-start; }
+  .tabs { flex-wrap: wrap; }
 }
 
-.page-btn:hover:not(:disabled) {
-  background: #f0f6ff;
-  border-color: #004B9C;
-}
-
-.page-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.page-btn svg {
-  width: 18px;
-  height: 18px;
-  stroke: #374151;
-}
-
-.page-info {
-  font-size: 14px;
-  color: #6b7280;
-}
-
-/* ── Responsive ─────────────────────────────────────────────────────────────── */
-@media (max-width: 640px) {
-  .summary-banner {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
-    padding: 24px;
-  }
-
-  .summary-divider {
-    width: 100%;
-    height: 1px;
-    margin: 0;
-  }
-
-  .payment-top {
-    flex-direction: column;
-  }
-
-  .payment-amount-block {
-    align-items: flex-start;
-  }
+@keyframes shimmer {
+  0%   { background-position:  200% 0; }
+  100% { background-position: -200% 0; }
 }
 </style>

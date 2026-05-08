@@ -11,6 +11,15 @@ export interface GestionnaireStats {
   cancelled: number;
 }
 
+export interface GuaranteeCategory {
+  code: string;
+  category: string;
+  description?: string;
+  coverageRate?: string;
+  items: string[];
+  requiresQuestionnaire?: boolean;
+}
+
 export interface HealthPerson {
   type: string;
   name: string;
@@ -61,9 +70,21 @@ export interface HealthSubscription {
   suspendedAt: string | null;
   cancellationReason: string | null;
   cancelledAt: string | null;
+  // ── Informations complémentaires client ──────────────────────────────
+  signatureData: string | null;
+  activityClass: string | null;
+  activityType: string | null;
+  selectedOptions: { option1?: boolean; option2?: { selected: boolean; dailyAmount: number } | null } | null;
+  declaredPathologies: string[];
+  assessedRiskLevel: number | null;
+  waveTransactionId: string | null;
+  wavePhoneNumber: string | null;
   // ── Relations ────────────────────────────────────────────────────────
   product: { id: string; name: string; slug: string; accentColor?: string };
-  formula: { id: string; name: string; coverageRate: number | null; householdPricing: any };
+  formula: {
+    id: string; name: string; coverageRate: number | null; householdPricing: any;
+    guarantees: GuaranteeCategory[];
+  };
   client:  { id?: string; fullName: string; phone: string; email: string | null } | null;
 }
 

@@ -1,9 +1,10 @@
 import { Response } from 'express';
 import { prisma } from '../../config/database';
 import { asyncHandler } from '../../shared/asyncHandler';
-import { sendSuccess, sendPaginated } from '../../shared/response';
+import { sendSuccess, sendPaginated, sendError } from '../../shared/response';
 import { AppError } from '../../shared/errors';
 import { parsePagination, AuthRequest } from '../../types';
+import { generateContractPdf } from '../subscriptions/contract.pdf';
 
 // Filtre commun à toutes les requêtes sur les souscriptions santé actives
 const healthWhere = {
@@ -16,7 +17,7 @@ const PROSPECT_STATUSES = ['DRAFT', 'PENDING_MEDICAL_REVIEW', 'PENDING_PAYMENT',
 
 const subInclude = {
   product: { select: { id: true, name: true, slug: true } },
-  formula: { select: { id: true, name: true, coverageRate: true, householdPricing: true } },
+  formula: { select: { id: true, name: true, coverageRate: true, householdPricing: true, guarantees: true } },
 };
 
 function generatePoliceNumber(count: number): string {
@@ -117,10 +118,11 @@ export const listSubscriptions = asyncHandler(async (req: AuthRequest, res: Resp
 export const getSubscription = asyncHandler(async (req: AuthRequest, res: Response) => {
   const id = req.params.id as string;
   const sub = await prisma.subscription.findFirst({
-    where: { id, ...healthWhere },
+    where: { id, product: { category: 'health' } },
     include: {
       ...subInclude,
-      client: { select: { fullName: true, phone: true, email: true } },
+      client: { select: { id: true, fullName: true, phone: true, email: true } },
+      installments: { orderBy: { monthNumber: 'asc' } },
     },
   });
 
@@ -450,4 +452,45 @@ export const getClientDetail = asyncHandler(async (req: AuthRequest, res: Respon
 
   if (!client) throw AppError.notFound('Client introuvable');
   sendSuccess(res, client);
+});
+
+// ── GET /api/partenaire/subscriptions/:id/contract-pdf ────────────────────────
+export const getPartenaireContractPdf = asyncHandler(async (_req: AuthRequest, res: Response) => {
+  const id = _req.params.id as string;
+
+  const sub = await prisma.subscription.findFirst({
+    where:   { id, product: { category: 'health' } },
+    include: {
+      product: { select: { name: true } },
+      formula: { select: { name: true, guarantees: true } },
+    },
+  });
+
+  if (!sub)                return sendError(res, 'Souscription introuvable', 404);
+  if (!sub.contractNumber) return sendError(res, 'Contrat non encore émis', 400);
+
+  const persons = Array.isArray(sub.healthInsuredPersons)
+    ? (sub.healthInsuredPersons as any[])
+    : [];
+
+  const guarantees = Array.isArray((sub.formula as any)?.guarantees)
+    ? (sub.formula as any).guarantees
+    : [];
+
+  generateContractPdf({
+    contractNumber:  sub.contractNumber,
+    subscriberName:  sub.subscriberName,
+    subscriberPhone: sub.subscriberPhone,
+    formulaName:     (sub.formula as any)?.name ?? '',
+    coverageType:    sub.coverageType,
+    premiumPaid:     sub.premiumPaid?.toString() ?? null,
+    startDate:       sub.startDate?.toISOString() ?? null,
+    endDate:         sub.endDate?.toISOString() ?? null,
+    paidAt:          sub.paidAt?.toISOString() ?? null,
+    activityType:    sub.activityType,
+    activityClass:   sub.activityClass ?? null,
+    productName:     (sub.product as any)?.name ?? '',
+    insuredPersons:  persons,
+    guarantees,
+  }, res);
 });

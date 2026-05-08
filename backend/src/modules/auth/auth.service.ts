@@ -58,7 +58,7 @@ export const changeClientPassword = async (
   const passwordHash = await bcrypt.hash(newPassword, ENV.BCRYPT_ROUNDS);
   await prisma.client.update({
     where: { id: clientId },
-    data: { passwordHash, mustChangePassword: false },
+    data: { passwordHash, mustChangePassword: false, temporaryPassword: null },
   });
 };
 

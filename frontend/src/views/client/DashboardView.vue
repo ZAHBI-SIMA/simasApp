@@ -155,6 +155,113 @@
       <div class="kpi-card kpi-skeleton" v-for="i in 4" :key="i"></div>
     </div>
 
+    <!-- ── Carte prochain versement ─────────────────────────────────── -->
+    <Transition name="next-inst-fade">
+      <div
+        v-if="!nextInstLoading && nextInstallment"
+        :class="['next-inst-card', {
+          'next-inst-card--overdue': nextInstallment.isOverdue,
+          'next-inst-card--urgent':  !nextInstallment.isOverdue && nextInstallment.isUrgent,
+        }]"
+      >
+        <!-- Bande colorée produit -->
+        <div class="ni-accent" :style="{ background: nextInstallment.accentColor }"></div>
+
+        <!-- Contenu -->
+        <div class="ni-body">
+          <!-- Badge statut -->
+          <div class="ni-top">
+            <span class="ni-tag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              Prochain versement
+            </span>
+            <span
+              :class="['ni-status', {
+                'ni-status--overdue': nextInstallment.isOverdue,
+                'ni-status--urgent':  !nextInstallment.isOverdue && nextInstallment.isUrgent,
+                'ni-status--ok':      !nextInstallment.isOverdue && !nextInstallment.isUrgent,
+              }]"
+            >
+              <span class="ni-status-dot"></span>
+              <template v-if="nextInstallment.isOverdue">En retard de {{ Math.abs(nextInstallment.daysUntilDue) }} j</template>
+              <template v-else-if="nextInstallment.daysUntilDue === 0">Aujourd'hui !</template>
+              <template v-else-if="nextInstallment.isUrgent">Dans {{ nextInstallment.daysUntilDue }} jour{{ nextInstallment.daysUntilDue > 1 ? 's' : '' }}</template>
+              <template v-else>Dans {{ nextInstallment.daysUntilDue }} jours</template>
+            </span>
+          </div>
+
+          <!-- Infos principales -->
+          <div class="ni-main">
+            <div class="ni-info">
+              <p class="ni-product">{{ nextInstallment.productName }}</p>
+              <p class="ni-label">
+                {{ nextInstallment.monthNumber === 0 ? 'Versement initial' : `Mensualité n°${nextInstallment.monthNumber}` }}
+                <span class="ni-contract">· {{ nextInstallment.contractNumber }}</span>
+              </p>
+            </div>
+            <div class="ni-right">
+              <span class="ni-amount">{{ formatAmount(nextInstallment.amount) }}</span>
+              <span class="ni-due-date">avant le {{ formatDate(nextInstallment.dueDate) }}</span>
+            </div>
+          </div>
+
+          <!-- Barre de délai visuelle -->
+          <div class="ni-urgency-bar" v-if="!nextInstallment.isOverdue">
+            <div
+              class="ni-urgency-fill"
+              :style="{
+                width: Math.min(100, Math.max(4, 100 - (nextInstallment.daysUntilDue / 30) * 100)) + '%',
+              }"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Bouton action -->
+        <button
+          class="ni-cta"
+          :disabled="payingNext"
+          @click="payNextInstallment"
+          type="button"
+        >
+          <template v-if="payingNext">
+            <span class="ni-spinner"></span>
+            Chargement…
+          </template>
+          <template v-else>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+              <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+            </svg>
+            Payer
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </template>
+        </button>
+      </div>
+    </Transition>
+
+    <!-- Succès paiement test -->
+    <Transition name="next-inst-fade">
+      <div v-if="payNextSuccess" class="ni-success-banner">
+        {{ payNextSuccess }}
+      </div>
+    </Transition>
+
+    <!-- Erreur paiement prochain versement -->
+    <Transition name="next-inst-fade">
+      <div v-if="payNextError" class="ni-error-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        {{ payNextError }}
+        <button @click="payNextError = ''" type="button" class="ni-error-close">✕</button>
+      </div>
+    </Transition>
+
     <!-- ── Corps : contrats + sinistres ───────────────────────────────── -->
     <div class="dashboard-body">
 
@@ -324,14 +431,18 @@
     </div>
 
   </div>
+
+  <!-- ── Popup d'alerte mensualité (monté hors du flux) ────────────────── -->
+  <InstallmentAlertPopup />
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
-import { clientService, type ClientKPIs, type ClientContract, type ClientClaim } from '@/services/client.service';
+import { clientService, type ClientKPIs, type ClientContract, type ClientClaim, type NextInstallment } from '@/services/client.service';
 import api from '@/services/api';
+import InstallmentAlertPopup from '@/components/client/InstallmentAlertPopup.vue';
 
 const authStore = useAuthStore();
 const route     = useRoute();
@@ -351,6 +462,34 @@ interface ActivationSub {
 }
 const activationSub   = ref<ActivationSub | null>(null);
 const bannerDismissed = ref(false);
+
+// ── Prochain versement ───────────────────────────────────────────────────────
+const nextInstallment = ref<NextInstallment | null>(null);
+const nextInstLoading = ref(true);
+const payingNext      = ref(false);
+const payNextError    = ref('');
+
+const payNextSuccess = ref('');
+
+async function payNextInstallment() {
+  if (!nextInstallment.value) return;
+  payingNext.value   = true;
+  payNextError.value = '';
+  payNextSuccess.value = '';
+  try {
+    const res = await clientService.testConfirmInstallment(nextInstallment.value.id);
+    payNextSuccess.value = `✅ ${res.data.label} payé avec succès !`;
+    // Rafraîchir le prochain versement
+    const next = await clientService.getNextInstallment();
+    nextInstallment.value = next.data ?? null;
+    // Effacer le message après 5s
+    setTimeout(() => { payNextSuccess.value = ''; }, 5000);
+  } catch (e: any) {
+    payNextError.value = e?.response?.data?.message ?? e?.message ?? 'Impossible de confirmer le paiement.';
+  } finally {
+    payingNext.value = false;
+  }
+}
 
 const kpis = ref<ClientKPIs>({
   activeContracts: 0,
@@ -407,11 +546,20 @@ onMounted(async () => {
   if (newSubId) {
     try {
       const r = await api.get(`/subscriptions/${newSubId}/summary`);
-      activationSub.value = r.data?.data ?? null;
+      // Après l'intercepteur axios (response => response.data),
+      // r est le body HTTP : { success, message, data: { ...summary } }
+      // donc r.data est déjà l'objet summary
+      activationSub.value = r.data ?? null;
     } catch {
       // Non-bloquant — la bannière est cosmétique
     }
   }
+
+  // Prochain versement (non-bloquant)
+  clientService.getNextInstallment()
+    .then(r => { nextInstallment.value = r.data ?? null; })
+    .catch(() => {})
+    .finally(() => { nextInstLoading.value = false; });
 
   // Données principales du dashboard
   try {
@@ -984,6 +1132,244 @@ const claimIconClass   = (s: string) => CLAIM_STATUS[s]?.iconCls ?? 'claim-icon-
 .banner-slide-enter-from   { opacity: 0; transform: translateY(-16px); }
 .banner-slide-leave-to     { opacity: 0; transform: translateY(-8px); }
 
+/* ── Carte prochain versement ──────────────────────────── */
+.next-inst-card {
+  display: flex;
+  align-items: stretch;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+.next-inst-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+/* variante urgente (≤ 7 j) */
+.next-inst-card--urgent {
+  border-color: #FED7AA;
+  background: linear-gradient(135deg, #FFFBF5 0%, #FFF7ED 100%);
+}
+
+/* variante en retard */
+.next-inst-card--overdue {
+  border-color: #FECACA;
+  background: linear-gradient(135deg, #FFF5F5 0%, #FEF2F2 100%);
+}
+
+/* Bande colorée gauche */
+.ni-accent {
+  width: 6px;
+  flex-shrink: 0;
+}
+
+/* Corps de la carte */
+.ni-body {
+  flex: 1;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Ligne supérieure : tag + statut */
+.ni-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ni-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--color-text-secondary);
+}
+
+.ni-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.ni-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.ni-status--ok      { background: #D1FAE5; color: #065F46; }
+.ni-status--urgent  { background: #FEF3C7; color: #92400E; }
+.ni-status--overdue { background: #FEE2E2; color: #991B1B; }
+
+/* Ligne principale : infos + montant */
+.ni-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ni-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ni-product {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-text);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ni-label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+.ni-contract {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.ni-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.ni-amount {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--color-primary, #004B9C);
+  white-space: nowrap;
+}
+.next-inst-card--overdue .ni-amount { color: #DC2626; }
+.next-inst-card--urgent  .ni-amount { color: #D97706; }
+
+.ni-due-date {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* Barre de délai */
+.ni-urgency-bar {
+  height: 4px;
+  background: #E5E7EB;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.ni-urgency-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #004B9C, #51AEE2);
+  transition: width .5s ease;
+}
+.next-inst-card--urgent  .ni-urgency-fill { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+.next-inst-card--overdue .ni-urgency-fill { background: linear-gradient(90deg, #EF4444, #F87171); }
+
+/* Bouton CTA */
+.ni-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 22px;
+  background: var(--color-primary, #004B9C);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  border-left: 1px solid rgba(255,255,255,0.15);
+  cursor: pointer;
+  transition: opacity .15s;
+  flex-shrink: 0;
+}
+.ni-cta:hover:not(:disabled) { opacity: .85; }
+.ni-cta:disabled { opacity: .65; cursor: not-allowed; }
+.next-inst-card--urgent  .ni-cta { background: #D97706; }
+.next-inst-card--overdue .ni-cta { background: #DC2626; }
+
+/* Spinner inline dans le bouton CTA */
+.ni-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: ni-spin 0.7s linear infinite;
+}
+@keyframes ni-spin { to { transform: rotate(360deg); } }
+
+/* Bannière succès paiement test */
+.ni-success-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #F0FDF4;
+  border: 1px solid #86EFAC;
+  border-radius: var(--radius-xl);
+  color: #166534;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Bannière d'erreur paiement */
+.ni-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: var(--radius-xl);
+  color: #DC2626;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ni-error-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: #DC2626;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0 4px;
+  opacity: .7;
+}
+.ni-error-close:hover { opacity: 1; }
+
+/* Transition d'apparition */
+.next-inst-fade-enter-active { transition: all .35s cubic-bezier(.16,1,.3,1); }
+.next-inst-fade-leave-active { transition: all .2s ease; }
+.next-inst-fade-enter-from,
+.next-inst-fade-leave-to { opacity: 0; transform: translateY(-10px); }
+
 /* ── Animation shimmer ─────────────────────────────────── */
 @keyframes shimmer {
   0%   { background-position:  200% 0; }
@@ -1006,5 +1392,10 @@ const claimIconClass   = (s: string) => CLAIM_STATUS[s]?.iconCls ?? 'claim-icon-
   .welcome-banner     { padding: var(--space-4); }
   .welcome-title      { font-size: var(--text-xl); }
   .welcome-date       { display: none; }
+
+  /* Carte prochain versement en mobile */
+  .ni-amount  { font-size: 17px; }
+  .ni-product { font-size: 13px; }
+  .ni-cta     { padding: 0 14px; font-size: 12px; }
 }
 </style>

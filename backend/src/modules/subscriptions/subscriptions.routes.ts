@@ -6,8 +6,10 @@ import {
   testConfirmPayment,
   autoLoginAfterPayment,
   getSubscriptionSummary,
+  getClientContractPdf,
 } from './subscriptions.controller';
 import { authenticate } from '../../middleware/auth.middleware';
+import { subDocUpload, uploadSubscriptionDoc } from '../upload/upload.controller';
 
 const router = Router();
 
@@ -19,6 +21,10 @@ const autoLoginLimiter = rateLimit({
   legacyHeaders:   false,
   message: { success: false, message: 'Trop de tentatives, réessayez dans 15 min.' },
 });
+
+// ── POST /api/subscriptions/upload-doc — Téléverser un document de souscription ─
+// Doit être AVANT la route `/:id/...` pour ne pas être capturée par le param :id
+router.post('/upload-doc', subDocUpload.single('file'), uploadSubscriptionDoc);
 
 // ── POST /api/subscriptions — Créer une souscription (publique) ───────────────
 router.post('/', createSubscription);
@@ -40,5 +46,8 @@ router.post('/:id/auto-login', autoLoginLimiter, autoLoginAfterPayment);
 
 // ── GET /api/subscriptions/:id/summary — Résumé souscription (client auth) ───
 router.get('/:id/summary', authenticate, getSubscriptionSummary);
+
+// ── GET /api/subscriptions/:id/contract-pdf — Télécharger contrat PDF ────────
+router.get('/:id/contract-pdf', authenticate, getClientContractPdf);
 
 export default router;

@@ -135,6 +135,14 @@
       {{ error }}
     </div>
 
+    <!-- ── Toast paiement confirmé ────────────────────────────────────── -->
+    <Transition name="toast">
+      <div v-if="paySuccessMsg" class="pay-toast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><polyline points="20 6 9 17 4 12"/></svg>
+        {{ paySuccessMsg }}
+      </div>
+    </Transition>
+
     <!-- ── Modal détail ───────────────────────────────────────────────── -->
     <Transition name="modal">
       <div v-if="detailOpen" class="modal-overlay" @click.self="detailOpen = false">
@@ -201,16 +209,61 @@
                 </div>
               </div>
 
-              <!-- Garanties -->
-              <div class="detail-section" v-if="detail.formula.guarantees?.length">
+              <!-- Personnes assurées avec sous-numéros de police -->
+              <div class="detail-section" v-if="detail.healthInsuredPersons?.length">
+                <h4 class="detail-section-title">Personnes assurées</h4>
+                <div class="insured-list">
+                  <div
+                    v-for="(person, idx) in detail.healthInsuredPersons"
+                    :key="idx"
+                    class="insured-item"
+                  >
+                    <div class="insured-item-head">
+                      <span class="insured-type-badge">{{ personTypeLabel(person.type) }}</span>
+                      <span class="insured-name">{{ person.name }}</span>
+                      <span v-if="person.subPoliceNumber" class="insured-subpolice">{{ person.subPoliceNumber }}</span>
+                    </div>
+                    <div class="insured-details">
+                      <span v-if="person.birthDate">{{ formatDate(person.birthDate) }}</span>
+                      <span v-if="person.gender"> · {{ person.gender }}</span>
+                      <span v-if="person.phone"> · {{ person.phone }}</span>
+                      <span v-if="person.cmuNumber"> · CMU: {{ person.cmuNumber }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Garanties avec sous-numéros de police (format catégories) -->
+              <div class="detail-section" v-if="detail.contractNumber && detail.formula.guarantees?.length && isCategoryFormat(detail.formula.guarantees)">
+                <h4 class="detail-section-title">Garanties — Sous-numéros de police</h4>
+                <div class="guarantees-cat-list">
+                  <div
+                    v-for="(cat, idx) in (detail.formula.guarantees as any[])"
+                    :key="cat.code ?? idx"
+                    class="gcat-row"
+                  >
+                    <div class="gcat-head">
+                      <span class="gcat-subnum">{{ detail.contractNumber }}/{{ String(idx + 1).padStart(2, '0') }}</span>
+                      <span class="gcat-name">{{ cat.category }}</span>
+                      <span v-if="cat.coverageRate" class="gcat-rate">{{ cat.coverageRate }}</span>
+                    </div>
+                    <div class="gcat-items">
+                      <span v-for="item in cat.items" :key="item" class="gcat-item">{{ item }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Garanties ancien format (included/label) -->
+              <div class="detail-section" v-else-if="detail.formula.guarantees?.length">
                 <h4 class="detail-section-title">Garanties incluses</h4>
                 <div class="guarantees-list">
                   <div
-                    v-for="g in detail.formula.guarantees"
-                    :key="g.label"
-                    :class="['guarantee-item', { 'guarantee-item--excluded': !g.included }]"
+                    v-for="(g, idx) in (detail.formula.guarantees as any[])"
+                    :key="g.label ?? idx"
+                    :class="['guarantee-item', { 'guarantee-item--excluded': g.included === false }]"
                   >
-                    <svg v-if="g.included" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14" class="g-icon g-icon--ok">
+                    <svg v-if="g.included !== false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14" class="g-icon g-icon--ok">
                       <polyline points="20 6 9 17 4 12"/>
                     </svg>
                     <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14" class="g-icon g-icon--no">
@@ -236,24 +289,125 @@
                   </div>
                 </div>
               </div>
+
+              <!-- ══ ÉCHÉANCIER ══ -->
+              <div class="detail-section" v-if="detail.paymentMode === 'installment' && detail.installments?.length">
+                <h4 class="detail-section-title sched-title">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
+                  Échéancier de paiement
+                </h4>
+
+                <!-- 4 tuiles résumé -->
+                <div class="sched-tiles">
+                  <div class="sched-tile">
+                    <span class="sched-tile-lbl">MODE</span>
+                    <span class="sched-tile-val">{{ detail.installmentCount }}× mensualités</span>
+                  </div>
+                  <div class="sched-tile">
+                    <span class="sched-tile-lbl">PRIME TOTALE</span>
+                    <span class="sched-tile-val">{{ fmtCFA(detail.effectivePremium || detail.premiumPaid) }}</span>
+                  </div>
+                  <div class="sched-tile">
+                    <span class="sched-tile-lbl">VERSEMENT INITIAL</span>
+                    <span class="sched-tile-val">
+                      {{ fmtCFA(detail.upfrontAmount) }}
+                      <em v-if="detail.upfrontPercent">({{ detail.upfrontPercent }}%)</em>
+                    </span>
+                  </div>
+                  <div class="sched-tile">
+                    <span class="sched-tile-lbl">MENSUALITÉ</span>
+                    <span class="sched-tile-val">{{ fmtCFA(detail.monthlyInstallment) }}</span>
+                  </div>
+                </div>
+
+                <!-- Barre progression -->
+                <div class="sched-progress-wrap">
+                  <div class="sched-progress-bar">
+                    <div class="sched-progress-fill" :style="{ width: schedProgress(detail.installments) + '%' }"/>
+                  </div>
+                  <span class="sched-progress-lbl">
+                    {{ detail.installments.filter(i => i.status === 'PAID').length }}
+                    /
+                    {{ detail.installments.length }} versements
+                  </span>
+                </div>
+
+                <!-- Tableau -->
+                <div class="sched-table-wrap">
+                  <table class="sched-table">
+                    <thead>
+                      <tr>
+                        <th>VERSEMENT</th>
+                        <th>ÉCHÉANCE</th>
+                        <th class="ta-r">MONTANT</th>
+                        <th class="ta-c">STATUT</th>
+                        <th class="ta-c">ACTION</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="inst in detail.installments" :key="inst.id"
+                          :class="{ 'sr--paid': inst.status === 'PAID', 'sr--overdue': inst.status === 'OVERDUE' }">
+                        <td class="st-label">{{ inst.monthNumber === 0 ? 'Versement initial' : `Mensualité ${inst.monthNumber}` }}</td>
+                        <td class="st-date">{{ formatDate(inst.dueDate) }}</td>
+                        <td class="ta-r st-amt">{{ fmtCFA(inst.amount) }}</td>
+                        <td class="ta-c">
+                          <span class="inst-bdg" :class="`inst-bdg--${inst.status.toLowerCase()}`">
+                            <svg v-if="inst.status==='PAID'"    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="10" height="10"><polyline points="20 6 9 17 4 12"/></svg>
+                            <svg v-else-if="inst.status==='OVERDUE'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="10" height="10"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            {{ { PAID:'Payé', PENDING:'À venir', OVERDUE:'En retard' }[inst.status] ?? inst.status }}
+                          </span>
+                        </td>
+                        <td class="ta-c">
+                          <button
+                            v-if="inst.status !== 'PAID' && isInstDue(inst.dueDate)"
+                            class="btn-pay-inst"
+                            :disabled="payingInstId === inst.id"
+                            @click="payInst(inst.id)"
+                            type="button"
+                          >
+                            <svg v-if="payingInstId !== inst.id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12">
+                              <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+                            </svg>
+                            <span v-else class="inst-spinner"/>
+                            {{ payingInstId === inst.id ? '…' : 'Payer' }}
+                          </button>
+                          <span v-else-if="inst.status !== 'PAID'" class="inst-future">—</span>
+                        </td>
+                      </tr>
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colspan="2" class="sf-lbl">Total</td>
+                        <td class="ta-r sf-amt">{{ fmtCFA(detail.installments.reduce((s,i)=>s+i.amount,0)) }}</td>
+                        <td colspan="2"></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
             </div>
 
             <!-- Pied modal -->
             <div class="modal-footer">
               <button class="btn-secondary" @click="detailOpen = false" type="button">Fermer</button>
-              <a
-                v-if="detail.contractPdfUrl"
-                :href="detail.contractPdfUrl"
-                target="_blank"
-                rel="noopener"
+              <button
+                v-if="detail.contractNumber"
                 class="btn-primary"
+                :disabled="pdfLoading"
+                @click="downloadPdf(detail.id)"
+                type="button"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                <svg v-if="!pdfLoading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                   <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
                 </svg>
-                Télécharger le contrat
-              </a>
+                <span v-if="pdfLoading" class="pdf-spinner"></span>
+                {{ pdfLoading ? 'Génération…' : 'Télécharger le contrat PDF' }}
+              </button>
             </div>
           </template>
         </div>
@@ -265,7 +419,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { clientService, type ClientContract, type ClientContractDetail } from '@/services/client.service';
+import api from '@/services/api';
+
+const route  = useRoute();
+const router = useRouter();
 
 // ── État ─────────────────────────────────────────────────────────────────────
 const contracts   = ref<ClientContract[]>([]);
@@ -279,15 +438,20 @@ const totalPages  = ref(1);
 const detailOpen    = ref(false);
 const detailLoading = ref(false);
 const detail        = ref<ClientContractDetail | null>(null);
+const pdfLoading    = ref(false);
+
+// ── Paiement mensualité ───────────────────────────────────────────────────────
+const payingInstId  = ref<string | null>(null);
+const paySuccessMsg = ref('');
 
 const LIMIT = 9;
 
 const STATUS_FILTERS = [
-  { label: 'Tous',      value: '' },
-  { label: 'Actifs',    value: 'ACTIVE' },
-  { label: 'En attente', value: 'PENDING_PAYMENT' },
-  { label: 'Expirés',   value: 'EXPIRED' },
-  { label: 'Annulés',   value: 'CANCELLED' },
+  { label: 'Tous',       value: '' },
+  { label: 'Actifs',     value: 'ACTIVE' },
+  { label: 'En attente', value: 'PENDING' },
+  { label: 'Expirés',    value: 'EXPIRED' },
+  { label: 'Annulés',    value: 'CANCELLED' },
 ];
 
 const pageNumbers = computed(() => {
@@ -343,9 +507,75 @@ const openDetail = async (id: string) => {
   }
 };
 
-onMounted(load);
+onMounted(() => {
+  load();
+  // Retour Wave après paiement d'une mensualité (mode production uniquement)
+  const instPaye = route.query.inst_paye as string | undefined;
+  if (instPaye) {
+    paySuccessMsg.value = '✅ Paiement confirmé ! Votre mensualité a été enregistrée.';
+    setTimeout(() => { paySuccessMsg.value = ''; }, 6000);
+    router.replace({ query: {} });
+  }
+  const instErreur = route.query.inst_erreur as string | undefined;
+  if (instErreur) {
+    error.value = 'Le paiement a échoué ou a été annulé. Veuillez réessayer.';
+    router.replace({ query: {} });
+  }
+});
+
+// ── Téléchargement PDF ───────────────────────────────────────────────────────
+const downloadPdf = async (id: string) => {
+  pdfLoading.value = true;
+  try {
+    const blob = await api.get(`/subscriptions/${id}/contract-pdf`, { responseType: 'blob' }) as unknown as Blob;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `contrat-${detail.value?.contractNumber ?? id}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch {
+    alert('Impossible de générer le contrat PDF. Veuillez réessayer.');
+  } finally {
+    pdfLoading.value = false;
+  }
+};
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+const fmtCFA = (n: number | null | undefined) =>
+  n ? new Intl.NumberFormat('fr-FR').format(n) + ' FCFA' : '—';
+
+// Bouton Payer visible si l'échéance est dans <= 3 jours ou dépassée
+const isInstDue = (dueDate: string): boolean => {
+  const due  = new Date(dueDate).getTime();
+  const now  = Date.now();
+  const diff = due - now;
+  return diff <= 3 * 24 * 60 * 60 * 1000; // due dans <= 3 jours ou déjà passée
+};
+
+const payInst = async (instId: string) => {
+  payingInstId.value = instId;
+  try {
+    const res = await clientService.testConfirmInstallment(instId);
+    paySuccessMsg.value = `✅ ${res.data.label} (contrat ${res.data.contractNumber}) payé avec succès !`;
+    setTimeout(() => { paySuccessMsg.value = ''; }, 6000);
+    // Recharger le détail pour mettre à jour le statut dans le tableau
+    if (detail.value) {
+      const refreshed = await clientService.getContractDetail(detail.value.id);
+      detail.value = refreshed.data;
+    }
+  } catch (e: any) {
+    alert(e?.response?.data?.message ?? e?.message ?? 'Impossible de confirmer le paiement. Réessayez.');
+  } finally {
+    payingInstId.value = null;
+  }
+};
+
+const schedProgress = (installments: any[]) => {
+  if (!installments?.length) return 0;
+  return Math.round((installments.filter(i => i.status === 'PAID').length / installments.length) * 100);
+};
+
 const formatDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
@@ -364,6 +594,19 @@ const CONTRACT_STATUS: Record<string, { label: string; cls: string }> = {
   CANCELLED:              { label: 'Annulé',       cls: 'status--error'   },
   NOT_ELIGIBLE:           { label: 'Non éligible', cls: 'status--error'   },
   DRAFT:                  { label: 'Brouillon',    cls: 'status--neutral' },
+};
+
+// Vérifie si les garanties sont au format catégories (avec code/items) ou ancien format (label/included)
+const isCategoryFormat = (guarantees: any[]): boolean =>
+  Array.isArray(guarantees) && guarantees.length > 0 && 'items' in (guarantees[0] ?? {});
+
+const personTypeLabel = (type: string) => {
+  if (type?.startsWith('enfant_supp_')) return 'Enfant supplémentaire';
+  const map: Record<string, string> = {
+    principal: 'Assuré principal', conjoint: 'Conjoint(e)',
+    enfant: 'Enfant', parent: 'Parent', autre: 'Autre',
+  };
+  return map[type] ?? type;
 };
 
 const statusLabel = (s: string, contractNumber?: string | null) => {
@@ -814,6 +1057,81 @@ const statusClass = (s: string, contractNumber?: string | null) => {
   border-bottom: 1px solid var(--color-border);
 }
 
+/* Garanties format catégories avec sous-numéros */
+.guarantees-cat-list { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.gcat-row {
+  border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4); background: var(--color-bg);
+}
+
+.gcat-head {
+  display: flex; align-items: center; gap: var(--space-2);
+  flex-wrap: wrap; margin-bottom: var(--space-2);
+}
+
+.gcat-subnum {
+  font-family: monospace; font-size: 10px; font-weight: var(--font-bold);
+  color: #004B9C; background: rgba(0,75,156,0.1);
+  padding: 2px 8px; border-radius: 999px;
+  border: 1px solid rgba(0,75,156,0.2); white-space: nowrap;
+}
+
+.gcat-name {
+  font-size: var(--text-sm); font-weight: var(--font-semibold);
+  color: var(--color-text); flex: 1;
+}
+
+.gcat-rate {
+  font-size: 10px; font-weight: var(--font-bold);
+  color: #059669; background: rgba(16,185,129,0.1);
+  padding: 2px 8px; border-radius: 999px;
+}
+
+.gcat-items { display: flex; flex-wrap: wrap; gap: 4px; }
+.gcat-item {
+  font-size: 10px; color: var(--color-text-secondary);
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  padding: 1px 8px; border-radius: 999px;
+}
+
+/* Personnes assurées */
+.insured-list { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.insured-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+}
+
+.insured-item-head {
+  display: flex; align-items: center; gap: var(--space-2);
+  flex-wrap: wrap; margin-bottom: 4px;
+}
+
+.insured-type-badge {
+  font-size: 10px; font-weight: var(--font-semibold);
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(0,75,156,0.1); color: #004B9C;
+}
+
+.insured-name {
+  font-size: var(--text-sm); font-weight: var(--font-semibold);
+  color: var(--color-text); flex: 1;
+}
+
+.insured-subpolice {
+  font-size: 10px; font-weight: var(--font-bold);
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(16,185,129,0.1); color: #059669;
+  border: 1px solid rgba(16,185,129,0.3); font-family: monospace;
+}
+
+.insured-details {
+  font-size: var(--text-xs); color: var(--color-text-secondary);
+}
+
 .guarantees-list { display: flex; flex-direction: column; gap: var(--space-2); }
 
 .guarantee-item {
@@ -843,6 +1161,105 @@ const statusClass = (s: string, contractNumber?: string | null) => {
   border-top: 1px solid var(--color-border);
 }
 
+/* ══ ÉCHÉANCIER dans la modale ════════════════════════════════════════════ */
+.sched-title { display: flex; align-items: center; gap: 6px; }
+
+.sched-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.sched-tile {
+  background: var(--color-bg, #f9fafb);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.sched-tile-lbl {
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .07em;
+  color: var(--color-text-secondary);
+}
+.sched-tile-val {
+  font-size: 14px; font-weight: 700;
+  color: var(--color-text);
+}
+.sched-tile-val em {
+  font-style: normal; font-size: 11px; font-weight: 500;
+  color: var(--color-text-secondary); margin-left: 3px;
+}
+
+.sched-progress-wrap {
+  display: flex; align-items: center;
+  gap: 10px; margin-bottom: 12px;
+}
+.sched-progress-bar {
+  flex: 1; height: 7px;
+  background: var(--color-border); border-radius: 4px; overflow: hidden;
+}
+.sched-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #004B9C, #51AEE2);
+  border-radius: 4px; transition: width .4s ease;
+}
+.sched-progress-lbl {
+  font-size: 11px; color: var(--color-text-secondary);
+  white-space: nowrap; flex-shrink: 0;
+}
+
+.sched-table-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+}
+.sched-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+.sched-table thead th {
+  background: #f8fafc;
+  color: var(--color-text-secondary);
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .06em;
+  padding: 10px 12px; text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+.sched-table tbody tr {
+  border-bottom: 1px solid #f3f4f6;
+  transition: background .12s;
+}
+.sched-table tbody tr:last-child { border-bottom: none; }
+.sched-table tbody tr:hover { background: #f8fafc; }
+.sched-table td { padding: 11px 12px; vertical-align: middle; }
+
+.st-label { font-weight: 600; color: var(--color-primary, #004B9C); }
+.st-date  { color: var(--color-text-secondary); font-size: 12px; }
+.st-amt   { font-weight: 700; color: var(--color-text); }
+.ta-r { text-align: right; }
+.ta-c { text-align: center; }
+
+.sr--paid    { background: #f0fdf4; }
+.sr--paid:hover { background: #dcfce7 !important; }
+.sr--overdue { background: #fff7ed; }
+
+.inst-bdg {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.inst-bdg--paid    { background: #d1fae5; color: #065f46; }
+.inst-bdg--pending { background: #fef3c7; color: #92400e; }
+.inst-bdg--overdue { background: #fee2e2; color: #991b1b; }
+
+.sched-table tfoot td {
+  padding: 10px 12px;
+  border-top: 2px solid var(--color-border);
+  background: #f8fafc;
+}
+.sf-lbl { font-weight: 700; color: var(--color-text); }
+.sf-amt { font-weight: 700; font-size: 14px; color: var(--color-primary, #004B9C); }
+
 /* ── Modal transition ─────────────────────────────────────────────── */
 .modal-enter-active, .modal-leave-active { transition: opacity 200ms ease; }
 .modal-enter-from, .modal-leave-to { opacity: 0; }
@@ -858,6 +1275,88 @@ const statusClass = (s: string, contractNumber?: string | null) => {
   to { transform: rotate(360deg); }
 }
 
+/* PDF spinner inline */
+.pdf-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* ── Bouton paiement mensualité ───────────────────────────────────── */
+.btn-pay-inst {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  background: #004B9C;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btn-pay-inst:hover:not(:disabled) {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+.btn-pay-inst:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Spinner inline pour le bouton paiement */
+.inst-spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* Tiret pour les mensualités futures (pas encore dues) */
+.inst-future {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+/* ── Toast paiement ────────────────────────────────────────────────── */
+.pay-toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #065f46;
+  color: white;
+  padding: 13px 22px;
+  border-radius: 50px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  white-space: nowrap;
+}
+
+.toast-enter-active, .toast-leave-active {
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.toast-enter-from, .toast-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(16px) scale(0.92);
+}
+
 @media (max-width: 900px) {
   .contracts-grid { grid-template-columns: repeat(2, 1fr); }
 }
@@ -866,5 +1365,6 @@ const statusClass = (s: string, contractNumber?: string | null) => {
   .contracts-grid { grid-template-columns: 1fr; }
   .detail-row     { grid-template-columns: 1fr; }
   .filter-tabs    { flex-wrap: wrap; }
+  .pay-toast      { font-size: 12px; padding: 11px 16px; }
 }
 </style>
