@@ -32,6 +32,7 @@ import {
   updatePartner,
   togglePartnerStatus,
   deletePartner,
+  setPartnerPassword,
   getReportsOverview,
   listAdminUsers,
   createAdminUser,
@@ -108,7 +109,8 @@ router.get('/partners/:id',       getPartner);
 router.post('/partners',          createPartner);
 router.put('/partners/:id',       updatePartner);
 router.patch('/partners/:id/toggle', togglePartnerStatus);
-router.delete('/partners/:id',    deletePartner);
+router.delete('/partners/:id',             deletePartner);
+router.post('/partners/:id/set-password',  setPartnerPassword);
 
 // ── Rapports ───────────────────────────────────────────────────────────────────
 router.get('/reports/overview', getReportsOverview);

@@ -7,6 +7,7 @@ import subscriptionsRoutes from '../modules/subscriptions/subscriptions.routes';
 import clientRoutes from '../modules/client/client.routes';
 import gestionnaireRoutes from '../modules/gestionnaire/gestionnaire.routes';
 import partenaireRoutes from '../modules/partenaire/partenaire.routes';
+import distributeurRoutes from '../modules/distributeur/distributeur.routes';
 
 const router = Router();
 
@@ -33,5 +34,8 @@ router.use('/gestionnaire', gestionnaireRoutes);
 
 // ── Portail Partenaire externe (RelaxSanté) ───────────────────────────────────
 router.use('/partenaire', partenaireRoutes);
+
+// ── Portail Distributeur ──────────────────────────────────────────────────────
+router.use('/distributeur', distributeurRoutes);
 
 export default router;

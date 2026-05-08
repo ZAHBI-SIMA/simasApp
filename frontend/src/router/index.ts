@@ -108,6 +108,19 @@ const router = createRouter({
       ],
     },
 
+    // ── Portail Distributeur ─────────────────────────────────────────────────
+    {
+      path: '/distributeur',
+      component: () => import('@/layouts/DistributeurLayout.vue'),
+      meta: { requiresAuth: true, requiresDistributeur: true },
+      children: [
+        { path: '', redirect: { name: 'DistributeurDashboard' } },
+        { path: 'dashboard', name: 'DistributeurDashboard', component: () => import('@/views/distributeur/DashboardView.vue') },
+        { path: 'contrats',  name: 'DistributeurContrats',  component: () => import('@/views/distributeur/ContratsView.vue') },
+        { path: 'clients',   name: 'DistributeurClients',   component: () => import('@/views/distributeur/ClientsView.vue') },
+      ],
+    },
+
     // ── Erreurs ──────────────────────────────────────────────────────────────
     { path: '/403', name: 'Forbidden', component: () => import('@/views/errors/ForbiddenView.vue') },
     { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/errors/NotFoundView.vue') },
@@ -126,11 +139,13 @@ router.beforeEach((to) => {
   if (to.meta.requiresAdmin && auth.isAuthenticated && !auth.isAdmin) return '/403';
   if (to.meta.requiresGestionnaire && auth.isAuthenticated && !auth.isGestionnaire) return '/403';
   if (to.meta.requiresPartenaire && auth.isAuthenticated && !auth.isPartenaire) return '/403';
+  if (to.meta.requiresDistributeur && auth.isAuthenticated && !auth.isDistributeur) return '/403';
 
   if (to.meta.guest && auth.isAuthenticated) {
     if (auth.isAdmin) return '/admin/dashboard';
     if (auth.isGestionnaire) return '/gestionnaire/dashboard';
     if (auth.isPartenaire) return '/partenaire/dashboard';
+    if (auth.isDistributeur) return '/distributeur/dashboard';
     return '/client/dashboard';
   }
 

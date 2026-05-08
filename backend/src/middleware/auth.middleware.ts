@@ -76,3 +76,13 @@ export const requirePartenaire = (req: AuthRequest, _res: Response, next: NextFu
   }
   next();
 };
+
+/**
+ * Guard spécifique partenaire distributeur.
+ */
+export const requireDistributeur = (req: AuthRequest, _res: Response, next: NextFunction): void => {
+  if (!req.user || req.user.type !== 'distributeur') {
+    throw AppError.forbidden('Accès réservé aux partenaires distributeurs');
+  }
+  next();
+};

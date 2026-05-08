@@ -194,8 +194,15 @@ const handleLogin = async () => {
       password: form.password,
     });
 
-    authStore.setPartenaireSession({ token: res.data.token, user: res.data.user });
-    router.push('/partenaire/dashboard');
+    const { token, user } = res.data;
+    // Différencier partenaire gestion (companyName) vs distributeur (name + code)
+    if ('code' in user) {
+      authStore.setDistributeurSession({ token, user });
+      router.push('/distributeur/dashboard');
+    } else {
+      authStore.setPartenaireSession({ token, user });
+      router.push('/partenaire/dashboard');
+    }
   } catch (err: any) {
     globalError.value = err.message || 'Email ou mot de passe incorrect';
   } finally {

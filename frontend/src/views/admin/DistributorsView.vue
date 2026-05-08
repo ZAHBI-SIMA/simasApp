@@ -105,6 +105,12 @@
                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                   </svg>
                 </button>
+                <button class="btn-action btn-action--key" title="Définir le mot de passe" @click="openPasswordModal(p)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                </button>
                 <button class="btn-action" :title="p.status === 'ACTIVE' ? 'Désactiver' : 'Activer'"
                   @click="toggleStatus(p)"
                   :class="{ 'btn-action--danger': p.status === 'ACTIVE' }">
@@ -236,6 +242,40 @@
       </div>
     </Transition>
 
+    <!-- MODAL Mot de passe distributeur -->
+    <Transition name="modal">
+      <div v-if="passwordTarget" class="modal-overlay" @click.self="closePasswordModal"
+        role="dialog" aria-modal="true" aria-labelledby="modal-pwd-title">
+        <div class="modal modal--confirm">
+          <header class="modal-header">
+            <h3 id="modal-pwd-title">Accès distributeur — {{ passwordTarget.name }}</h3>
+            <button class="modal-close" @click="closePasswordModal" type="button" aria-label="Fermer">✕</button>
+          </header>
+          <form @submit.prevent="doSetPassword" class="modal-form">
+            <p class="pwd-hint">Définissez un mot de passe pour permettre à ce distributeur de se connecter via l'espace partenaire.</p>
+            <div class="form-group">
+              <label class="form-label">Nouveau mot de passe <span class="req">*</span></label>
+              <input v-model="passwordForm.password" type="password" class="form-input"
+                required minlength="6" placeholder="Minimum 6 caractères" autocomplete="new-password" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Confirmer le mot de passe <span class="req">*</span></label>
+              <input v-model="passwordForm.confirm" type="password" class="form-input"
+                required minlength="6" placeholder="Répétez le mot de passe" autocomplete="new-password" />
+            </div>
+            <p v-if="passwordError" class="form-error" role="alert">{{ passwordError }}</p>
+            <p v-if="passwordSuccess" class="form-success" role="status">{{ passwordSuccess }}</p>
+            <div class="modal-actions">
+              <button type="button" class="btn-cancel" @click="closePasswordModal">Annuler</button>
+              <button type="submit" class="btn-submit" :disabled="passwordSaving">
+                {{ passwordSaving ? 'Enregistrement…' : 'Définir le mot de passe' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Transition>
+
     <!-- MODAL Confirmation suppression -->
     <Transition name="modal">
       <div v-if="deleteTarget" class="modal-overlay" @click.self="deleteTarget = null"
@@ -283,7 +323,12 @@ const search    = ref('');
 const filterStatus = ref('');
 const showModal = ref(false);
 const editing   = ref<Partner | null>(null);
-const deleteTarget = ref<Partner | null>(null);
+const deleteTarget  = ref<Partner | null>(null);
+const passwordTarget  = ref<Partner | null>(null);
+const passwordSaving  = ref(false);
+const passwordError   = ref('');
+const passwordSuccess = ref('');
+const passwordForm = ref({ password: '', confirm: '' });
 const formError = ref('');
 
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -406,6 +451,39 @@ const doDelete = async () => {
   } catch (err: any) {
     formError.value = err.message;
   } finally { saving.value = false; }
+};
+
+const openPasswordModal = (p: Partner) => {
+  passwordTarget.value = p;
+  passwordForm.value = { password: '', confirm: '' };
+  passwordError.value = '';
+  passwordSuccess.value = '';
+};
+
+const closePasswordModal = () => {
+  passwordTarget.value = null;
+  passwordError.value = '';
+  passwordSuccess.value = '';
+};
+
+const doSetPassword = async () => {
+  if (!passwordTarget.value) return;
+  passwordError.value = '';
+  passwordSuccess.value = '';
+  if (passwordForm.value.password !== passwordForm.value.confirm) {
+    passwordError.value = 'Les mots de passe ne correspondent pas.';
+    return;
+  }
+  passwordSaving.value = true;
+  try {
+    await adminService.setPartnerPassword(passwordTarget.value.id, passwordForm.value.password);
+    passwordSuccess.value = 'Mot de passe défini — accès distributeur activé.';
+    passwordForm.value = { password: '', confirm: '' };
+  } catch (err: any) {
+    passwordError.value = err.response?.data?.message ?? err.message ?? 'Une erreur est survenue';
+  } finally {
+    passwordSaving.value = false;
+  }
 };
 
 // ── Export ────────────────────────────────────────────────────────────────────

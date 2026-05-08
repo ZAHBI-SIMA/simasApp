@@ -526,6 +526,10 @@ export const adminService = {
     return api.delete(`/admin/partners/${id}`);
   },
 
+  setPartnerPassword(id: string, password: string): Promise<ApiResponse<{ id: string; name: string; email: string; type: string; isActive: boolean }>> {
+    return api.post(`/admin/partners/${id}/set-password`, { password });
+  },
+
   // Rapports
   getReportsOverview(): Promise<ApiResponse<unknown>> {
     return api.get('/admin/reports/overview');

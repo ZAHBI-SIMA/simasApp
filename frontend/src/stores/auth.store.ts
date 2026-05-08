@@ -33,7 +33,17 @@ interface PartenaireUser {
   isActive: boolean;
 }
 
-type UserType = 'client' | 'admin' | 'gestionnaire' | 'partenaire';
+interface DistributeurUser {
+  id: string;
+  name: string;
+  code: string;
+  email: string | null;
+  phone?: string | null;
+  contactName?: string | null;
+  isActive: boolean;
+}
+
+type UserType = 'client' | 'admin' | 'gestionnaire' | 'partenaire' | 'distributeur';
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null);
@@ -42,6 +52,7 @@ export const useAuthStore = defineStore('auth', () => {
   const adminUser = ref<AdminUser | null>(null);
   const gestionnaireUser = ref<GestionnaireUser | null>(null);
   const partenaireUser = ref<PartenaireUser | null>(null);
+  const distributeurUser = ref<DistributeurUser | null>(null);
 
   // ── Getters ──────────────────────────────────────────────────────────────
   const isAuthenticated = computed(() => !!token.value);
@@ -49,12 +60,14 @@ export const useAuthStore = defineStore('auth', () => {
   const isAdmin = computed(() => userType.value === 'admin');
   const isGestionnaire = computed(() => userType.value === 'gestionnaire');
   const isPartenaire = computed(() => userType.value === 'partenaire');
+  const isDistributeur = computed(() => userType.value === 'distributeur');
 
   const user = computed(() => {
     if (userType.value === 'client') return clientUser.value;
     if (userType.value === 'admin') return adminUser.value;
     if (userType.value === 'gestionnaire') return gestionnaireUser.value;
     if (userType.value === 'partenaire') return partenaireUser.value;
+    if (userType.value === 'distributeur') return distributeurUser.value;
     return null;
   });
 
@@ -66,6 +79,7 @@ export const useAuthStore = defineStore('auth', () => {
     adminUser.value = null;
     gestionnaireUser.value = null;
     partenaireUser.value = null;
+    distributeurUser.value = null;
   };
 
   const setAdminSession = (data: { token: string; user: AdminUser }) => {
@@ -75,6 +89,7 @@ export const useAuthStore = defineStore('auth', () => {
     clientUser.value = null;
     gestionnaireUser.value = null;
     partenaireUser.value = null;
+    distributeurUser.value = null;
   };
 
   const setGestionnaireSession = (data: { token: string; user: GestionnaireUser }) => {
@@ -84,6 +99,7 @@ export const useAuthStore = defineStore('auth', () => {
     clientUser.value = null;
     adminUser.value = null;
     partenaireUser.value = null;
+    distributeurUser.value = null;
   };
 
   const setPartenaireSession = (data: { token: string; user: PartenaireUser }) => {
@@ -93,6 +109,17 @@ export const useAuthStore = defineStore('auth', () => {
     clientUser.value = null;
     adminUser.value = null;
     gestionnaireUser.value = null;
+    distributeurUser.value = null;
+  };
+
+  const setDistributeurSession = (data: { token: string; user: DistributeurUser }) => {
+    token.value = data.token;
+    userType.value = 'distributeur';
+    distributeurUser.value = data.user;
+    clientUser.value = null;
+    adminUser.value = null;
+    gestionnaireUser.value = null;
+    partenaireUser.value = null;
   };
 
   const logout = () => {
@@ -102,6 +129,7 @@ export const useAuthStore = defineStore('auth', () => {
     adminUser.value = null;
     gestionnaireUser.value = null;
     partenaireUser.value = null;
+    distributeurUser.value = null;
   };
 
   return {
@@ -111,16 +139,19 @@ export const useAuthStore = defineStore('auth', () => {
     adminUser,
     gestionnaireUser,
     partenaireUser,
+    distributeurUser,
     isAuthenticated,
     isClient,
     isAdmin,
     isGestionnaire,
     isPartenaire,
+    isDistributeur,
     user,
     setClientSession,
     setAdminSession,
     setGestionnaireSession,
     setPartenaireSession,
+    setDistributeurSession,
     logout,
   };
 });

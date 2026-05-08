@@ -157,31 +157,43 @@ export const loginGestionnaire = async ({ email, password }: LoginInput) => {
   return { token, user: adminWithoutPassword };
 };
 
-// ── Partenaire Auth (portail RelaxSanté externe) ────────────────────────────
+// ── Partenaire Auth (portail RelaxSanté externe + distributeurs) ─────────────
+// Tente HealthPartner d'abord (partenaire gestion), puis Partner distributeur.
 
 export const loginPartenaire = async ({ email, password }: LoginInput) => {
-  const partner = await prisma.healthPartner.findUnique({ where: { email } });
-
-  if (!partner || !partner.isActive) {
-    throw AppError.unauthorized('Email ou mot de passe incorrect');
+  // ── HealthPartner ──────────────────────────────────────────────────────────
+  const healthPartner = await prisma.healthPartner.findUnique({ where: { email } });
+  if (healthPartner) {
+    if (!healthPartner.isActive) throw AppError.unauthorized('Email ou mot de passe incorrect');
+    if (!(await bcrypt.compare(password, healthPartner.passwordHash)))
+      throw AppError.unauthorized('Email ou mot de passe incorrect');
+    await prisma.healthPartner.update({ where: { id: healthPartner.id }, data: { lastLoginAt: new Date() } });
+    const token = signToken(
+      { id: healthPartner.id, type: 'partenaire', role: 'partenaire' },
+      ENV.JWT_ADMIN_EXPIRES_IN
+    );
+    const { passwordHash: _, ...user } = healthPartner;
+    return { token, user };
   }
 
-  if (!(await bcrypt.compare(password, partner.passwordHash))) {
-    throw AppError.unauthorized('Email ou mot de passe incorrect');
-  }
-
-  await prisma.healthPartner.update({
-    where: { id: partner.id },
-    data: { lastLoginAt: new Date() },
+  // ── Partner distributeur ───────────────────────────────────────────────────
+  const distributor = await prisma.partner.findFirst({
+    where: { email, type: 'DISTRIBUTOR' },
   });
+  if (distributor && distributor.passwordHash) {
+    if (!distributor.isActive) throw AppError.unauthorized('Email ou mot de passe incorrect');
+    if (!(await bcrypt.compare(password, distributor.passwordHash)))
+      throw AppError.unauthorized('Email ou mot de passe incorrect');
+    await prisma.partner.update({ where: { id: distributor.id }, data: { lastLoginAt: new Date() } });
+    const token = signToken(
+      { id: distributor.id, type: 'distributeur', role: 'distributeur' },
+      ENV.JWT_ADMIN_EXPIRES_IN
+    );
+    const { passwordHash: _, ...user } = distributor;
+    return { token, user };
+  }
 
-  const token = signToken(
-    { id: partner.id, type: 'partenaire', role: 'partenaire' },
-    ENV.JWT_ADMIN_EXPIRES_IN
-  );
-
-  const { passwordHash: _, ...partnerWithoutPassword } = partner;
-  return { token, user: partnerWithoutPassword };
+  throw AppError.unauthorized('Email ou mot de passe incorrect');
 };
 
 // ── Firebase Auth (Google + Email/Password) ─────────────────────────────────

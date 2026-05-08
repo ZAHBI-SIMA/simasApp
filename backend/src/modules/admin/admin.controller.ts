@@ -936,6 +936,23 @@ export const deletePartner = asyncHandler(async (req: Request, res: Response) =>
   sendSuccess(res, null, 'Partenaire supprimé');
 });
 
+export const setPartnerPassword = asyncHandler(async (req: Request, res: Response) => {
+  const { password } = req.body;
+  if (!password || password.length < 6) throw AppError.badRequest('Mot de passe requis (6 caractères minimum)');
+
+  const partner = await prisma.partner.findUnique({ where: { id: req.params.id as string } });
+  if (!partner) throw AppError.notFound('Partenaire introuvable');
+  if (!partner.email) throw AppError.badRequest('Ce partenaire n\'a pas d\'adresse e-mail — impossible de créer un accès');
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const updated = await prisma.partner.update({
+    where: { id: req.params.id as string },
+    data: { passwordHash, isActive: true },
+    select: { id: true, name: true, email: true, type: true, isActive: true },
+  });
+  sendSuccess(res, updated, 'Mot de passe défini — accès distributeur activé');
+});
+
 // ─────────────────────────────────────────────
 // RAPPORTS
 // ─────────────────────────────────────────────
