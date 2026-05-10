@@ -15,8 +15,8 @@
         </div>
         <h1 class="left-title">ESPACE<br>PARTENAIRE</h1>
         <p class="left-sub">
-          Portail dédié aux entreprises agréées<br>
-          pour l'émission des contrats RelaxSanté.
+          Portail dédié aux Partenaires agréées.<br>
+          
         </p>
         <div class="left-pills">
           <span class="pill">
@@ -59,7 +59,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
               <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
             </svg>
-            RelaxSanté — Espace Partenaire
+            Espace Partenaire
           </div>
           <h2 class="form-title">Connexion</h2>
           <p class="form-subtitle">Accès réservé aux entreprises partenaires agréées</p>
@@ -241,7 +241,7 @@ const handleLogin = async () => {
 .login-left::after  { width: 220px; height: 220px; top: 50px;     right: 10px; }
 
 .left-logo { z-index: 1; }
-.logo-img { height: 40px; width: auto; filter: brightness(0) invert(1); }
+.logo-img { height: 150px; width: auto; filter: brightness(0) invert(1); }
 
 .left-body {
   flex: 1;

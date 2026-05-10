@@ -10,9 +10,9 @@
 
       <!-- Contenu central -->
       <div class="left-body">
-        <h1 class="left-title">WELCOME<br>BACK</h1>
+        <h1 class="left-title">Bon retour !</h1>
         <p class="left-sub">
-          Bienvenue sur votre espace personnel SIMAS.<br>
+           Bienvenue sur votre espace personnel SIMAS.<br>
           Gérez vos contrats et sinistres en toute sécurité.
         </p>
         <div class="left-shield">🔐</div>
@@ -32,7 +32,7 @@
         <!-- En-tête -->
         <div class="form-header">
           <h2 class="form-title">Connexion</h2>
-          <p class="form-subtitle">Email (admin) ou téléphone (client)</p>
+          <p class="form-subtitle"> téléphone </p>
         </div>
 
         <!-- Formulaire -->
