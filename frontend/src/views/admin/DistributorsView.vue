@@ -99,6 +99,12 @@
             </td>
             <td class="cell-actions">
               <div class="actions-group">
+                <button class="btn-action btn-action--detail" title="Voir les détails" @click="openDetail(p)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
                 <button class="btn-action" title="Modifier" @click="openModal(p)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
@@ -229,6 +235,37 @@
                 placeholder="Zone de couverture, spécialité…"></textarea>
             </div>
 
+            <div class="form-group" v-if="!editing">
+              <label class="form-label">Mot de passe provisoire <span style="color:var(--color-text-muted);font-weight:400;">(optionnel)</span></label>
+              <div style="position:relative;display:flex;align-items:center;">
+                <input
+                  v-model="form.temporaryPassword"
+                  :type="showTempPassword ? 'text' : 'password'"
+                  class="form-input"
+                  placeholder="Laisser vide si non défini maintenant"
+                  autocomplete="new-password"
+                  style="padding-right:40px;width:100%;"
+                />
+                <button
+                  type="button"
+                  @click="showTempPassword = !showTempPassword"
+                  aria-label="Afficher/Masquer le mot de passe"
+                  style="position:absolute;right:10px;background:none;border:none;cursor:pointer;color:var(--color-text-muted);display:flex;align-items:center;padding:0;"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                    <template v-if="!showTempPassword">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </template>
+                    <template v-else>
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                      <line x1="1" y1="1" x2="23" y2="23"/>
+                    </template>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
             <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
 
             <div class="modal-actions">
@@ -276,6 +313,129 @@
       </div>
     </Transition>
 
+    <!-- ── TIROIR DÉTAIL DISTRIBUTEUR ────────────────────────────────────── -->
+    <Transition name="drawer">
+      <div v-if="detailPartner" class="drawer-overlay" @click.self="closeDetail">
+        <aside class="drawer" role="dialog" aria-modal="true">
+          <header class="drawer-header">
+            <div class="drawer-header-info">
+              <span class="drawer-badge">{{ detailPartner.code }}</span>
+              <h2 class="drawer-title">{{ detailPartner.name }}</h2>
+            </div>
+            <button class="modal-close" @click="closeDetail" aria-label="Fermer">✕</button>
+          </header>
+
+          <!-- Tabs -->
+          <div class="drawer-tabs">
+            <button class="drawer-tab" :class="{ 'drawer-tab--active': detailTab === 'info' }"
+              @click="detailTab = 'info'" type="button">Informations</button>
+            <button class="drawer-tab" :class="{ 'drawer-tab--active': detailTab === 'products' }"
+              @click="detailTab = 'products'" type="button">
+              Produits &amp; Accès
+              <span class="tab-count">{{ detailAccesses.length }}</span>
+            </button>
+          </div>
+
+          <div class="drawer-body" v-if="!detailLoading">
+
+            <!-- TAB : Informations -->
+            <div v-if="detailTab === 'info'" class="drawer-section">
+              <div class="info-grid">
+                <div class="info-row"><span class="info-label">Statut</span>
+                  <span class="status-badge" :class="`status-badge--${detailPartner.status.toLowerCase()}`">{{ statusLabel(detailPartner.status) }}</span>
+                </div>
+                <div class="info-row" v-if="detailPartner.contactName"><span class="info-label">Contact</span><span>{{ detailPartner.contactName }}</span></div>
+                <div class="info-row" v-if="detailPartner.phone"><span class="info-label">Téléphone</span><span>{{ detailPartner.phone }}</span></div>
+                <div class="info-row" v-if="detailPartner.email"><span class="info-label">Email</span><span>{{ detailPartner.email }}</span></div>
+                <div class="info-row" v-if="detailPartner.city"><span class="info-label">Ville</span><span>{{ detailPartner.city }}</span></div>
+                <div class="info-row" v-if="detailPartner.address"><span class="info-label">Adresse</span><span>{{ detailPartner.address }}</span></div>
+                <div class="info-row" v-if="detailPartner.commission"><span class="info-label">Commission globale</span>
+                  <span class="badge-commission">{{ detailPartner.commission }}%</span>
+                </div>
+                <div class="info-row"><span class="info-label">Créé le</span><span>{{ fmtDate(detailPartner.createdAt) }}</span></div>
+              </div>
+              <div class="info-desc" v-if="detailPartner.description">
+                <p class="info-label" style="margin-bottom:6px;">Description</p>
+                <p>{{ detailPartner.description }}</p>
+              </div>
+            </div>
+
+            <!-- TAB : Produits & Accès -->
+            <div v-else-if="detailTab === 'products'" class="drawer-section">
+
+              <!-- Ajouter un produit -->
+              <div class="add-access-box" v-if="availableProducts.length > 0">
+                <p class="add-access-title">Activer un produit</p>
+                <div class="add-access-row">
+                  <select v-model="addProductId" class="form-select-sm">
+                    <option value="">— Choisir un produit —</option>
+                    <option v-for="prod in availableProducts" :key="prod.id" :value="prod.id">{{ prod.name }}</option>
+                  </select>
+                  <input v-model="addCommission" type="number" min="0" max="100" step="0.1"
+                    class="form-input-sm" placeholder="Comm. %" />
+                  <button class="btn-access-add" :disabled="!addProductId || addingAccess" @click="doAddAccess" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+                      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    {{ addingAccess ? '…' : 'Activer' }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Aucun produit disponible -->
+              <p v-else-if="availableProducts.length === 0 && allProducts.length > 0"
+                class="no-more-products">✓ Tous les produits sont déjà activés</p>
+
+              <!-- Liste des accès -->
+              <div v-if="detailAccesses.length === 0" class="empty-accesses">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="32" height="32">
+                  <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                </svg>
+                <p>Aucun produit activé</p>
+              </div>
+
+              <div v-else class="accesses-list">
+                <div v-for="access in detailAccesses" :key="access.productId" class="access-item">
+                  <div class="access-info">
+                    <span class="access-product-name">{{ access.product.name }}</span>
+                    <span class="access-category">{{ access.product.category }}</span>
+                  </div>
+                  <div class="access-commission">
+                    <input
+                      v-model="editCommissions[access.productId]"
+                      type="number" min="0" max="100" step="0.1"
+                      class="form-input-sm commission-input"
+                      placeholder="Comm. %"
+                    />
+                    <button class="btn-access-save" type="button"
+                      :disabled="updatingId === access.productId"
+                      @click="doUpdateCommission(access.productId)"
+                      title="Enregistrer la commission">
+                      <svg v-if="updatingId !== access.productId" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                      <span v-else style="font-size:10px;">…</span>
+                    </button>
+                    <button class="btn-access-remove" type="button"
+                      @click="doRemoveAccess(access.productId)" title="Révoquer l'accès">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div v-else class="drawer-loading">
+            <div class="loader-spin"></div><span>Chargement…</span>
+          </div>
+        </aside>
+      </div>
+    </Transition>
+
     <!-- MODAL Confirmation suppression -->
     <Transition name="modal">
       <div v-if="deleteTarget" class="modal-overlay" @click.self="deleteTarget = null"
@@ -304,7 +464,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { adminService, type Partner, type PartnerStatus } from '@/services/admin.service';
+import { adminService, type Partner, type PartnerStatus, type ProductAccess, type Product } from '@/services/admin.service';
 import { useExportExcel } from '@/composables/useExportExcel';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -330,6 +490,7 @@ const passwordError   = ref('');
 const passwordSuccess = ref('');
 const passwordForm = ref({ password: '', confirm: '' });
 const formError = ref('');
+const showTempPassword = ref(false);
 
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 const { exportData } = useExportExcel();
@@ -337,6 +498,7 @@ const { exportData } = useExportExcel();
 const form = ref({
   name: '', code: '', contactName: '', phone: '', email: '',
   city: '', address: '', description: '', commission: '',
+  temporaryPassword: '',
   status: 'ACTIVE' as PartnerStatus,
 });
 
@@ -378,17 +540,19 @@ const resetFilters = () => { search.value = ''; filterStatus.value = ''; load(1)
 const openModal = (partner?: Partner) => {
   editing.value = partner ?? null;
   formError.value = '';
+  showTempPassword.value = false;
   form.value = {
-    name:        partner?.name        ?? '',
-    code:        partner?.code        ?? '',
-    contactName: partner?.contactName ?? '',
-    phone:       partner?.phone       ?? '',
-    email:       partner?.email       ?? '',
-    city:        partner?.city        ?? '',
-    address:     partner?.address     ?? '',
-    description: partner?.description ?? '',
-    commission:  partner?.commission  ?? '',
-    status:      partner?.status      ?? 'ACTIVE',
+    name:              partner?.name        ?? '',
+    code:              partner?.code        ?? '',
+    contactName:       partner?.contactName ?? '',
+    phone:             partner?.phone       ?? '',
+    email:             partner?.email       ?? '',
+    city:              partner?.city        ?? '',
+    address:           partner?.address     ?? '',
+    description:       partner?.description ?? '',
+    commission:        partner?.commission  ?? '',
+    temporaryPassword: '',
+    status:            partner?.status      ?? 'ACTIVE',
   };
   showModal.value = true;
 };
@@ -416,13 +580,14 @@ const save = async () => {
         type: 'DISTRIBUTOR',
         name: form.value.name,
         code: form.value.code,
-        contactName: form.value.contactName || undefined,
-        phone: form.value.phone || undefined,
-        email: form.value.email || undefined,
-        city: form.value.city || undefined,
-        address: form.value.address || undefined,
-        description: form.value.description || undefined,
-        commission: form.value.commission ? parseFloat(form.value.commission) : undefined,
+        contactName:       form.value.contactName       || undefined,
+        phone:             form.value.phone             || undefined,
+        email:             form.value.email             || undefined,
+        city:              form.value.city              || undefined,
+        address:           form.value.address           || undefined,
+        description:       form.value.description       || undefined,
+        commission:        form.value.commission        ? parseFloat(form.value.commission) : undefined,
+        temporaryPassword: form.value.temporaryPassword || undefined,
       });
     }
     await load(editing.value ? page.value : 1);
@@ -486,6 +651,89 @@ const doSetPassword = async () => {
   }
 };
 
+// ── Tiroir Détail ─────────────────────────────────────────────────────────────
+const detailPartner   = ref<Partner | null>(null);
+const detailTab       = ref<'info' | 'products'>('info');
+const detailAccesses  = ref<ProductAccess[]>([]);
+const allProducts     = ref<Product[]>([]);
+const detailLoading   = ref(false);
+const addProductId    = ref('');
+const addCommission   = ref('');
+const addingAccess    = ref(false);
+const editCommissions = ref<Record<string, string>>({});
+const updatingId      = ref<string | null>(null);
+
+const openDetail = async (partner: Partner) => {
+  detailPartner.value = partner;
+  detailTab.value = 'info';
+  detailLoading.value = true;
+  addProductId.value = '';
+  addCommission.value = '';
+  editCommissions.value = {};
+  try {
+    const [accessRes, prodRes] = await Promise.all([
+      adminService.listPartnerProductAccesses(partner.id),
+      adminService.listProducts(),
+    ]);
+    detailAccesses.value = accessRes.data;
+    allProducts.value    = prodRes.data;
+    // Pré-remplir les champs commission éditable
+    accessRes.data.forEach(a => {
+      editCommissions.value[a.productId] = a.commissionRate ?? '';
+    });
+  } finally {
+    detailLoading.value = false;
+  }
+};
+
+const closeDetail = () => { detailPartner.value = null; };
+
+const availableProducts = computed(() => {
+  const assigned = new Set(detailAccesses.value.map(a => a.productId));
+  return allProducts.value.filter(p => !assigned.has(p.id));
+});
+
+const doAddAccess = async () => {
+  if (!detailPartner.value || !addProductId.value) return;
+  addingAccess.value = true;
+  try {
+    const res = await adminService.addPartnerProductAccess(detailPartner.value.id, {
+      productId:      addProductId.value,
+      commissionRate: addCommission.value ? parseFloat(addCommission.value) : undefined,
+    });
+    detailAccesses.value = [...detailAccesses.value, res.data];
+    editCommissions.value[res.data.productId] = res.data.commissionRate ?? '';
+    addProductId.value  = '';
+    addCommission.value = '';
+  } catch (e: any) { alert(e.response?.data?.message ?? e.message); }
+  finally { addingAccess.value = false; }
+};
+
+const doUpdateCommission = async (productId: string) => {
+  if (!detailPartner.value) return;
+  updatingId.value = productId;
+  try {
+    const val = editCommissions.value[productId];
+    const res = await adminService.updatePartnerProductAccess(detailPartner.value.id, productId, {
+      commissionRate: val !== '' ? parseFloat(val) : null,
+    });
+    const idx = detailAccesses.value.findIndex(a => a.productId === productId);
+    if (idx !== -1) detailAccesses.value[idx] = res.data;
+  } catch (e: any) { alert(e.response?.data?.message ?? e.message); }
+  finally { updatingId.value = null; }
+};
+
+const doRemoveAccess = async (productId: string) => {
+  if (!detailPartner.value || !confirm('Révoquer cet accès produit ?')) return;
+  try {
+    await adminService.removePartnerProductAccess(detailPartner.value.id, productId);
+    detailAccesses.value = detailAccesses.value.filter(a => a.productId !== productId);
+    delete editCommissions.value[productId];
+  } catch (e: any) { alert(e.response?.data?.message ?? e.message); }
+};
+
+const fmtDate = (d: string) => new Date(d).toLocaleDateString('fr-FR');
+
 // ── Export ────────────────────────────────────────────────────────────────────
 const exportExcel = () => {
   exportData(
@@ -506,4 +754,140 @@ onMounted(() => load(1));
 
 <style scoped>
 @import './partners-shared.css';
+
+/* ── Bouton détail ────────────────────────────────────────────── */
+.btn-action--detail { color: var(--color-primary); }
+.btn-action--detail:hover { background: rgba(37,99,235,0.1); }
+
+/* ── Tiroir ───────────────────────────────────────────────────── */
+.drawer-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(0,0,0,0.35);
+}
+.drawer {
+  position: fixed; right: 0; top: 0; bottom: 0;
+  width: min(520px, 100vw);
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+  box-shadow: -4px 0 24px rgba(0,0,0,0.12);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.drawer-enter-active, .drawer-leave-active { transition: transform 280ms ease, opacity 280ms ease; }
+.drawer-enter-from, .drawer-leave-to { transform: translateX(100%); opacity: 0; }
+
+.drawer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg); flex-shrink: 0;
+}
+.drawer-header-info { display: flex; align-items: center; gap: 10px; }
+.drawer-badge {
+  font-size: var(--text-xs); font-weight: var(--font-bold); font-family: monospace;
+  background: rgba(37,99,235,0.1); color: var(--color-primary);
+  padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid rgba(37,99,235,0.2);
+}
+.drawer-title { font-size: var(--text-lg); font-weight: var(--font-bold); color: var(--color-text); margin: 0; }
+
+.drawer-tabs {
+  display: flex; border-bottom: 1px solid var(--color-border);
+  padding: 0 24px; gap: 4px; flex-shrink: 0; background: var(--color-surface);
+}
+.drawer-tab {
+  padding: 12px 16px; font-size: var(--text-sm); font-weight: var(--font-medium);
+  color: var(--color-text-secondary); background: none; border: none;
+  border-bottom: 2px solid transparent; cursor: pointer; display: flex;
+  align-items: center; gap: 6px; font-family: inherit; margin-bottom: -1px;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+.drawer-tab--active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+.tab-count {
+  background: rgba(37,99,235,0.12); color: var(--color-primary);
+  font-size: var(--text-xs); font-weight: var(--font-bold);
+  padding: 1px 6px; border-radius: 999px;
+}
+
+.drawer-body { flex: 1; overflow-y: auto; padding: 24px; }
+.drawer-loading {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  gap: var(--space-3); color: var(--color-text-secondary);
+}
+.drawer-section { display: flex; flex-direction: column; gap: 20px; }
+
+/* Infos */
+.info-grid { display: flex; flex-direction: column; gap: 0; }
+.info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-sm); color: var(--color-text);
+  gap: 12px;
+}
+.info-row:last-child { border-bottom: none; }
+.info-label { color: var(--color-text-secondary); font-weight: var(--font-medium); flex-shrink: 0; }
+.info-desc { font-size: var(--text-sm); color: var(--color-text-secondary); line-height: 1.6; }
+
+/* Produits */
+.add-access-box {
+  background: var(--color-bg); border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg); padding: 16px; display: flex;
+  flex-direction: column; gap: 10px;
+}
+.add-access-title { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); margin: 0; }
+.add-access-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.form-select-sm {
+  flex: 1; min-width: 160px; padding: 7px 10px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  font-size: var(--text-sm); font-family: inherit; background: var(--color-surface);
+  color: var(--color-text);
+}
+.form-input-sm {
+  width: 90px; padding: 7px 10px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  font-size: var(--text-sm); font-family: inherit; background: var(--color-surface);
+  color: var(--color-text);
+}
+.btn-access-add {
+  display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px;
+  background: var(--color-primary); color: white;
+  border: none; border-radius: var(--radius-md); font-size: var(--text-sm);
+  font-weight: var(--font-semibold); cursor: pointer; font-family: inherit;
+  white-space: nowrap;
+}
+.btn-access-add:hover { background: var(--color-primary-dark); }
+.btn-access-add:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.no-more-products {
+  font-size: var(--text-sm); color: #059669; font-weight: var(--font-medium);
+  background: rgba(16,185,129,0.08); padding: 10px 14px; border-radius: var(--radius-md);
+  margin: 0;
+}
+
+.empty-accesses {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 32px 0; color: var(--color-text-secondary); font-size: var(--text-sm);
+}
+
+.accesses-list { display: flex; flex-direction: column; gap: 8px; }
+.access-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px; background: var(--color-bg);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); gap: 12px;
+}
+.access-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.access-product-name { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); }
+.access-category { font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.access-commission { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.commission-input { width: 80px !important; }
+.btn-access-save {
+  width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3);
+  border-radius: var(--radius-sm); cursor: pointer; color: #059669;
+}
+.btn-access-save:hover { background: rgba(16,185,129,0.2); }
+.btn-access-save:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-access-remove {
+  width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25);
+  border-radius: var(--radius-sm); cursor: pointer; color: #DC2626;
+}
+.btn-access-remove:hover { background: rgba(239,68,68,0.18); }
 </style>

@@ -494,3 +494,82 @@ export const getPartenaireContractPdf = asyncHandler(async (_req: AuthRequest, r
     guarantees,
   }, res);
 });
+
+// ── Dashboard Charts ─────────────────────────────────────────────────────────
+
+export const getDashboardCharts = asyncHandler(async (_req: AuthRequest, res: Response) => {
+  // Toutes souscriptions santé (tous statuts) pour la tendance mensuelle
+  const allSubs = await prisma.subscription.findMany({
+    where: { product: { category: 'health' } },
+    select: {
+      coverageType:     true,
+      premiumPaid:      true,
+      insuredBirthDate: true,
+      createdAt:        true,
+      status:           true,
+      contractNumber:   true,
+      formula: { select: { name: true } },
+    },
+  });
+
+  // Contrats actifs émis uniquement
+  const contrats = allSubs.filter(s => s.status === 'ACTIVE' && s.contractNumber !== null);
+
+  // 1. Par formule
+  const fMap = new Map<string, { count: number; total: number }>();
+  for (const s of contrats) {
+    const name = s.formula?.name ?? 'Autre';
+    const prev = fMap.get(name) ?? { count: 0, total: 0 };
+    fMap.set(name, { count: prev.count + 1, total: prev.total + Number(s.premiumPaid ?? 0) });
+  }
+  const byFormula = Array.from(fMap.entries())
+    .map(([name, d]) => ({ name, count: d.count, total: Math.round(d.total) }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 10);
+
+  // 2. Par mois (12 derniers mois)
+  const now = new Date();
+  const byMonth = Array.from({ length: 12 }, (_, i) => {
+    const start = new Date(now.getFullYear(), now.getMonth() - (11 - i), 1);
+    const end   = new Date(now.getFullYear(), now.getMonth() - (11 - i) + 1, 1);
+    const label = start.toLocaleString('fr-FR', { month: 'short' });
+    const count = allSubs.filter(s => {
+      const d = new Date(s.createdAt);
+      return d >= start && d < end;
+    }).length;
+    return { label, count };
+  });
+
+  // 3. Répartition par couverture (contrats actifs)
+  const byCoverage = {
+    individuelle: contrats.filter(s => s.coverageType === 'individuelle').length,
+    duo:          contrats.filter(s => s.coverageType === 'duo').length,
+    famille:      contrats.filter(s => s.coverageType === 'famille').length,
+  };
+
+  // 4. Par tranche d'âge (contrats actifs)
+  const getGroup = (bd: Date | string | null): string | null => {
+    if (!bd) return null;
+    const age = Math.floor((Date.now() - new Date(bd).getTime()) / (365.25 * 24 * 3600 * 1000));
+    if (age <  20) return '< 20';
+    if (age <  30) return '20-29';
+    if (age <  40) return '30-39';
+    if (age <  50) return '40-49';
+    if (age <= 60) return '50-60';
+    return '> 60';
+  };
+
+  const AGE_LABELS = ['> 60', '50-60', '40-49', '30-39', '20-29', '< 20'];
+  const byAgeGroup = AGE_LABELS.map(label => {
+    const subs = contrats.filter(s => getGroup(s.insuredBirthDate) === label);
+    return {
+      label,
+      individuelle: subs.filter(s => s.coverageType === 'individuelle').length,
+      groupe:       subs.filter(s => s.coverageType !== 'individuelle').length,
+    };
+  });
+
+  const totalPremium = Math.round(contrats.reduce((sum, s) => sum + Number(s.premiumPaid ?? 0), 0));
+
+  sendSuccess(res, { byFormula, byMonth, byCoverage, byAgeGroup, totalPremium });
+});

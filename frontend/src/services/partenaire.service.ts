@@ -6,6 +6,16 @@ export type ProspectStatus  = 'DRAFT' | 'PENDING_MEDICAL_REVIEW' | 'PENDING_PAYM
 export type ClaimStatusType =
   'DECLARED' | 'UNDER_REVIEW' | 'MISSING_DOCUMENTS' | 'VALIDATED' | 'REJECTED' | 'COMPENSATED';
 
+// ── Dashboard Charts ─────────────────────────────────────────────────────────
+
+export interface DashboardCharts {
+  byFormula:    { name: string; count: number; total: number }[];
+  byMonth:      { label: string; count: number }[];
+  byCoverage:   { individuelle: number; duo: number; famille: number };
+  byAgeGroup:   { label: string; individuelle: number; groupe: number }[];
+  totalPremium: number;
+}
+
 // ── Stats ─────────────────────────────────────────────────────────────────────
 
 export interface PartenaireStats {
@@ -220,4 +230,7 @@ export const partenaireService = {
   getSubscription: (id: string) => api.get(`/partenaire/subscriptions/${id}`),
   issueContract: (id: string, payload: IssueContractPayload) =>
     api.post(`/partenaire/subscriptions/${id}/issue-contract`, payload),
+
+  // Données graphiques dashboard
+  getCharts: () => api.get('/partenaire/charts'),
 };

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate, requirePartenaire } from '../../middleware/auth.middleware';
 import {
   getStats,
+  getDashboardCharts,
   listSubscriptions,
   listProspects,
   getSubscription,
@@ -24,7 +25,8 @@ router.use(authenticate, requirePartenaire);
 router.use('/notifications', notificationsRoutes);
 
 // ── Stats globales ────────────────────────────────────────────────────────────
-router.get('/stats', getStats);
+router.get('/stats',  getStats);
+router.get('/charts', getDashboardCharts);
 
 // ── Prospects ─────────────────────────────────────────────────────────────────
 router.get('/prospects', listProspects);

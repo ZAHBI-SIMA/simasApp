@@ -160,6 +160,8 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
     paymentMode: rawPaymentMode,
     installmentCount: rawInstallmentCount,
     signatureData,
+    // Affiliation distributeur
+    distributeurRef,
   } = req.body;
 
   const paymentMode: 'once' | 'installment' =
@@ -245,6 +247,26 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
     // Montant débité maintenant via Wave
     const waveAmount        = upfrontAmt; // 'once' → effectivePremium, 'installment' → upfrontAmt
 
+    // ── Résoudre le distributeur affilié (via ?ref=CODE) ─────────────────
+    let distributeurId: string | null = null;
+    let commissionRate: Decimal | null = null;
+    if (distributeurRef && typeof distributeurRef === 'string') {
+      const partner = await prisma.partner.findFirst({
+        where: { code: distributeurRef, type: 'DISTRIBUTOR', isActive: true },
+      });
+      if (partner) {
+        distributeurId = partner.id;
+        // Commission spécifique au produit > commission globale
+        const access = await prisma.partnerProductAccess.findUnique({
+          where: { partnerId_productId: { partnerId: partner.id, productId: formula.productId } },
+        });
+        const rate = access?.commissionRate ?? partner.commission;
+        if (rate !== null && rate !== undefined) {
+          commissionRate = new Decimal(rate.toString());
+        }
+      }
+    }
+
     // ── Créer la souscription en base ────────────────────────────────────
     const activityClassMap: Record<string, ActivityClass> = {
       '1': 'CLASS_1',
@@ -298,6 +320,8 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
         monthlyInstallment:  paymentMode === 'installment' ? new Decimal(monthlyAmt)        : null,
         installmentLastDate: lastInstDate,
         signatureData:       signatureData ?? null,
+        // Affiliation distributeur
+        ...(distributeurId ? { distributeurId, commissionRate } : {}),
       },
     });
 
@@ -488,6 +512,18 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
         paidAt,
       });
     }
+
+    // ── Calculer la commission du distributeur ────────────────────────────
+    if (subscription.distributeurId && subscription.commissionRate && subscription.premiumPaid) {
+      const commissionAmount = new Decimal(subscription.premiumPaid.toString())
+        .mul(new Decimal(subscription.commissionRate.toString()))
+        .div(100)
+        .toDecimalPlaces(2);
+      await prisma.subscription.update({
+        where: { id: clientReference },
+        data:  { commissionAmount },
+      });
+    }
   } else if (
     eventType === 'checkout.session.payment_failed' ||
     data.payment_status === 'failed'
@@ -562,6 +598,18 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
       ...(contractNumber ? { contractNumber } : {}),
     },
   });
+
+  // ── Calculer la commission du distributeur ────────────────────────────
+  if (subscription.distributeurId && subscription.commissionRate && subscription.premiumPaid) {
+    const commissionAmount = new Decimal(subscription.premiumPaid.toString())
+      .mul(new Decimal(subscription.commissionRate.toString()))
+      .div(100)
+      .toDecimalPlaces(2);
+    await prisma.subscription.update({
+      where: { id },
+      data:  { commissionAmount },
+    });
+  }
 
   // Générer l'échéancier si paiement échelonné
   if (

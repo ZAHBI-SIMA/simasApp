@@ -33,6 +33,10 @@ import {
   togglePartnerStatus,
   deletePartner,
   setPartnerPassword,
+  listPartnerProductAccesses,
+  addPartnerProductAccess,
+  updatePartnerProductAccess,
+  removePartnerProductAccess,
   getReportsOverview,
   listAdminUsers,
   createAdminUser,
@@ -111,6 +115,12 @@ router.put('/partners/:id',       updatePartner);
 router.patch('/partners/:id/toggle', togglePartnerStatus);
 router.delete('/partners/:id',             deletePartner);
 router.post('/partners/:id/set-password',  setPartnerPassword);
+
+// ── Accès produits distributeur ────────────────────────────────────────────────
+router.get('/partners/:id/product-accesses',                  listPartnerProductAccesses);
+router.post('/partners/:id/product-accesses',                 addPartnerProductAccess);
+router.patch('/partners/:id/product-accesses/:productId',     updatePartnerProductAccess);
+router.delete('/partners/:id/product-accesses/:productId',    removePartnerProductAccess);
 
 // ── Rapports ───────────────────────────────────────────────────────────────────
 router.get('/reports/overview', getReportsOverview);

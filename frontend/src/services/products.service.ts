@@ -186,6 +186,8 @@ export const productsService = {
     healthInsuredPersons?: unknown[];
     coverageType?: string;
     pathologyAssignments?: unknown;
+    // Affiliation distributeur
+    distributeurRef?: string;
   }): Promise<{ success: boolean; data: { subscriptionId: string; waveRedirectUrl: string; status?: string; paymentMode?: string }; offline?: boolean }> {
     return withFallback(
       () => api.post('/subscriptions', payload),

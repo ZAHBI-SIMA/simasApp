@@ -1922,6 +1922,8 @@ async function submitPayment() {
       wavePhone: wavePhone.value,
       paymentMode: paymentMode.value,
       healthAssessment: riskAssessment.value || undefined,
+      // Affiliation distributeur — transmis uniquement si présent
+      ...(distributeurRef.value ? { distributeurRef: distributeurRef.value } : {}),
     };
 
     if (isHealthProduct.value) {
@@ -1997,7 +1999,13 @@ async function submitPayment() {
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────
+// Code du distributeur affilié (stocké dans sessionStorage par ProductView lors de ?ref=CODE)
+const distributeurRef = ref<string | null>(null);
+
 onMounted(async () => {
+  // Récupérer le code d'affiliation si présent
+  distributeurRef.value = sessionStorage.getItem('distributeurRef');
+
   try {
     const res = await productsService.getFormula(route.params.formulaId as string);
     formula.value = res.data;

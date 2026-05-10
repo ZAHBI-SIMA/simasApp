@@ -273,6 +273,28 @@ export interface AuditLogFacets {
 export type PartnerType   = 'DISTRIBUTOR' | 'PROVIDER';
 export type PartnerStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
 
+export interface ProductAccess {
+  id:             string;
+  partnerId:      string;
+  productId:      string;
+  commissionRate: string | null;
+  createdAt:      string;
+  product: { id: string; name: string; slug: string; category: string; isActive: boolean };
+}
+
+export interface HealthPartner {
+  id:          string;
+  companyName: string;
+  email:       string;
+  phone:       string | null;
+  address:     string | null;
+  contactName: string | null;
+  isActive:    boolean;
+  lastLoginAt: string | null;
+  createdAt:   string;
+  _count?: { subscriptions: number };
+}
+
 export interface Partner {
   id:          string;
   type:        PartnerType;
@@ -499,6 +521,7 @@ export const adminService = {
     description?: string;
     specialty?: string;
     commission?: number;
+    temporaryPassword?: string;
   }): Promise<ApiResponse<Partner>> {
     return api.post('/admin/partners', data);
   },
@@ -528,6 +551,32 @@ export const adminService = {
 
   setPartnerPassword(id: string, password: string): Promise<ApiResponse<{ id: string; name: string; email: string; type: string; isActive: boolean }>> {
     return api.post(`/admin/partners/${id}/set-password`, { password });
+  },
+
+  // Accès produits (distributeur)
+  listPartnerProductAccesses(partnerId: string): Promise<ApiResponse<ProductAccess[]>> {
+    return api.get(`/admin/partners/${partnerId}/product-accesses`);
+  },
+
+  addPartnerProductAccess(partnerId: string, data: { productId: string; commissionRate?: number }): Promise<ApiResponse<ProductAccess>> {
+    return api.post(`/admin/partners/${partnerId}/product-accesses`, data);
+  },
+
+  updatePartnerProductAccess(partnerId: string, productId: string, data: { commissionRate: number | null }): Promise<ApiResponse<ProductAccess>> {
+    return api.patch(`/admin/partners/${partnerId}/product-accesses/${productId}`, data);
+  },
+
+  removePartnerProductAccess(partnerId: string, productId: string): Promise<ApiResponse<null>> {
+    return api.delete(`/admin/partners/${partnerId}/product-accesses/${productId}`);
+  },
+
+  // Gestionnaires santé (HealthPartner)
+  listHealthPartners(params?: { page?: number; limit?: number; search?: string }): Promise<PaginatedResponse<HealthPartner>> {
+    return api.get('/admin/health-partners', { params });
+  },
+
+  getHealthPartner(id: string): Promise<ApiResponse<HealthPartner>> {
+    return api.get(`/admin/health-partners/${id}`);
   },
 
   // Rapports

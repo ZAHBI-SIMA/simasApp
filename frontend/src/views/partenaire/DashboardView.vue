@@ -1,215 +1,850 @@
 <template>
-  <div class="part-dashboard">
-    <!-- Stats -->
-    <div class="stats-grid">
-      <div class="stat-card stat-card--warning">
-        <div class="stat-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+  <div class="db-page">
+
+    <!-- ══ HEADER ═══════════════════════════════════════════════════════════════ -->
+    <div class="db-header">
+      <div class="db-header-left">
+        <div class="db-title-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
           </svg>
-        </div>
-        <div class="stat-body">
-          <p class="stat-label">En attente de contrat</p>
-          <p class="stat-value">{{ stats?.pending ?? '—' }}</p>
+          Tableau de bord Partenaire
+          <span class="db-year">| {{ year }}</span>
         </div>
       </div>
 
-      <div class="stat-card stat-card--success">
-        <div class="stat-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
-        </div>
-        <div class="stat-body">
-          <p class="stat-label">Émis aujourd'hui</p>
-          <p class="stat-value">{{ stats?.issuedToday ?? '—' }}</p>
-        </div>
+      <div class="db-kpi-strip">
+        <template v-if="stats">
+          <div class="kpi-tile">
+            <span class="kpi-lbl">Clients</span>
+            <span class="kpi-val">{{ stats.clientsTotal }}</span>
+          </div>
+          <div class="kpi-sep"/>
+          <div class="kpi-tile">
+            <span class="kpi-lbl">Contrats<br>émis</span>
+            <span class="kpi-val">{{ stats.issuedTotal }}</span>
+          </div>
+          <div class="kpi-sep"/>
+          <div class="kpi-tile">
+            <span class="kpi-lbl">Prospects</span>
+            <span class="kpi-val">{{ stats.prospectsTotal }}</span>
+          </div>
+          <div class="kpi-sep"/>
+          <div class="kpi-tile">
+            <span class="kpi-lbl">Émis<br>ce mois</span>
+            <span class="kpi-val">{{ stats.issuedThisMonth }}</span>
+          </div>
+          <div class="kpi-sep"/>
+          <div class="kpi-tile kpi-tile--wide">
+            <span class="kpi-lbl">Primes<br>totales</span>
+            <span class="kpi-val">{{ shortAmount(charts?.totalPremium ?? 0) }}</span>
+          </div>
+          <div class="kpi-sep"/>
+          <div class="kpi-tile">
+            <span class="kpi-lbl">Prime<br>moyenne</span>
+            <span class="kpi-val">{{ stats.issuedTotal ? shortAmount(Math.round((charts?.totalPremium ?? 0) / stats.issuedTotal)) : '—' }}</span>
+          </div>
+        </template>
+        <template v-else>
+          <div v-for="i in 6" :key="i" class="kpi-tile"><div class="kpi-skel"/></div>
+        </template>
       </div>
+    </div>
 
-      <div class="stat-card stat-card--primary">
-        <div class="stat-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
-            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
-            <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-          </svg>
-        </div>
-        <div class="stat-body">
-          <p class="stat-label">Émis ce mois</p>
-          <p class="stat-value">{{ stats?.issuedThisMonth ?? '—' }}</p>
-        </div>
-      </div>
+    <!-- ══ LOADING ════════════════════════════════════════════════════════════ -->
+    <div v-if="loading" class="db-loading">
+      <div class="spin-ring"/>
+      <span>Chargement du tableau de bord…</span>
+    </div>
 
-      <div class="stat-card stat-card--neutral">
-        <div class="stat-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-          </svg>
+    <!-- ══ BODY ══════════════════════════════════════════════════════════════════ -->
+    <div v-else class="db-body">
+
+      <!-- ── FILTRES ─────────────────────────────────────────────────────────── -->
+      <aside class="db-filters">
+
+        <!-- Couverture -->
+        <div class="filt-block">
+          <div class="filt-title-row">
+            <span class="filt-title">Couverture</span>
+            <div class="filt-icons">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="10" y2="18"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            </div>
+          </div>
+          <div class="cov-btns">
+            <button v-for="c in COVERAGES" :key="c.value"
+              class="cov-btn" :class="{ 'cov-btn--on': !hidCov.has(c.value) }"
+              @click="toggleCov(c.value)">{{ c.label }}</button>
+          </div>
         </div>
-        <div class="stat-body">
-          <p class="stat-label">Total contrats émis</p>
-          <p class="stat-value">{{ stats?.issuedTotal ?? '—' }}</p>
+
+        <!-- Formule -->
+        <div class="filt-block">
+          <div class="filt-title-row">
+            <span class="filt-title">Formule</span>
+            <div class="filt-icons">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="10" y2="18"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            </div>
+          </div>
+          <div class="formula-list">
+            <div v-for="f in allFormulas" :key="f"
+              class="formula-item" :class="{ 'formula-item--on': !hidForm.has(f) }"
+              @click="toggleForm(f)">{{ f }}</div>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- ── GRAPHIQUES ──────────────────────────────────────────────────────── -->
+      <div class="db-charts">
+
+        <!-- Ligne 1 -->
+        <div class="charts-row">
+
+          <!-- Contrats par formule -->
+          <div class="chart-card">
+            <h3 class="chart-title">Contrats par formule</h3>
+            <div class="chart-body">
+              <svg :viewBox="`0 0 500 190`" class="chart-svg" preserveAspectRatio="xMidYMid meet">
+                <template v-if="formulaBarData.length">
+                  <!-- Grille horizontale -->
+                  <line v-for="g in 4" :key="g"
+                    x1="0" :y1="28 + (4-g)*(120/4)"
+                    x2="500" :y2="28 + (4-g)*(120/4)"
+                    stroke="#E8F0F8" stroke-width="1"/>
+                  <!-- Barres -->
+                  <g v-for="(item, i) in formulaBarData" :key="i">
+                    <rect
+                      :x="fBarX(i)" :y="fBarY(item.count)"
+                      :width="fBarW" :height="fBarH(item.count)"
+                      fill="#3B9DD6" rx="3">
+                      <title>{{ item.name }} : {{ item.count }}</title>
+                    </rect>
+                    <text :x="fBarX(i) + fBarW/2" :y="fBarY(item.count) - 5"
+                      text-anchor="middle" font-size="11" font-weight="700" fill="#1B3D6E">
+                      {{ item.count }}
+                    </text>
+                    <text :x="fBarX(i) + fBarW/2" :y="165"
+                      text-anchor="middle" font-size="9" fill="#5B7A96"
+                      :transform="`rotate(-38,${fBarX(i)+fBarW/2},165)`">
+                      {{ trunc(item.name, 9) }}
+                    </text>
+                  </g>
+                  <line x1="0" y1="148" x2="500" y2="148" stroke="#C8D8E8" stroke-width="1.5"/>
+                </template>
+                <text v-else x="250" y="100" text-anchor="middle" fill="#B0C4D8" font-size="13">Aucun contrat</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Souscriptions par mois -->
+          <div class="chart-card">
+            <h3 class="chart-title">Nouvelles souscriptions par mois</h3>
+            <div class="chart-body">
+              <svg viewBox="0 0 500 190" class="chart-svg" preserveAspectRatio="xMidYMid meet">
+                <template v-if="monthBarData.length">
+                  <line v-for="g in 4" :key="g"
+                    x1="0" :y1="28 + (4-g)*(120/4)"
+                    x2="500" :y2="28 + (4-g)*(120/4)"
+                    stroke="#E8F0F8" stroke-width="1"/>
+                  <g v-for="(item, i) in monthBarData" :key="i">
+                    <rect
+                      :x="mBarX(i)" :y="mBarY(item.count)"
+                      :width="mBarW" :height="mBarH(item.count)"
+                      fill="#3B9DD6" rx="3">
+                      <title>{{ item.label }} : {{ item.count }}</title>
+                    </rect>
+                    <text v-if="item.count > 0"
+                      :x="mBarX(i) + mBarW/2" :y="mBarY(item.count) - 5"
+                      text-anchor="middle" font-size="10" font-weight="700" fill="#1B3D6E">
+                      {{ item.count }}
+                    </text>
+                    <text :x="mBarX(i) + mBarW/2" :y="158"
+                      text-anchor="middle" font-size="9" fill="#5B7A96">
+                      {{ item.label }}
+                    </text>
+                  </g>
+                  <line x1="0" y1="148" x2="500" y2="148" stroke="#C8D8E8" stroke-width="1.5"/>
+                </template>
+              </svg>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Ligne 2 -->
+        <div class="charts-row charts-row--3">
+
+          <!-- Répartition couverture (donut) -->
+          <div class="chart-card">
+            <h3 class="chart-title">Répartition par couverture</h3>
+            <div class="chart-body chart-body--donut">
+              <svg viewBox="0 0 200 200" class="donut-svg" preserveAspectRatio="xMidYMid meet">
+                <!-- Piste vide -->
+                <circle cx="100" cy="100" r="70" fill="none" stroke="#E8F0F8" stroke-width="38"/>
+                <!-- Segments -->
+                <circle v-for="(seg, i) in donutSegs" :key="i"
+                  cx="100" cy="100" r="70" fill="none"
+                  :stroke="seg.color" stroke-width="38"
+                  :stroke-dasharray="`${seg.dash} ${C_DON}`"
+                  :stroke-dashoffset="seg.offset"
+                  transform="rotate(-90 100 100)"
+                  style="transition: stroke-dasharray 0.4s"/>
+                <!-- Centre -->
+                <text x="100" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#1B3D6E">{{ totalCov }}</text>
+                <text x="100" y="114" text-anchor="middle" font-size="10" fill="#5B7A96">contrats</text>
+              </svg>
+              <!-- Légende -->
+              <div class="donut-legend">
+                <div v-for="seg in donutSegs" :key="seg.label" class="leg-row">
+                  <span class="leg-dot" :style="{ background: seg.color }"/>
+                  <span class="leg-lbl">{{ seg.label }}</span>
+                  <span class="leg-pct">{{ seg.pct }}%</span>
+                </div>
+                <div class="leg-row leg-row--total">
+                  <span class="leg-dot" style="background:transparent"/>
+                  <span class="leg-lbl">Total</span>
+                  <span class="leg-pct">{{ totalCov }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primes par formule -->
+          <div class="chart-card">
+            <h3 class="chart-title">Primes totales par formule</h3>
+            <div class="chart-body">
+              <svg viewBox="0 0 500 190" class="chart-svg" preserveAspectRatio="xMidYMid meet">
+                <template v-if="premiumBarData.length">
+                  <line v-for="g in 4" :key="g"
+                    x1="0" :y1="28 + (4-g)*(120/4)"
+                    x2="500" :y2="28 + (4-g)*(120/4)"
+                    stroke="#E8F0F8" stroke-width="1"/>
+                  <g v-for="(item, i) in premiumBarData" :key="i">
+                    <rect
+                      :x="pBarX(i)" :y="pBarY(item.total)"
+                      :width="pBarW" :height="pBarH(item.total)"
+                      fill="#3B9DD6" rx="3">
+                      <title>{{ item.name }} : {{ fmtFCFA(item.total) }}</title>
+                    </rect>
+                    <text :x="pBarX(i) + pBarW/2" :y="pBarY(item.total) - 5"
+                      text-anchor="middle" font-size="9" font-weight="700" fill="#1B3D6E">
+                      {{ shortAmount(item.total) }}
+                    </text>
+                    <text :x="pBarX(i) + pBarW/2" :y="165"
+                      text-anchor="middle" font-size="9" fill="#5B7A96"
+                      :transform="`rotate(-38,${pBarX(i)+pBarW/2},165)`">
+                      {{ trunc(item.name, 9) }}
+                    </text>
+                  </g>
+                  <line x1="0" y1="148" x2="500" y2="148" stroke="#C8D8E8" stroke-width="1.5"/>
+                </template>
+                <text v-else x="250" y="100" text-anchor="middle" fill="#B0C4D8" font-size="13">Aucune donnée</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Contrats par tranche d'âge (butterfly) -->
+          <div class="chart-card">
+            <h3 class="chart-title">Contrats par tranche d'âge</h3>
+            <div class="chart-body">
+              <svg viewBox="0 0 420 240" class="chart-svg chart-svg--age" preserveAspectRatio="xMidYMid meet">
+                <!-- Icône personne -->
+                <g transform="translate(390,4)">
+                  <circle cx="12" cy="6" r="5" fill="none" stroke="#5B7A96" stroke-width="1.5"/>
+                  <path d="M4 22v-2a8 8 0 0 1 16 0v2" fill="none" stroke="#5B7A96" stroke-width="1.5"/>
+                </g>
+                <!-- Ligne centrale -->
+                <line x1="190" y1="0" x2="190" y2="235" stroke="#C8D8E8" stroke-width="1.5"/>
+                <!-- Lignes horizontales délimitatrices -->
+                <line v-for="i in 7" :key="i" x1="0" :y1="(i-1)*37" x2="420" :y2="(i-1)*37"
+                  stroke="#F0F4F8" stroke-width="1"/>
+
+                <g v-for="(item, i) in ageBarData" :key="i" :transform="`translate(0,${i*37+4})`">
+                  <!-- Barre individuelle (droite → gauche depuis x=188) -->
+                  <rect v-if="item.individuelle"
+                    :x="188 - aBarW(item.individuelle)" :y="4"
+                    :width="aBarW(item.individuelle)" :height="13"
+                    fill="#1B75BC" rx="2"/>
+                  <!-- Valeur individuelle -->
+                  <text v-if="item.individuelle"
+                    :x="188 - aBarW(item.individuelle) - 4"
+                    y="14" text-anchor="end" font-size="10" fill="#1B3D6E">
+                    {{ item.individuelle }}
+                  </text>
+
+                  <!-- Label âge au centre -->
+                  <text x="190" y="14" text-anchor="middle" font-size="10" fill="#5B7A96">
+                    {{ item.label }}
+                  </text>
+
+                  <!-- Barre groupe (gauche → droite depuis x=192) -->
+                  <rect v-if="item.groupe"
+                    x="192" :y="4"
+                    :width="aBarW(item.groupe)" :height="13"
+                    fill="#6ABDD6" rx="2"/>
+                  <!-- Valeur groupe -->
+                  <text v-if="item.groupe"
+                    :x="192 + aBarW(item.groupe) + 4"
+                    y="14" text-anchor="start" font-size="10" fill="#1B3D6E">
+                    {{ item.groupe }}
+                  </text>
+                </g>
+              </svg>
+              <!-- Légende âge -->
+              <div class="age-legend">
+                <span class="age-leg-item"><span class="age-dot" style="background:#1B75BC"/>Individuelle</span>
+                <span class="age-leg-item"><span class="age-dot" style="background:#6ABDD6"/>Duo / Famille</span>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
     </div>
 
-    <!-- Souscriptions en attente -->
-    <div class="section-card">
-      <div class="section-header">
-        <h2 class="section-title">Souscriptions en attente de contrat</h2>
-        <RouterLink to="/partenaire/souscriptions" class="btn-see-all">Voir tout →</RouterLink>
-      </div>
-
-      <div v-if="loadingList" class="table-loading"><div class="loader-spin"></div><span>Chargement…</span></div>
-
-      <table v-else-if="pending.length > 0" class="data-table">
-        <thead>
-          <tr>
-            <th>Souscripteur</th>
-            <th>Couverture</th>
-            <th>Formule</th>
-            <th>Prime payée</th>
-            <th>Date réception</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="sub in pending" :key="sub.id">
-            <td>
-              <p class="cell-name">{{ sub.subscriberName }}</p>
-              <p class="cell-sub">{{ sub.subscriberPhone }}</p>
-            </td>
-            <td><span class="badge-coverage">{{ coverageLabel(sub.coverageType) }}</span></td>
-            <td class="cell-muted">{{ sub.formula.name }}</td>
-            <td class="cell-muted">{{ formatAmount(sub.premiumPaid) }}</td>
-            <td class="cell-muted">{{ formatDate(sub.createdAt) }}</td>
-            <td>
-              <RouterLink :to="`/partenaire/souscriptions/${sub.id}`" class="btn-action">Émettre</RouterLink>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div v-else class="table-empty">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
-          <polyline points="20 6 9 17 4 12"/>
-        </svg>
-        <p>Aucune souscription en attente — tout est traité !</p>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { partenaireService, type PartenaireStats, type HealthSubscription } from '@/services/partenaire.service';
+import { ref, computed, onMounted, reactive } from 'vue';
+import { partenaireService, type PartenaireStats, type DashboardCharts } from '@/services/partenaire.service';
 
-const stats = ref<PartenaireStats | null>(null);
-const pending = ref<HealthSubscription[]>([]);
-const loadingList = ref(false);
+// ── Constantes ────────────────────────────────────────────────────────────────
+const year  = new Date().getFullYear();
+const C_DON = 2 * Math.PI * 70; // circonférence donut (r=70)
 
-const coverageLabel = (type: string | null) => {
-  const map: Record<string, string> = { individuelle: 'Individuelle', duo: 'Duo', famille: 'Famille' };
-  return type ? (map[type] ?? type) : '—';
+const COVERAGES = [
+  { value: 'individuelle', label: 'Individuelle' },
+  { value: 'duo',          label: 'Duo'          },
+  { value: 'famille',      label: 'Famille'      },
+];
+
+const DON_COLORS = ['#1B75BC', '#3B9DD6', '#6ABDD6'];
+
+// ── État ──────────────────────────────────────────────────────────────────────
+const loading = ref(true);
+const stats   = ref<PartenaireStats | null>(null);
+const charts  = ref<DashboardCharts | null>(null);
+
+const hidCov  = reactive(new Set<string>()); // couvertures masquées
+const hidForm = reactive(new Set<string>()); // formules masquées
+
+// ── Filtres ───────────────────────────────────────────────────────────────────
+const allFormulas = computed(() => charts.value?.byFormula.map(d => d.name) ?? []);
+
+const toggleCov  = (v: string) => hidCov.has(v)  ? hidCov.delete(v)  : hidCov.add(v);
+const toggleForm = (v: string) => hidForm.has(v) ? hidForm.delete(v) : hidForm.add(v);
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const trunc = (s: string, n: number) => s.length > n ? s.slice(0, n) + '…' : s;
+
+const fmtFCFA = (v: number) => `${Math.round(v).toLocaleString('fr-FR')} FCFA`;
+const shortAmount = (v: number) => {
+  if (!v) return '0';
+  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1).replace('.', ',')} M`;
+  if (v >= 1_000)     return `${(v / 1_000).toFixed(0)} K`;
+  return `${Math.round(v)}`;
 };
 
-const formatAmount = (amount: string | null) =>
-  amount ? `${Number(amount).toLocaleString('fr-FR')} FCFA` : '—';
+// ── Données graphiques filtrées ───────────────────────────────────────────────
 
-const formatDate = (date: string) =>
-  new Date(date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+// Bar 1 : contrats par formule
+const formulaBarData = computed(() =>
+  (charts.value?.byFormula ?? []).filter(d => !hidForm.has(d.name)),
+);
 
+// Bar 2 : souscriptions par mois (pas de filtre)
+const monthBarData = computed(() => charts.value?.byMonth ?? []);
+
+// Bar 3 (primes) : mêmes filtres que formule
+const premiumBarData = computed(() =>
+  (charts.value?.byFormula ?? []).filter(d => !hidForm.has(d.name)),
+);
+
+// Donut : répartition couverture
+const donutSegs = computed(() => {
+  if (!charts.value) return [];
+  const raw = [
+    { label: 'Individuelle', key: 'individuelle' as const, color: DON_COLORS[0] },
+    { label: 'Duo',          key: 'duo'          as const, color: DON_COLORS[1] },
+    { label: 'Famille',      key: 'famille'      as const, color: DON_COLORS[2] },
+  ].filter(d => !hidCov.has(d.key));
+
+  const total = raw.reduce((s, d) => s + charts.value!.byCoverage[d.key], 0);
+  if (!total) return [];
+
+  let cum = 0;
+  return raw.map(d => {
+    const val  = charts.value!.byCoverage[d.key];
+    const dash = (val / total) * C_DON;
+    const seg  = { label: d.label, color: d.color, dash, offset: C_DON - cum, pct: Math.round((val / total) * 100) };
+    cum += dash;
+    return seg;
+  });
+});
+
+const totalCov = computed(() => {
+  if (!charts.value) return 0;
+  const { individuelle, duo, famille } = charts.value.byCoverage;
+  return [
+    hidCov.has('individuelle') ? 0 : individuelle,
+    hidCov.has('duo')          ? 0 : duo,
+    hidCov.has('famille')      ? 0 : famille,
+  ].reduce((s, v) => s + v, 0);
+});
+
+// Age : filtré par couverture
+const ageBarData = computed(() =>
+  (charts.value?.byAgeGroup ?? []).map(d => ({
+    label:        d.label,
+    individuelle: hidCov.has('individuelle') ? 0 : d.individuelle,
+    groupe:       (hidCov.has('duo') && hidCov.has('famille')) ? 0 : d.groupe,
+  })),
+);
+
+// ── Calculs SVG — Bar charts ──────────────────────────────────────────────────
+// Repères communs : viewBox 500×190, zone utile y=28→148 (h=120), ligne base y=148
+const PAD_L = 5;
+const BAR_GAP = 5;
+const CHART_H = 120;
+const BASE_Y  = 148;
+const TOTAL_W = 490; // 500 - 2*5
+
+function barCalc(data: { count?: number; total?: number }[], key: 'count' | 'total') {
+  const n    = Math.max(data.length, 1);
+  const bw   = (TOTAL_W - (n - 1) * BAR_GAP) / n;
+  const vals = data.map(d => (d as any)[key] as number);
+  const mx   = Math.max(...vals, 1);
+  return {
+    w:    bw,
+    barX: (i: number) => PAD_L + i * (bw + BAR_GAP),
+    barH: (v: number) => Math.max((v / mx) * CHART_H, v > 0 ? 2 : 0),
+    barY: (v: number) => BASE_Y - Math.max((v / mx) * CHART_H, v > 0 ? 2 : 0),
+  };
+}
+
+// Formule
+const fCalc = computed(() => barCalc(formulaBarData.value, 'count'));
+const fBarW = computed(() => fCalc.value.w);
+const fBarX = (i: number) => fCalc.value.barX(i);
+const fBarH = (v: number) => fCalc.value.barH(v);
+const fBarY = (v: number) => fCalc.value.barY(v);
+
+// Mois (12 bars fixes)
+const mCalc = computed(() => barCalc(monthBarData.value, 'count'));
+const mBarW = computed(() => mCalc.value.w);
+const mBarX = (i: number) => mCalc.value.barX(i);
+const mBarH = (v: number) => mCalc.value.barH(v);
+const mBarY = (v: number) => mCalc.value.barY(v);
+
+// Primes
+const pCalc = computed(() => barCalc(premiumBarData.value, 'total'));
+const pBarW = computed(() => pCalc.value.w);
+const pBarX = (i: number) => pCalc.value.barX(i);
+const pBarH = (v: number) => pCalc.value.barH(v);
+const pBarY = (v: number) => pCalc.value.barY(v);
+
+// Age (butterfly)
+const ageMaxVal = computed(() =>
+  Math.max(...(ageBarData.value.flatMap(d => [d.individuelle, d.groupe])), 1),
+);
+const A_MAX_W = 178; // largeur max d'une barre (de chaque côté)
+const aBarW = (v: number) => (v / ageMaxVal.value) * A_MAX_W;
+
+// ── Chargement ────────────────────────────────────────────────────────────────
 onMounted(async () => {
-  const [statsRes] = await Promise.all([partenaireService.getStats()]);
-  stats.value = (statsRes as any).data;
-
-  loadingList.value = true;
+  loading.value = true;
   try {
-    const listRes: any = await partenaireService.listSubscriptions({ page: 1, limit: 8, mode: 'pending' });
-    pending.value = listRes.data ?? [];
+    const [sRes, cRes] = await Promise.all([
+      partenaireService.getStats(),
+      partenaireService.getCharts(),
+    ]);
+    stats.value  = (sRes as any).data;
+    charts.value = (cRes as any).data;
   } finally {
-    loadingList.value = false;
+    loading.value = false;
   }
 });
 </script>
 
 <style scoped>
-.part-dashboard { display: flex; flex-direction: column; gap: var(--space-8); }
-
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
-
-.stat-card {
-  background: var(--color-surface); border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border); padding: var(--space-5);
-  display: flex; align-items: center; gap: var(--space-4); box-shadow: var(--shadow-sm);
+/* ══ PAGE ═══════════════════════════════════════════════════════════════════ */
+.db-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: #E8EFF8;
+  min-height: 100%;
 }
 
-.stat-icon { width: 48px; height: 48px; border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-
-.stat-card--warning .stat-icon { background: rgba(245,158,11,0.1); color: #D97706; }
-.stat-card--success .stat-icon { background: rgba(16,185,129,0.1); color: #059669; }
-.stat-card--primary .stat-icon { background: rgba(0,75,156,0.1); color: #004B9C; }
-.stat-card--neutral .stat-icon { background: rgba(107,114,128,0.1); color: #6B7280; }
-
-.stat-label { font-size: var(--text-sm); color: var(--color-text-muted); margin: 0 0 var(--space-1) 0; }
-.stat-value { font-size: var(--text-3xl); font-weight: var(--font-bold); color: var(--color-text); margin: 0; }
-
-.section-card {
-  background: var(--color-surface); border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); overflow: hidden;
+/* ══ HEADER ═════════════════════════════════════════════════════════════════ */
+.db-header {
+  display: flex;
+  align-items: stretch;
+  background: #1B3460;
+  padding: 0 16px;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
-.section-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--color-border);
+.db-header-left {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
-.section-title { font-size: var(--text-lg); font-weight: var(--font-semibold); color: var(--color-text); margin: 0; }
-.btn-see-all { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-primary); text-decoration: none; }
-
-.data-table { width: 100%; border-collapse: collapse; }
-.data-table th {
-  background: var(--color-bg); padding: var(--space-3) var(--space-4);
-  font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--color-text-muted);
-  text-transform: uppercase; letter-spacing: 0.05em; text-align: left; border-bottom: 1px solid var(--color-border);
-}
-.data-table td { padding: var(--space-4); border-bottom: 1px solid var(--color-border); vertical-align: middle; }
-.data-table tbody tr:hover { background: var(--color-bg); }
-.data-table tbody tr:last-child td { border-bottom: none; }
-
-.cell-name { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); margin: 0 0 2px 0; }
-.cell-sub { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0; }
-.cell-muted { font-size: var(--text-sm); color: var(--color-text-muted); }
-
-.badge-coverage {
-  display: inline-block; padding: 3px 10px; border-radius: 999px;
-  font-size: var(--text-xs); font-weight: var(--font-semibold);
-  background: rgba(0,75,156,0.1); color: #004B9C;
+.db-title-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #243E77;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 14px 18px;
+  border-radius: 4px;
+  white-space: nowrap;
 }
 
-.btn-action {
-  display: inline-flex; align-items: center; padding: var(--space-2) var(--space-4);
-  background: var(--color-primary); color: white; border-radius: var(--radius-lg);
-  font-size: var(--text-xs); font-weight: var(--font-semibold); text-decoration: none;
-  transition: opacity var(--transition-fast);
-}
-.btn-action:hover { opacity: 0.85; }
-
-.table-loading {
-  display: flex; align-items: center; justify-content: center; gap: var(--space-3);
-  padding: var(--space-10); color: var(--color-text-muted); font-size: var(--text-sm);
+.db-year {
+  font-weight: 400;
+  color: rgba(255,255,255,0.6);
+  margin-left: 2px;
 }
 
-.table-empty {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: var(--space-3); padding: var(--space-12); color: var(--color-text-muted);
+/* KPI strip */
+.db-kpi-strip {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  overflow-x: auto;
 }
-.table-empty p { font-size: var(--text-sm); margin: 0; }
+
+.kpi-sep {
+  width: 1px;
+  background: rgba(255,255,255,0.15);
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.kpi-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.kpi-tile--wide { padding: 10px 24px; }
+
+.kpi-lbl {
+  font-size: 0.68rem;
+  color: rgba(255,255,255,0.6);
+  text-align: center;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.kpi-val {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.kpi-skel {
+  width: 50px;
+  height: 28px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 4px;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+/* ══ LOADING ════════════════════════════════════════════════════════════════ */
+.db-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 80px;
+  color: #5B7A96;
+  font-size: 0.9rem;
+}
+
+.spin-ring {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 3px solid #C8D8E8;
+  border-top-color: #3B9DD6;
+  animation: spin 0.8s linear infinite;
+}
 
 @keyframes spin { to { transform: rotate(360deg); } }
-.loader-spin {
-  width: 20px; height: 20px; border-radius: 50%;
-  border: 2px solid var(--color-border); border-top-color: var(--color-primary);
-  animation: spin 0.8s linear infinite;
+
+/* ══ BODY ════════════════════════════════════════════════════════════════════ */
+.db-body {
+  display: flex;
+  flex: 1;
+  gap: 0;
+  min-height: 0;
+}
+
+/* ── FILTRES ─────────────────────────────────────────────────────────────── */
+.db-filters {
+  width: 210px;
+  flex-shrink: 0;
+  background: #fff;
+  border-right: 1px solid #D0DDE8;
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+}
+
+.filt-block {
+  padding: 12px 14px;
+  border-bottom: 1px solid #E8F0F8;
+}
+
+.filt-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.filt-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1B3D6E;
+  letter-spacing: 0.02em;
+}
+
+.filt-icons {
+  display: flex;
+  gap: 4px;
+  color: #8AAABF;
+}
+
+/* Couverture toggle */
+.cov-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cov-btn {
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1.5px solid #C8D8E8;
+  border-radius: 4px;
+  background: #f5f8fc;
+  color: #8AAABF;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.cov-btn--on {
+  background: #3B9DD6;
+  border-color: #3B9DD6;
+  color: #fff;
+}
+
+/* Formule list */
+.formula-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.formula-item {
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #8AAABF;
+  background: #f5f8fc;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.formula-item--on {
+  background: #DFF0FA;
+  color: #1B75BC;
+  font-weight: 600;
+}
+
+.formula-item:hover { background: #EBF5FC; }
+
+/* ── GRAPHIQUES ──────────────────────────────────────────────────────────── */
+.db-charts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.charts-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.charts-row--3 {
+  grid-template-columns: 1fr 1.4fr 1.4fr;
+}
+
+/* Carte graphique */
+.chart-card {
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid #D8E6F0;
+  box-shadow: 0 1px 4px rgba(27,61,110,0.06);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chart-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1B3D6E;
+  padding: 10px 14px 8px;
+  margin: 0;
+  border-bottom: 1px solid #EBF2F8;
+  background: #FAFCFE;
+}
+
+.chart-body {
+  flex: 1;
+  padding: 10px 14px;
+  display: flex;
+  align-items: flex-end;
+  min-height: 0;
+}
+
+.chart-body--donut {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* SVG */
+.chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.chart-svg--age {
+  min-height: 230px;
+}
+
+/* Donut */
+.donut-svg {
+  width: 130px;
+  height: 130px;
+  flex-shrink: 0;
+}
+
+.donut-legend {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.leg-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+}
+
+.leg-row--total {
+  border-top: 1px solid #E8F0F8;
+  margin-top: 2px;
+  padding-top: 4px;
+  font-weight: 700;
+  color: #1B3D6E;
+}
+
+.leg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.leg-lbl {
+  flex: 1;
+  color: #5B7A96;
+  font-size: 0.72rem;
+}
+
+.leg-pct {
+  color: #1B3D6E;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+/* Légende âge */
+.age-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 4px 0 0 0;
+  flex-shrink: 0;
+}
+
+.age-leg-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: #5B7A96;
+}
+
+.age-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* ══ RESPONSIVE ═════════════════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+  .charts-row { grid-template-columns: 1fr; }
+  .charts-row--3 { grid-template-columns: 1fr; }
+  .db-filters { width: 180px; }
+}
+
+@media (max-width: 768px) {
+  .db-body { flex-direction: column; }
+  .db-filters { width: 100%; border-right: none; border-bottom: 1px solid #D0DDE8; }
+  .db-header { flex-direction: column; padding: 10px; }
+  .db-kpi-strip { flex-wrap: wrap; }
 }
 </style>

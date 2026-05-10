@@ -21,6 +21,7 @@ model Product {
   bannerImage   String?
   formulas      Formula[]
   subscriptions Subscription[]
+  partnerAccesses PartnerProductAccess[]
 
   @@map("products")
 }
@@ -119,11 +120,30 @@ model Client {
   @@map("clients")
 }
 
+model PartnerProductAccess {
+  id             String   @id @default(cuid())
+  partnerId      String
+  productId      String
+  commissionRate Decimal? @db.Decimal(5, 2)  // surcharge locale (prioritaire sur Partner.commission)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  partner        Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([partnerId, productId])
+  @@index([partnerId])
+  @@index([productId])
+  @@map("partner_product_accesses")
+}
+
 model Subscription {
   id                   String             @id @default(cuid())
   productId            String
   formulaId            String
   clientId             String?
+  distributeurId       String?            // distributeur qui a créé la souscription
+  commissionRate       Decimal?           @db.Decimal(5, 2)  // taux figé au moment de la souscription
+  commissionAmount     Decimal?           @db.Decimal(10, 2) // montant calculé à l'activation
   status               SubscriptionStatus @default(DRAFT)
   subscriberName       String
   subscriberPhone      String
@@ -184,12 +204,14 @@ model Subscription {
   client               Client?            @relation(fields: [clientId], references: [id])
   formula              Formula            @relation(fields: [formulaId], references: [id])
   product              Product            @relation(fields: [productId], references: [id])
+  distributeur         Partner?           @relation("DistributeurSubscriptions", fields: [distributeurId], references: [id])
   installments         InstallmentSchedule[]
 
   @@index([status])
   @@index([clientId])
   @@index([formulaId])
   @@index([productId])
+  @@index([distributeurId])
   @@index([waveTransactionId])
   @@map("subscriptions")
 }
@@ -338,6 +360,8 @@ model Partner {
   lastLoginAt       DateTime?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
+  productAccesses   PartnerProductAccess[]
+  subscriptions     Subscription[]  @relation("DistributeurSubscriptions")
 
   @@index([type])
   @@index([status])

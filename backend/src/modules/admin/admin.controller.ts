@@ -866,7 +866,7 @@ export const getPartner = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const createPartner = asyncHandler(async (req: Request, res: Response) => {
-  const { type, name, code, contactName, phone, email, city, address, description, specialty, commission } = req.body;
+  const { type, name, code, contactName, phone, email, city, address, description, specialty, commission, temporaryPassword } = req.body;
   if (!type || !name || !code) throw AppError.badRequest('type, name et code sont requis');
   if (!['DISTRIBUTOR', 'PROVIDER'].includes(type)) throw AppError.badRequest('type invalide');
 
@@ -876,14 +876,15 @@ export const createPartner = asyncHandler(async (req: Request, res: Response) =>
   const partner = await prisma.partner.create({
     data: {
       type, name, code,
-      contactName: contactName ?? null,
-      phone:       phone       ?? null,
-      email:       email       ?? null,
-      city:        city        ?? null,
-      address:     address     ?? null,
-      description: description ?? null,
-      specialty:   specialty   ?? null,
-      commission:  commission  ? parseFloat(commission) : null,
+      contactName:       contactName       ?? null,
+      phone:             phone             ?? null,
+      email:             email             ?? null,
+      city:              city              ?? null,
+      address:           address           ?? null,
+      description:       description       ?? null,
+      specialty:         specialty         ?? null,
+      commission:        commission        ? parseFloat(commission) : null,
+      temporaryPassword: temporaryPassword ?? null,
     },
   });
 
@@ -934,6 +935,85 @@ export const deletePartner = asyncHandler(async (req: Request, res: Response) =>
 
   await prisma.partner.delete({ where: { id: req.params.id as string } });
   sendSuccess(res, null, 'Partenaire supprimé');
+});
+
+// ── Accès produits distributeur ───────────────────────────────────────────────
+
+export const listPartnerProductAccesses = asyncHandler(async (req: Request, res: Response) => {
+  const partnerId = req.params.id as string;
+  const partner = await prisma.partner.findUnique({ where: { id: partnerId } });
+  if (!partner) throw AppError.notFound('Partenaire introuvable');
+
+  const accesses = await prisma.partnerProductAccess.findMany({
+    where: { partnerId },
+    include: { product: { select: { id: true, name: true, slug: true, category: true, isActive: true } } },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  sendSuccess(res, accesses);
+});
+
+export const addPartnerProductAccess = asyncHandler(async (req: Request, res: Response) => {
+  const partnerId = req.params.id as string;
+  const { productId, commissionRate } = req.body;
+  if (!productId) throw AppError.badRequest('productId requis');
+
+  const partner = await prisma.partner.findUnique({ where: { id: partnerId } });
+  if (!partner) throw AppError.notFound('Partenaire introuvable');
+
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) throw AppError.notFound('Produit introuvable');
+
+  const existing = await prisma.partnerProductAccess.findUnique({
+    where: { partnerId_productId: { partnerId, productId } },
+  });
+  if (existing) throw AppError.conflict('Cet accès existe déjà');
+
+  const access = await prisma.partnerProductAccess.create({
+    data: {
+      partnerId,
+      productId,
+      commissionRate: commissionRate !== undefined && commissionRate !== '' ? parseFloat(commissionRate) : null,
+    },
+    include: { product: { select: { id: true, name: true, slug: true, category: true, isActive: true } } },
+  });
+
+  sendCreated(res, access, 'Accès produit accordé');
+});
+
+export const updatePartnerProductAccess = asyncHandler(async (req: Request, res: Response) => {
+  const partnerId  = req.params.id as string;
+  const productId  = req.params.productId as string;
+  const { commissionRate } = req.body;
+
+  const access = await prisma.partnerProductAccess.findUnique({
+    where: { partnerId_productId: { partnerId, productId } },
+  });
+  if (!access) throw AppError.notFound('Accès introuvable');
+
+  const updated = await prisma.partnerProductAccess.update({
+    where: { partnerId_productId: { partnerId, productId } },
+    data: { commissionRate: commissionRate !== undefined && commissionRate !== '' ? parseFloat(commissionRate) : null },
+    include: { product: { select: { id: true, name: true, slug: true, category: true, isActive: true } } },
+  });
+
+  sendSuccess(res, updated, 'Commission mise à jour');
+});
+
+export const removePartnerProductAccess = asyncHandler(async (req: Request, res: Response) => {
+  const partnerId = req.params.id as string;
+  const productId = req.params.productId as string;
+
+  const access = await prisma.partnerProductAccess.findUnique({
+    where: { partnerId_productId: { partnerId, productId } },
+  });
+  if (!access) throw AppError.notFound('Accès introuvable');
+
+  await prisma.partnerProductAccess.delete({
+    where: { partnerId_productId: { partnerId, productId } },
+  });
+
+  sendSuccess(res, null, 'Accès produit retiré');
 });
 
 export const setPartnerPassword = asyncHandler(async (req: Request, res: Response) => {

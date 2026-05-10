@@ -499,6 +499,14 @@ function productIcon(slug: string): string {
 async function loadProduct() {
   const slug = route.params.slug as string;
 
+  // ── Capture du lien d'affiliation ─────────────────────────────────────
+  // Si un code distributeur est passé en ?ref=CODE, on le sauvegarde dans
+  // sessionStorage pour le retrouver lors de la souscription.
+  const refCode = route.query.ref as string | undefined;
+  if (refCode) {
+    sessionStorage.setItem('distributeurRef', refCode);
+  }
+
   loading.value = true;
   error.value = '';
   try {

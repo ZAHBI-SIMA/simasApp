@@ -115,9 +115,11 @@ const router = createRouter({
       meta: { requiresAuth: true, requiresDistributeur: true },
       children: [
         { path: '', redirect: { name: 'DistributeurDashboard' } },
-        { path: 'dashboard', name: 'DistributeurDashboard', component: () => import('@/views/distributeur/DashboardView.vue') },
-        { path: 'contrats',  name: 'DistributeurContrats',  component: () => import('@/views/distributeur/ContratsView.vue') },
-        { path: 'clients',   name: 'DistributeurClients',   component: () => import('@/views/distributeur/ClientsView.vue') },
+        { path: 'dashboard',      name: 'DistributeurDashboard',      component: () => import('@/views/distributeur/DashboardView.vue') },
+        { path: 'souscrire',      name: 'DistributeurSouscrire',      component: () => import('@/views/distributeur/SouscrireView.vue') },
+        { path: 'souscriptions',  name: 'DistributeurSouscriptions',  component: () => import('@/views/distributeur/SouscriptionsView.vue') },
+        { path: 'contrats',       name: 'DistributeurContrats',       component: () => import('@/views/distributeur/ContratsView.vue') },
+        { path: 'clients',        name: 'DistributeurClients',        component: () => import('@/views/distributeur/ClientsView.vue') },
       ],
     },
 

@@ -76,6 +76,12 @@
             <td class="cell-muted">{{ p.lastLoginAt ? formatDate(p.lastLoginAt) : 'Jamais' }}</td>
             <td class="cell-actions">
               <div class="actions-group">
+                <button class="btn-action btn-action--detail" title="Voir les détails" @click="openDetail(p)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
                 <button class="btn-action" title="Modifier" @click="openModal(p)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
@@ -200,6 +206,74 @@
       </div>
     </Transition>
 
+    <!-- ── TIROIR DÉTAIL GESTIONNAIRE ─────────────────────────────────────── -->
+    <Transition name="drawer">
+      <div v-if="detailPartner" class="drawer-overlay" @click.self="closeDetail">
+        <aside class="drawer" role="dialog" aria-modal="true">
+          <header class="drawer-header">
+            <div class="drawer-header-info">
+              <span class="drawer-type-badge">Gestionnaire santé</span>
+              <h2 class="drawer-title">{{ detailPartner.companyName }}</h2>
+            </div>
+            <button class="modal-close" @click="closeDetail" aria-label="Fermer">✕</button>
+          </header>
+
+          <div class="drawer-body">
+            <div class="info-grid">
+              <div class="info-row">
+                <span class="info-label">Statut</span>
+                <span class="status-badge" :class="detailPartner.isActive ? 'status-badge--active' : 'status-badge--inactive'">
+                  {{ detailPartner.isActive ? 'Actif' : 'Inactif' }}
+                </span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Email</span>
+                <span>{{ detailPartner.email }}</span>
+              </div>
+              <div class="info-row" v-if="detailPartner.contactName">
+                <span class="info-label">Contact</span>
+                <span>{{ detailPartner.contactName }}</span>
+              </div>
+              <div class="info-row" v-if="detailPartner.phone">
+                <span class="info-label">Téléphone</span>
+                <span>{{ detailPartner.phone }}</span>
+              </div>
+              <div class="info-row" v-if="detailPartner.address">
+                <span class="info-label">Adresse</span>
+                <span>{{ detailPartner.address }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Dernière connexion</span>
+                <span>{{ detailPartner.lastLoginAt ? formatDate(detailPartner.lastLoginAt) : 'Jamais' }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Créé le</span>
+                <span>{{ formatDate(detailPartner.createdAt) }}</span>
+              </div>
+            </div>
+
+            <div class="detail-actions">
+              <button class="btn-detail-edit" type="button" @click="openModal(detailPartner); closeDetail()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                Modifier
+              </button>
+              <button class="btn-detail-toggle" type="button" @click="toggleStatus(detailPartner); closeDetail()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line v-if="detailPartner.isActive" x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                  <polyline v-else points="20 6 9 17 4 12"/>
+                </svg>
+                {{ detailPartner.isActive ? 'Désactiver' : 'Activer' }}
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </Transition>
+
     <!-- MODAL Confirmation suppression -->
     <Transition name="modal">
       <div v-if="deleteTarget" class="modal-overlay" @click.self="deleteTarget = null" role="dialog" aria-modal="true">
@@ -250,7 +324,11 @@ const search = ref('');
 const showModal = ref(false);
 const editing = ref<HealthPartner | null>(null);
 const deleteTarget = ref<HealthPartner | null>(null);
+const detailPartner = ref<HealthPartner | null>(null);
 const formError = ref('');
+
+const openDetail = (p: HealthPartner) => { detailPartner.value = p; };
+const closeDetail = () => { detailPartner.value = null; };
 
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -374,4 +452,57 @@ onMounted(() => load(1));
 
 .hint { font-weight: var(--font-normal); color: var(--color-text-muted); font-size: var(--text-xs); }
 .req { color: #ef4444; }
+.btn-action--detail { color: var(--color-primary); }
+.btn-action--detail:hover { background: rgba(37,99,235,0.1); }
+
+/* ── Tiroir ───────────────────────────────────────────────────── */
+.drawer-overlay {
+  position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,0.35);
+}
+.drawer {
+  position: fixed; right: 0; top: 0; bottom: 0; width: min(460px, 100vw);
+  background: var(--color-surface); border-left: 1px solid var(--color-border);
+  box-shadow: -4px 0 24px rgba(0,0,0,0.12); display: flex; flex-direction: column;
+}
+.drawer-enter-active, .drawer-leave-active { transition: transform 280ms ease, opacity 280ms ease; }
+.drawer-enter-from, .drawer-leave-to { transform: translateX(100%); opacity: 0; }
+
+.drawer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg); flex-shrink: 0;
+}
+.drawer-header-info { display: flex; align-items: center; gap: 10px; }
+.drawer-type-badge {
+  font-size: var(--text-xs); font-weight: var(--font-bold);
+  background: rgba(20,184,166,0.12); color: #0D9488;
+  padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid rgba(20,184,166,0.25);
+}
+.drawer-title { font-size: var(--text-lg); font-weight: var(--font-bold); color: var(--color-text); margin: 0; }
+.drawer-body { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.info-grid { display: flex; flex-direction: column; gap: 0; }
+.info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 11px 0; border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-sm); gap: 12px;
+}
+.info-row:last-child { border-bottom: none; }
+.info-label { color: var(--color-text-secondary); font-weight: var(--font-medium); flex-shrink: 0; }
+.detail-actions {
+  display: flex; gap: 10px; padding-top: 4px;
+}
+.btn-detail-edit, .btn-detail-toggle {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px;
+  border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: var(--font-semibold);
+  cursor: pointer; font-family: inherit; border: 1px solid;
+}
+.btn-detail-edit {
+  background: var(--color-primary); color: white; border-color: var(--color-primary);
+}
+.btn-detail-edit:hover { background: var(--color-primary-dark); }
+.btn-detail-toggle {
+  background: transparent; color: var(--color-text-secondary);
+  border-color: var(--color-border);
+}
+.btn-detail-toggle:hover { background: var(--color-bg); }
 </style>

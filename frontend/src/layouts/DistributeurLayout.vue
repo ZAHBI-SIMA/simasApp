@@ -19,6 +19,23 @@
           <span class="nav-label">Tableau de bord</span>
         </RouterLink>
 
+        <RouterLink to="/distributeur/souscrire" class="nav-item" active-class="nav-item--active"
+          data-label="Nouvelle souscription" aria-label="Nouvelle souscription">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+          </svg>
+          <span class="nav-label">Souscrire</span>
+        </RouterLink>
+
+        <RouterLink to="/distributeur/souscriptions" class="nav-item" active-class="nav-item--active"
+          data-label="Mes souscriptions" aria-label="Mes souscriptions">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          <span class="nav-label">Souscriptions</span>
+        </RouterLink>
+
         <RouterLink to="/distributeur/contrats" class="nav-item" active-class="nav-item--active"
           data-label="Contrats" aria-label="Contrats">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -96,9 +113,11 @@ const authStore = useAuthStore();
 const collapsed = ref(false);
 
 const PAGE_TITLES: Record<string, string> = {
-  DistributeurDashboard: 'Tableau de bord',
-  DistributeurContrats:  'Contrats',
-  DistributeurClients:   'Clients',
+  DistributeurDashboard:     'Tableau de bord',
+  DistributeurSouscrire:     'Nouvelle souscription',
+  DistributeurSouscriptions: 'Mes souscriptions',
+  DistributeurContrats:      'Contrats actifs',
+  DistributeurClients:       'Clients',
 };
 
 const currentPageTitle = computed(() => PAGE_TITLES[String(route.name)] || 'Distributeur');
