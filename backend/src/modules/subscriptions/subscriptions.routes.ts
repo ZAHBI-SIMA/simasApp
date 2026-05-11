@@ -3,7 +3,6 @@ import rateLimit from 'express-rate-limit';
 import {
   createSubscription,
   handleWaveWebhook,
-  testConfirmPayment,
   autoLoginAfterPayment,
   getSubscriptionSummary,
   getClientContractPdf,
@@ -37,9 +36,6 @@ router.post(
   raw({ type: 'application/json', limit: '50kb' }),
   handleWaveWebhook,
 );
-
-// ── POST /api/subscriptions/:id/test-confirm — Simulation paiement (hors prod) ─
-router.post('/:id/test-confirm', testConfirmPayment);
 
 // ── POST /api/subscriptions/:id/auto-login — Auto-login post-Wave (production) ─
 router.post('/:id/auto-login', autoLoginLimiter, autoLoginAfterPayment);

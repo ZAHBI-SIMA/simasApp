@@ -17,8 +17,7 @@ const router = createRouter({
         { path: 'eligibilite/:id', name: 'EligibilityResult', component: () => import('@/views/public/EligibilityResultView.vue') },
         { path: 'paiement/:id', name: 'Payment', component: () => import('@/views/public/PaymentView.vue') },
         { path: 'f/:token', name: 'PrivateFormula', component: () => import('@/views/public/PrivateFormulaView.vue') },
-        { path: 'souscription/test-paiement', name: 'PaymentTest', component: () => import('@/views/public/PaymentTestView.vue') },
-        { path: 'souscription/confirmation', name: 'PaymentConfirmation', component: () => import('@/views/public/ConfirmationView.vue') },
+{ path: 'souscription/confirmation', name: 'PaymentConfirmation', component: () => import('@/views/public/ConfirmationView.vue') },
       ],
     },
 
