@@ -4,6 +4,7 @@ import { asyncHandler } from '../../shared/asyncHandler';
 import { sendSuccess, sendCreated, sendError } from '../../shared/response';
 import { body, validationResult } from 'express-validator';
 import { Decimal } from '@prisma/client/runtime/library';
+import { AdminRole } from '@prisma/client';
 import type { ActivityClass, SubscriptionStatus } from '@prisma/client';
 import { createCheckoutSession, verifyWebhookSignature, WaveServiceError } from './wave.service';
 import { ENV } from '../../config/env';
@@ -12,7 +13,7 @@ import { signToken } from '../auth/auth.service';
 import { generateContractPdf } from './contract.pdf';
 import { notificationsService } from '../notifications/notifications.service';
 
-// ── Helper : notifier tous les gestionnaires santé ────────────────────────────
+// ── Helper : notifier tous les gestionnaires santé (portail gestionnaire) ──────
 async function notifyGestionnaires(
   subscriberName: string,
   formulaName: string,
@@ -37,6 +38,49 @@ async function notifyGestionnaires(
     );
   } catch {
     // Notifications non bloquantes — on ne laisse pas planter le flux principal
+  }
+}
+
+// ── Helper : notifier les administrateurs du portail admin ─────────────────────
+// Cible : SUPER_ADMIN, ADMIN_COMPAGNIE, GESTIONNAIRE_COMMERCIAL, GESTIONNAIRE_SINISTRES
+// (rôles qui se connectent via le portail /admin, pas via /gestionnaire)
+async function notifyPlatformAdmins(
+  subscriberName: string,
+  formulaName: string,
+  subscriptionId: string,
+  productCategory: string,
+): Promise<void> {
+  try {
+    const admins = await prisma.adminUser.findMany({
+      where: {
+        role: { in: [AdminRole.SUPER_ADMIN, AdminRole.ADMIN_COMPAGNIE, AdminRole.GESTIONNAIRE_COMMERCIAL, AdminRole.GESTIONNAIRE_SINISTRES] },
+        isActive: true,
+      },
+      select: { id: true },
+    });
+    if (!admins.length) return;
+
+    const isHealth = productCategory === 'health';
+    const title    = isHealth
+      ? 'Nouvelle souscription santé'
+      : 'Nouvelle souscription confirmée';
+    const message  = isHealth
+      ? `${subscriberName} a souscrit à la formule « ${formulaName} » — en attente de validation partenaire.`
+      : `${subscriberName} a souscrit à la formule « ${formulaName} » et son contrat est actif.`;
+
+    await Promise.all(
+      admins.map((a) =>
+        notificationsService.createNotification({
+          adminId: a.id,
+          type:    'subscription',
+          title,
+          message,
+          link:    `/admin/subscriptions/${subscriptionId}`,
+        }),
+      ),
+    );
+  } catch {
+    // Non bloquant
   }
 }
 
@@ -634,14 +678,16 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
       }
     }
 
-    // ── Notifier les gestionnaires, partenaires et distributeur ─────────────
-    if (subscription.product?.category === 'health') {
-      const name    = subscription.subscriberName;
-      const formula = subscription.formula?.name ?? 'formule';
+    // ── Notifier les gestionnaires, partenaires, distributeur et admins ────────
+    const name     = subscription.subscriberName;
+    const formula  = subscription.formula?.name ?? 'formule';
+    const category = subscription.product?.category ?? '';
+    if (category === 'health') {
       await notifyGestionnaires(name, formula, clientReference);
       await notifyPartners(name, formula, clientReference);
-      await notifyDistributeur(subscription.distributeurId, name, formula, clientReference);
     }
+    await notifyDistributeur(subscription.distributeurId, name, formula, clientReference);
+    await notifyPlatformAdmins(name, formula, clientReference, category);
   } else if (
     eventType === 'checkout.session.payment_failed' ||
     data.payment_status === 'failed'
@@ -722,14 +768,16 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
     },
   });
 
-  // ── Notifier les gestionnaires, partenaires et distributeur ─────────────────
+  // ── Notifier les gestionnaires, partenaires, distributeur et admins ──────────
+  const _name        = subscription.subscriberName;
+  const _formulaName = subscription.formula?.name ?? 'formule';
+  const _category    = subscription.product?.category ?? '';
   if (isHealthProduct) {
-    const name        = subscription.subscriberName;
-    const formulaName = subscription.formula?.name ?? 'formule'; // typo corrigé (était 'sub')
-    await notifyGestionnaires(name, formulaName, id);
-    await notifyPartners(name, formulaName, id);
-    await notifyDistributeur(subscription.distributeurId, name, formulaName, id);
+    await notifyGestionnaires(_name, _formulaName, id);
+    await notifyPartners(_name, _formulaName, id);
   }
+  await notifyDistributeur(subscription.distributeurId, _name, _formulaName, id);
+  await notifyPlatformAdmins(_name, _formulaName, id, _category);
 
   // ── Calculer la commission du distributeur ────────────────────────────
   // premiumPaid est null pour les souscriptions créées via le portail distributeur

@@ -54,6 +54,9 @@ import {
   getInstallmentPipeline,
   markInstallmentPaid,
   triggerInstallmentReminder,
+  getAdminProfile,
+  updateAdminProfile,
+  changeAdminPassword,
 } from './admin.controller';
 import notificationsRoutes from '../notifications/notifications.routes';
 
@@ -149,5 +152,10 @@ router.use('/notifications', notificationsRoutes);
 router.get('/installments',                        getInstallmentPipeline);
 router.patch('/installments/:id/mark-paid',        markInstallmentPaid);
 router.post('/installments/:id/remind',            triggerInstallmentReminder);
+
+// ── Profil admin connecté ─────────────────────────────────────────────────────
+router.get('/profil',                  getAdminProfile);
+router.patch('/profil',                updateAdminProfile);
+router.post('/profil/change-password', changeAdminPassword);
 
 export default router;

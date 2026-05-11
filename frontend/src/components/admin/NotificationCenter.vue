@@ -36,6 +36,16 @@
       <SLoader />
     </div>
 
+    <!-- Error State -->
+    <div v-else-if="notificationsStore.error" class="notif-empty notif-empty--error">
+      <p class="notif-empty-icon">⚠️</p>
+      <p class="notif-empty-text">Erreur de chargement</p>
+      <p class="notif-empty-desc">{{ notificationsStore.error }}</p>
+      <button class="notif-retry-btn" @click="notificationsStore.fetchNotifications()" type="button">
+        Réessayer
+      </button>
+    </div>
+
     <!-- Empty State -->
     <div v-else-if="notificationsStore.notifications.length === 0" class="notif-empty">
       <p class="notif-empty-icon">🔔</p>
@@ -338,7 +348,28 @@ onMounted(() => {
   padding: 0;
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  text-align: center;
+  max-width: 260px;
 }
+
+.notif-empty--error .notif-empty-text {
+  color: var(--color-error, #DC2626);
+}
+
+.notif-retry-btn {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  font-family: inherit;
+}
+.notif-retry-btn:hover { background: var(--color-primary-hover, #003a7a); }
 
 /* ═════════════════════════════════════════════════════════════════════════════ */
 /* NOTIFICATIONS LIST */

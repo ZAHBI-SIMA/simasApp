@@ -315,6 +315,7 @@ const PAGE_TITLES: Record<string, string> = {
   AdminInstallments:       'Versements échelonnés',
   AdminUsers:              'Utilisateurs Admin',
   AdminAuditLogs:          "Journal d'activité",
+  AdminProfil:             'Mon profil',
 };
 const currentPageTitle = computed(() =>
   PAGE_TITLES[String(route.name)] ?? String(route.name ?? 'Admin'),

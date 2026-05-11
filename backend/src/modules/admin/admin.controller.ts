@@ -1661,3 +1661,49 @@ export const triggerInstallmentReminder = asyncHandler(async (req: Request, res:
 
   sendSuccess(res, { scheduledId: id }, 'Relance déclenchée avec succès');
 });
+
+// ─────────────────────────────────────────────
+// PROFIL ADMIN CONNECTÉ
+// ─────────────────────────────────────────────
+
+/** GET /api/admin/profil — Profil de l'admin connecté */
+export const getAdminProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const admin = await prisma.adminUser.findUnique({
+    where:  { id: req.user!.id },
+    select: {
+      id: true, email: true, fullName: true, role: true,
+      isActive: true, lastLoginAt: true, createdAt: true,
+    },
+  });
+  if (!admin) throw AppError.notFound('Profil introuvable');
+  sendSuccess(res, admin);
+});
+
+/** PATCH /api/admin/profil — Mettre à jour le nom de l'admin */
+export const updateAdminProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { fullName } = req.body ?? {};
+  if (!fullName || !String(fullName).trim()) throw AppError.badRequest('Le nom complet est requis');
+  const updated = await prisma.adminUser.update({
+    where:  { id: req.user!.id },
+    data:   { fullName: String(fullName).trim() },
+    select: { id: true, email: true, fullName: true, role: true, lastLoginAt: true },
+  });
+  sendSuccess(res, updated, 'Profil mis à jour');
+});
+
+/** POST /api/admin/profil/change-password — Changer le mot de passe */
+export const changeAdminPassword = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+  if (!currentPassword || !newPassword) throw AppError.badRequest('Les deux mots de passe sont requis');
+  if (String(newPassword).length < 8)    throw AppError.badRequest('Le nouveau mot de passe doit comporter au moins 8 caractères');
+
+  const admin = await prisma.adminUser.findUnique({ where: { id: req.user!.id } });
+  if (!admin) throw AppError.notFound('Compte introuvable');
+
+  const valid = await bcrypt.compare(String(currentPassword), admin.passwordHash);
+  if (!valid) throw AppError.badRequest('Mot de passe actuel incorrect');
+
+  const hash = await bcrypt.hash(String(newPassword), 12);
+  await prisma.adminUser.update({ where: { id: req.user!.id }, data: { passwordHash: hash } });
+  sendSuccess(res, null, 'Mot de passe modifié avec succès');
+});
