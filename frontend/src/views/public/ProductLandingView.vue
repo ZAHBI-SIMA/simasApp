@@ -113,7 +113,7 @@
             </ul>
           </div>
           <div class="sol-img anim anim-right" :class="{ show: seen.solution }">
-            <img :src="product.bannerImage" :alt="product.name" loading="lazy" />
+            <img :src="product.solutionImage ?? product.bannerImage" :alt="product.name" loading="lazy" />
             <div class="sol-img-badge" :style="{ background: product.accentColor }">
               <span>{{ C.icon }}</span>
               <span>{{ catLabel(product.category) }}</span>
@@ -850,7 +850,14 @@ onMounted(async () => {
 
   try {
     const res = await productsService.getBySlug(slug.value);
-    if (res.data) { product.value = res.data; }
+    if (res.data) {
+      // Fusionner les données API avec solutionImage du seed
+      // (le backend ne connaît pas ce champ, on le préserve depuis le seed local)
+      product.value = {
+        ...res.data,
+        solutionImage: fromSeed?.solutionImage ?? null,
+      };
+    }
   } catch { /* seed data conservée */ } finally {
     loading.value = false;
   }

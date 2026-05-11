@@ -1,5 +1,11 @@
 <template>
-  <div class="ph-wrapper" :class="{ 'ph-wrapper--hidden': uiStore.hidePublicHeader }">
+  <div class="ph-wrapper" :class="{ 'ph-wrapper--hidden': uiStore.hidePublicHeader, 'ph-wrapper--affiliate': isAffiliate }">
+
+  <!-- ── Barre parcours guidé (mode affiliation) ───────────────────────────── -->
+  <div v-if="isAffiliate" class="affiliate-bar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Parcours de souscription sécurisé · Suivez les étapes pour finaliser votre contrat
+  </div>
 
   <!-- ── Barre d'info supérieure ────────────────────────────────────────────── -->
   <div class="topbar">
@@ -95,15 +101,29 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { useRoute } from 'vue-router';
 import { useUiStore } from '@/stores/ui.store';
 
 const uiStore = useUiStore();
+const route   = useRoute();
 
-const isScrolled = ref(false);
+const isScrolled  = ref(false);
 const isScrolling = ref(false);
-const menuOpen = ref(false);
+const menuOpen    = ref(false);
 
+// ── Mode affiliation ──────────────────────────────────────────────────────────
+// Actif quand le client est arrivé via un lien ?ref=CODE d'un distributeur.
+// On vérifie l'URL courante en priorité, sessionStorage en fallback.
+const isAffiliate = ref(false);
+
+function checkAffiliate() {
+  isAffiliate.value = !!(route.query.ref) || !!sessionStorage.getItem('distributeurRef');
+  // Si le menu mobile était ouvert et qu'on passe en mode affiliate, on le ferme
+  if (isAffiliate.value) menuOpen.value = false;
+}
+
+// ── Scroll ────────────────────────────────────────────────────────────────────
 let scrollTimer: ReturnType<typeof setTimeout> | null = null;
 
 const handleScroll = () => {
@@ -113,11 +133,18 @@ const handleScroll = () => {
   scrollTimer = setTimeout(() => { isScrolling.value = false; }, 150);
 };
 
-onMounted(() => window.addEventListener('scroll', handleScroll, { passive: true }));
+onMounted(() => {
+  window.addEventListener('scroll', handleScroll, { passive: true });
+  checkAffiliate();
+});
+
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleScroll);
   if (scrollTimer) clearTimeout(scrollTimer);
 });
+
+// Réévaluer à chaque changement de route (navigation entre les étapes)
+watch(() => route.fullPath, checkAffiliate);
 </script>
 
 <style scoped>
@@ -398,5 +425,51 @@ onBeforeUnmount(() => {
 
   /* Masquer badge CIMA et réseaux sociaux */
   .topbar-right { display: none; }
+}
+
+/* ── Mode affiliation ─────────────────────────────────────────────────────────
+   Quand le client arrive via un lien ?ref=CODE, toute la navigation est
+   désactivée pour le garder dans le tunnel de souscription.
+────────────────────────────────────────────────────────────────────────────── */
+.affiliate-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #051e3e;
+  color: rgba(255,255,255,0.75);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px var(--space-6);
+  letter-spacing: 0.01em;
+}
+
+/* Logo non cliquable */
+.ph-wrapper--affiliate .header-logo {
+  pointer-events: none;
+  cursor: default;
+}
+
+/* Navigation desktop masquée */
+.ph-wrapper--affiliate .header-nav {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Boutons d'action masqués */
+.ph-wrapper--affiliate .btn-login,
+.ph-wrapper--affiliate .btn-quote {
+  display: none;
+}
+
+/* Burger masqué (empêche l'ouverture du menu mobile) */
+.ph-wrapper--affiliate .burger {
+  display: none;
+}
+
+/* Topbar — liens de contact gardés actifs (téléphone, email) mais
+   les réseaux sociaux sont masqués car non pertinents dans ce contexte */
+.ph-wrapper--affiliate .topbar-socials {
+  display: none;
 }
 </style>

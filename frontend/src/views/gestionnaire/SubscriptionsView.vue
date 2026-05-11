@@ -1,34 +1,49 @@
 <template>
   <div class="subs-view">
     <!-- Tabs -->
-    <div class="tabs-bar">
-      <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'pending' }" @click="switchMode('pending')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+    <div class="tabs-header">
+      <div class="tabs-bar">
+        <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'pending' }" @click="switchMode('pending')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          En attente
+          <span class="tab-count tab-count--warning">{{ stats.pending }}</span>
+        </button>
+        <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'medical_review' }" @click="switchMode('medical_review')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+          Révision médicale
+          <span class="tab-count tab-count--purple">{{ stats.pendingMedical ?? 0 }}</span>
+        </button>
+        <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'issued' }" @click="switchMode('issued')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          Contrats actifs
+          <span class="tab-count tab-count--success">{{ stats.issuedTotal }}</span>
+        </button>
+        <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'suspended' }" @click="switchMode('suspended')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" />
+          </svg>
+          Suspendus
+          <span class="tab-count tab-count--orange">{{ stats.suspended }}</span>
+        </button>
+        <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'cancelled' }" @click="switchMode('cancelled')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+          Résiliés
+          <span class="tab-count tab-count--danger">{{ stats.cancelled }}</span>
+        </button>
+      </div>
+      <button class="btn-export" @click="exportCSV" :disabled="exporting">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
         </svg>
-        En attente
-        <span class="tab-count tab-count--warning">{{ stats.pending }}</span>
-      </button>
-      <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'issued' }" @click="switchMode('issued')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-          <polyline points="20 6 9 17 4 12"/>
-        </svg>
-        Contrats actifs
-        <span class="tab-count tab-count--success">{{ stats.issuedTotal }}</span>
-      </button>
-      <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'suspended' }" @click="switchMode('suspended')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-          <rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" />
-        </svg>
-        Suspendus
-        <span class="tab-count tab-count--orange">{{ stats.suspended }}</span>
-      </button>
-      <button class="tab-btn" :class="{ 'tab-btn--active': mode === 'cancelled' }" @click="switchMode('cancelled')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-          <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
-        </svg>
-        Résiliés
-        <span class="tab-count tab-count--danger">{{ stats.cancelled }}</span>
+        {{ exporting ? 'Export…' : 'Exporter CSV' }}
       </button>
     </div>
 
@@ -115,7 +130,8 @@ const meta = ref<{ total: number; page: number; limit: number; totalPages: numbe
 const page = ref(1);
 const loading = ref(false);
 
-const stats = ref({ pending: 0, issuedTotal: 0, suspended: 0, cancelled: 0 });
+const exporting = ref(false);
+const stats = ref({ pending: 0, issuedTotal: 0, suspended: 0, cancelled: 0, pendingMedical: 0 });
 
 const pagesToShow = computed(() => {
   if (!meta.value) return [];
@@ -127,29 +143,31 @@ const pagesToShow = computed(() => {
 
 // Libellés contextuels par mode
 const dateColLabel = computed(() => ({
-  pending: 'Reçu le', issued: 'Émis le',
+  pending: 'Reçu le', issued: 'Émis le', medical_review: 'Reçu le',
   suspended: 'Suspendu le', cancelled: 'Résilié le',
-}[mode.value]));
+}[mode.value as string]));
 
-const actionLabel = computed(() => mode.value === 'pending' ? 'Traiter' : 'Voir');
-const actionClass = computed(() => mode.value === 'pending' ? 'btn-action--primary' : 'btn-action--ghost');
+const actionLabel = computed(() => (mode.value === 'pending' || mode.value === 'medical_review') ? 'Traiter' : 'Voir');
+const actionClass = computed(() => (mode.value === 'pending' || mode.value === 'medical_review') ? 'btn-action--primary' : 'btn-action--ghost');
 
 const emptyLabel = computed(() => ({
   pending: 'Aucune souscription en attente',
+  medical_review: 'Aucune souscription en révision médicale',
   issued: 'Aucun contrat actif',
   suspended: 'Aucune carte suspendue',
   cancelled: 'Aucun contrat résilié',
-}[mode.value]));
+}[mode.value as string] ?? ''));
 
 const loadStats = async () => {
   try {
     const res: any = await gestionnaireService.getStats();
     const s = res.data ?? res;
     stats.value = {
-      pending:     s.pending     ?? 0,
-      issuedTotal: s.issuedTotal ?? 0,
-      suspended:   s.suspended   ?? 0,
-      cancelled:   s.cancelled   ?? 0,
+      pending:        s.pending        ?? 0,
+      issuedTotal:    s.issuedTotal    ?? 0,
+      suspended:      s.suspended      ?? 0,
+      cancelled:      s.cancelled      ?? 0,
+      pendingMedical: s.pendingMedical ?? 0,
     };
   } catch { /* non-bloquant */ }
 };
@@ -185,6 +203,29 @@ const formatAmount = (amount: string | null) =>
 const formatDate = (date: string) =>
   new Date(date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
+const exportCSV = async () => {
+  exporting.value = true;
+  try {
+    const res: any = await gestionnaireService.exportSubscriptions(mode.value === 'medical_review' ? 'pending' : mode.value);
+    const rows: any[] = res.data ?? [];
+    const headers = ['ID','Souscripteur','Téléphone','Couverture','Formule','Prime','N° Contrat','Statut','Date'];
+    const lines = rows.map((r) => [
+      r.id, r.subscriberName, r.subscriberPhone,
+      r.coverageType ?? '', r.formula?.name ?? '', r.premiumPaid ?? '',
+      r.contractNumber ?? '', r.status,
+      new Date(r.createdAt).toLocaleDateString('fr-FR'),
+    ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+    const csv = [headers.join(';'), ...lines].join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = `contrats_${mode.value}_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+  } catch { /* silencieux */ } finally {
+    exporting.value = false;
+  }
+};
+
 onMounted(async () => {
   await Promise.all([loadStats(), load(1)]);
 });
@@ -193,14 +234,29 @@ onMounted(async () => {
 <style scoped>
 .subs-view { display: flex; flex-direction: column; gap: var(--space-6); }
 
+.tabs-header {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: var(--space-3);
+}
+
 .tabs-bar {
-  display: flex; gap: var(--space-2);
+  display: flex; flex-wrap: wrap; gap: var(--space-2);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   padding: var(--space-2);
-  width: fit-content;
 }
+
+.btn-export {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface); border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg); font-size: var(--text-sm); font-weight: var(--font-medium);
+  color: var(--color-text); cursor: pointer; font-family: var(--font-sans);
+  transition: all var(--transition-fast);
+}
+.btn-export:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
+.btn-export:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .tab-btn {
   display: flex; align-items: center; gap: var(--space-2);
@@ -227,6 +283,7 @@ onMounted(async () => {
 .tab-count--warning { background: rgba(245,158,11,0.15); color: #B45309; }
 .tab-count--orange  { background: rgba(249,115,22,0.15); color: #C2410C; }
 .tab-count--danger  { background: rgba(239,68,68,0.15); color: #B91C1C; }
+.tab-count--purple  { background: rgba(139,92,246,0.15); color: #6D28D9; }
 
 .badge-mode {
   display: inline-block; margin-left: 8px;

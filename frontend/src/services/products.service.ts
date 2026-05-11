@@ -48,6 +48,7 @@ export interface Product {
   description: string;
   accentColor: string;
   bannerImage: string | null;
+  solutionImage?: string | null;  // image spécifique à la section "Notre réponse"
   isActive: boolean;
   sortOrder: number;
   category?: string;

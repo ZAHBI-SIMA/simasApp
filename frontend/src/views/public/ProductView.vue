@@ -410,6 +410,10 @@ function subscribeLink(formula: Formula) {
     // Nb de garanties sélectionnées pour affichage côté souscription
     query.catsCount = String(cats.length);
   }
+  // Transmettre le code d'affiliation dans l'URL pour qu'il reste
+  // accessible même si l'utilisateur ouvre un nouvel onglet
+  const ref = sessionStorage.getItem('distributeurRef');
+  if (ref) query.ref = ref;
   return { name: 'Subscription', params: { formulaId: formula.id }, query };
 }
 

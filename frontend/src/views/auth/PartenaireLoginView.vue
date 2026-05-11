@@ -3,9 +3,9 @@
 
     <!-- ── Panneau gauche ───────────────────────────────────────────────────── -->
     <div class="login-left">
-      <div class="left-logo">
+      <RouterLink to="/" class="left-logo" aria-label="Retour à l'accueil">
         <img src="@/assets/logo_sim.webp" alt="SIM ASSURANCES" class="logo-img" />
-      </div>
+      </RouterLink>
 
       <div class="left-body">
         <div class="left-icon">
@@ -240,7 +240,7 @@ const handleLogin = async () => {
 .login-left::before { width: 440px; height: 440px; bottom: -140px; right: -140px; }
 .login-left::after  { width: 220px; height: 220px; top: 50px;     right: 10px; }
 
-.left-logo { z-index: 1; }
+.left-logo { z-index: 1; text-decoration: none; cursor: pointer; }
 .logo-img { height: 150px; width: auto; filter: brightness(0) invert(1); }
 
 .left-body {

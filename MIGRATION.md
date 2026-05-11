@@ -52,7 +52,7 @@ Le seed est idempotent (`upsert` partout) et installe :
 - 6 produits (Individuel Accident, Décès, Secupro, Habitation, RelaxSanté, Voyage)
 - toutes les formules associées
 - la grille d'assurabilité santé (28 pathologies + 12 combinaisons)
-- comptes admin / gestionnaire / partenaire de test
+- comptes admin /partenaire gestionnaire / partenaire distributeur
 
 ### 4. Importer le dump
 

@@ -29,7 +29,6 @@ const router = createRouter({
       children: [
         { path: 'login', name: 'Login', component: () => import('@/views/auth/ClientLoginView.vue'), meta: { guest: true } },
         { path: 'admin/login', name: 'AdminLogin', component: () => import('@/views/auth/AdminLoginView.vue'), meta: { guest: true } },
-        { path: 'gestionnaire/login', name: 'GestionnaireLogin', component: () => import('@/views/auth/GestionnaireLoginView.vue'), meta: { guest: true } },
         { path: 'partenaire/login', name: 'PartenaireLogin', component: () => import('@/views/auth/PartenaireLoginView.vue'), meta: { guest: true } },
         { path: 'change-password', name: 'ChangePassword', component: () => import('@/views/auth/ChangePasswordView.vue'), meta: { requiresAuth: true } },
       ],
@@ -86,6 +85,9 @@ const router = createRouter({
         { path: 'dashboard', name: 'GestionnaireDashboard', component: () => import('@/views/gestionnaire/DashboardView.vue') },
         { path: 'souscriptions', name: 'GestionnaireSubscriptions', component: () => import('@/views/gestionnaire/SubscriptionsView.vue') },
         { path: 'souscriptions/:id', name: 'GestionnaireSubscriptionDetail', component: () => import('@/views/gestionnaire/SubscriptionDetailView.vue') },
+        { path: 'sinistres', name: 'GestionnaireSinistres', component: () => import('@/views/gestionnaire/SinistresView.vue') },
+        { path: 'sinistres/:id', name: 'GestionnaireSinistreDetail', component: () => import('@/views/gestionnaire/SinistreDetailView.vue') },
+        { path: 'profil', name: 'GestionnaireProfil', component: () => import('@/views/gestionnaire/ProfilView.vue') },
       ],
     },
 

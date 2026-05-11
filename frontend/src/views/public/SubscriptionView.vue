@@ -1999,12 +1999,21 @@ async function submitPayment() {
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────
-// Code du distributeur affilié (stocké dans sessionStorage par ProductView lors de ?ref=CODE)
+// Code du distributeur affilié — lu depuis l'URL (?ref=CODE) en priorité,
+// sessionStorage en fallback (cas où l'utilisateur revient en arrière)
 const distributeurRef = ref<string | null>(null);
 
 onMounted(async () => {
-  // Récupérer le code d'affiliation si présent
-  distributeurRef.value = sessionStorage.getItem('distributeurRef');
+  // 1. URL en priorité (présent quand on vient de ProductView avec ref dans le lien)
+  const refFromUrl = route.query.ref as string | undefined;
+  if (refFromUrl) {
+    distributeurRef.value = refFromUrl;
+    // Synchroniser sessionStorage pour les navigations ultérieures
+    sessionStorage.setItem('distributeurRef', refFromUrl);
+  } else {
+    // 2. Fallback sessionStorage (retour arrière, rafraîchissement de page…)
+    distributeurRef.value = sessionStorage.getItem('distributeurRef');
+  }
 
   try {
     const res = await productsService.getFormula(route.params.formulaId as string);

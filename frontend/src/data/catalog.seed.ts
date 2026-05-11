@@ -23,6 +23,7 @@ interface ProductMeta {
   sortOrder: number;
   category: string;
   bannerImage: string | null;
+  solutionImage?: string | null;  // image spécifique à la section "Notre réponse"
 }
 
 const PRODUCTS_META: ProductMeta[] = [
@@ -80,6 +81,7 @@ const PRODUCTS_META: ProductMeta[] = [
     sortOrder: 5,
     category: 'health',
     bannerImage: '/Assurance Maladie.png',
+    solutionImage: '/NotreReponse.avif',
   },
   {
     id: 'product-voyage',
@@ -678,6 +680,7 @@ export const SEED_PRODUCTS: Product[] = PRODUCTS_META.map((meta) => ({
   description: meta.description,
   accentColor: meta.accentColor,
   bannerImage: meta.bannerImage,
+  solutionImage: meta.solutionImage ?? null,
   isActive: true,
   sortOrder: meta.sortOrder,
   category: meta.category,

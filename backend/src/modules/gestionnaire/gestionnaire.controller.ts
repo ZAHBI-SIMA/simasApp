@@ -43,38 +43,33 @@ export const getStats = asyncHandler(async (_req: AuthRequest, res: Response) =>
   const startOfDay   = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [pending, issuedTotal, issuedToday, issuedThisMonth, suspended, cancelled] = await Promise.all([
-    // Pending : ACTIVE mais pas encore de contractNumber (en attente de validation gestionnaire)
+  const [
+    pending, issuedTotal, issuedToday, issuedThisMonth,
+    suspended, cancelled, pendingMedical,
+    claimsTotal, claimsDeclared, claimsValidated,
+  ] = await Promise.all([
+    prisma.subscription.count({ where: { ...healthProductWhere, status: 'ACTIVE', contractNumber: null } }),
+    prisma.subscription.count({ where: { ...healthProductWhere, status: 'ACTIVE', NOT: { contractNumber: null } } }),
     prisma.subscription.count({
-      where: { ...healthProductWhere, status: 'ACTIVE', contractNumber: null },
-    }),
-    // Issued : ACTIVE avec contractNumber (validés par le gestionnaire)
-    prisma.subscription.count({
-      where: { ...healthProductWhere, status: 'ACTIVE', NOT: { contractNumber: null } },
-    }),
-    prisma.subscription.count({
-      where: {
-        ...healthProductWhere, status: 'ACTIVE',
-        NOT: { contractNumber: null },
-        updatedAt: { gte: startOfDay },
-      },
+      where: { ...healthProductWhere, status: 'ACTIVE', NOT: { contractNumber: null }, updatedAt: { gte: startOfDay } },
     }),
     prisma.subscription.count({
-      where: {
-        ...healthProductWhere, status: 'ACTIVE',
-        NOT: { contractNumber: null },
-        updatedAt: { gte: startOfMonth },
-      },
+      where: { ...healthProductWhere, status: 'ACTIVE', NOT: { contractNumber: null }, updatedAt: { gte: startOfMonth } },
     }),
-    prisma.subscription.count({
-      where: { ...healthProductWhere, status: 'SUSPENDED' },
-    }),
-    prisma.subscription.count({
-      where: { ...healthProductWhere, status: 'CANCELLED' },
-    }),
+    prisma.subscription.count({ where: { ...healthProductWhere, status: 'SUSPENDED' } }),
+    prisma.subscription.count({ where: { ...healthProductWhere, status: 'CANCELLED' } }),
+    prisma.subscription.count({ where: { ...healthProductWhere, status: 'PENDING_MEDICAL_REVIEW' } }),
+    // Sinistres liés aux produits santé
+    prisma.claim.count({ where: { product: { category: 'health' } } }),
+    prisma.claim.count({ where: { product: { category: 'health' }, status: 'DECLARED' } }),
+    prisma.claim.count({ where: { product: { category: 'health' }, status: 'VALIDATED' } }),
   ]);
 
-  sendSuccess(res, { pending, issuedTotal, issuedToday, issuedThisMonth, suspended, cancelled });
+  sendSuccess(res, {
+    pending, issuedTotal, issuedToday, issuedThisMonth,
+    suspended, cancelled, pendingMedical,
+    claimsTotal, claimsDeclared, claimsValidated,
+  });
 });
 
 // ── Liste souscriptions santé ─────────────────────────────────────────────────
@@ -258,4 +253,188 @@ export const terminateContract = asyncHandler(async (req: AuthRequest, res: Resp
   });
 
   sendSuccess(res, updated, 'Contrat résilié avec succès');
+});
+
+// ── Révision médicale ─────────────────────────────────────────────────────────
+
+export const medicalReview = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const id      = req.params.id as string;
+  const { decision, note } = req.body ?? {};
+
+  if (!['approve', 'reject'].includes(decision)) {
+    throw AppError.badRequest('Décision invalide. Valeurs attendues : approve | reject');
+  }
+
+  const sub = await prisma.subscription.findFirst({
+    where: { id, ...healthProductWhere },
+  });
+
+  if (!sub) throw AppError.notFound('Souscription introuvable');
+  if (sub.status !== 'PENDING_MEDICAL_REVIEW') {
+    throw AppError.badRequest('Cette souscription n\'est pas en attente de révision médicale');
+  }
+
+  const updated = await prisma.subscription.update({
+    where: { id },
+    data: {
+      status:            decision === 'approve' ? 'ACTIVE' : 'NOT_ELIGIBLE',
+      medicalReviewNote: String(note ?? '').trim() || null,
+      medicalReviewedAt: new Date(),
+      medicalReviewedBy: req.user!.id,
+    },
+    include: subDetailInclude,
+  });
+
+  const label = decision === 'approve' ? 'approuvée' : 'rejetée';
+  sendSuccess(res, updated, `Révision médicale ${label} avec succès`);
+});
+
+// ── Sinistres ─────────────────────────────────────────────────────────────────
+
+const claimInclude = {
+  client: { select: { id: true, fullName: true, phone: true, email: true } },
+  notes:  { orderBy: { createdAt: 'asc' as const } },
+};
+
+export const listClaims = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { skip, take } = parsePagination(req.query);
+  const status  = req.query.status as string | undefined;
+  const search  = String(req.query.search ?? '').trim();
+
+  const where: any = { product: { category: 'health' } };
+  if (status) where.status = status;
+  if (search) {
+    where.OR = [
+      { claimNumber:    { contains: search, mode: 'insensitive' } },
+      { contractNumber: { contains: search, mode: 'insensitive' } },
+      { client: { fullName: { contains: search, mode: 'insensitive' } } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.claim.findMany({ where, include: claimInclude, orderBy: { createdAt: 'desc' }, skip, take }),
+    prisma.claim.count({ where }),
+  ]);
+
+  sendSuccess(res, data, undefined, {
+    total,
+    page:       Math.floor(skip / take) + 1,
+    limit:      take,
+    totalPages: Math.ceil(total / take),
+  } as any);
+});
+
+export const getClaim = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const claim = await prisma.claim.findFirst({
+    where:   { id: req.params.id, product: { category: 'health' } },
+    include: claimInclude,
+  });
+  if (!claim) throw AppError.notFound('Sinistre introuvable');
+  sendSuccess(res, claim);
+});
+
+export const updateClaimStatus = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { status } = req.body ?? {};
+  const allowed = ['DECLARED','UNDER_REVIEW','MISSING_DOCUMENTS','VALIDATED','REJECTED','COMPENSATED'];
+  if (!allowed.includes(status)) throw AppError.badRequest('Statut invalide');
+
+  const claim = await prisma.claim.findFirst({
+    where: { id: req.params.id, product: { category: 'health' } },
+  });
+  if (!claim) throw AppError.notFound('Sinistre introuvable');
+
+  const updated = await prisma.claim.update({
+    where:   { id: claim.id },
+    data:    { status },
+    include: claimInclude,
+  });
+  sendSuccess(res, updated, 'Statut mis à jour');
+});
+
+export const addClaimNote = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { content, isInternal = true } = req.body ?? {};
+  if (!String(content ?? '').trim()) throw AppError.badRequest('Le contenu de la note est requis');
+
+  const claim = await prisma.claim.findFirst({
+    where: { id: req.params.id, product: { category: 'health' } },
+  });
+  if (!claim) throw AppError.notFound('Sinistre introuvable');
+
+  const note = await prisma.claimNote.create({
+    data: {
+      claimId:    claim.id,
+      authorId:   req.user!.id,
+      authorRole: 'gestionnaire',
+      content:    String(content).trim(),
+      isInternal: Boolean(isInternal),
+    },
+  });
+  sendSuccess(res, note, 'Note ajoutée');
+});
+
+// ── Export CSV (données brutes → le client génère le CSV) ────────────────────
+
+export const exportSubscriptions = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const modeParam = String(req.query.mode ?? 'issued');
+  const modeFilter =
+    modeParam === 'pending'   ? { status: 'ACTIVE' as const, contractNumber: null }
+    : modeParam === 'issued'  ? { status: 'ACTIVE' as const, NOT: { contractNumber: null } }
+    : modeParam === 'suspended' ? { status: 'SUSPENDED' as const }
+    : { status: 'CANCELLED' as const };
+
+  const rows = await prisma.subscription.findMany({
+    where:   { ...healthProductWhere, ...modeFilter },
+    include: {
+      formula: { select: { name: true } },
+      client:  { select: { fullName: true, email: true, phone: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take:    5000,
+  });
+
+  sendSuccess(res, rows, 'Export prêt');
+});
+
+// ── Profil gestionnaire ───────────────────────────────────────────────────────
+
+export const getProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const admin = await prisma.adminUser.findUnique({
+    where:  { id: req.user!.id },
+    select: { id: true, fullName: true, email: true, role: true, createdAt: true, lastLoginAt: true },
+  });
+  if (!admin) throw AppError.notFound('Profil introuvable');
+  sendSuccess(res, admin);
+});
+
+export const updateProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { fullName } = req.body ?? {};
+  if (!String(fullName ?? '').trim()) throw AppError.badRequest('Le nom complet est requis');
+
+  const updated = await prisma.adminUser.update({
+    where:  { id: req.user!.id },
+    data:   { fullName: String(fullName).trim() },
+    select: { id: true, fullName: true, email: true, role: true },
+  });
+  sendSuccess(res, updated, 'Profil mis à jour');
+});
+
+export const changePassword = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+  if (!currentPassword || !newPassword) {
+    throw AppError.badRequest('Les deux mots de passe sont requis');
+  }
+  if (String(newPassword).length < 8) {
+    throw AppError.badRequest('Le nouveau mot de passe doit comporter au moins 8 caractères');
+  }
+
+  const admin = await prisma.adminUser.findUnique({ where: { id: req.user!.id } });
+  if (!admin) throw AppError.notFound('Compte introuvable');
+
+  const bcrypt = await import('bcryptjs');
+  const valid  = await bcrypt.compare(String(currentPassword), admin.passwordHash);
+  if (!valid) throw AppError.badRequest('Mot de passe actuel incorrect');
+
+  const hash = await bcrypt.hash(String(newPassword), 12);
+  await prisma.adminUser.update({ where: { id: req.user!.id }, data: { passwordHash: hash } });
+  sendSuccess(res, null, 'Mot de passe modifié avec succès');
 });

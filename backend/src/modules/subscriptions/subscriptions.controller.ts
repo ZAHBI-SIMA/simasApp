@@ -10,6 +10,35 @@ import { ENV } from '../../config/env';
 import bcrypt from 'bcryptjs';
 import { signToken } from '../auth/auth.service';
 import { generateContractPdf } from './contract.pdf';
+import { notificationsService } from '../notifications/notifications.service';
+
+// ── Helper : notifier tous les gestionnaires santé ────────────────────────────
+async function notifyGestionnaires(
+  subscriberName: string,
+  formulaName: string,
+  subscriptionId: string,
+): Promise<void> {
+  try {
+    const gestionnaires = await prisma.adminUser.findMany({
+      where: { role: 'GESTIONNAIRE_SANTE', isActive: true },
+      select: { id: true },
+    });
+    if (!gestionnaires.length) return;
+    await Promise.all(
+      gestionnaires.map((g) =>
+        notificationsService.createNotification({
+          adminId: g.id,
+          type:    'subscription',
+          title:   'Nouvelle souscription RelaxSanté',
+          message: `${subscriberName} a souscrit à la formule « ${formulaName} » et attend la validation de son dossier.`,
+          link:    `/gestionnaire/souscriptions/${subscriptionId}`,
+        }),
+      ),
+    );
+  } catch {
+    // Notifications non bloquantes — on ne laisse pas planter le flux principal
+  }
+}
 
 // ── Tarif selon date de souscription (exercice 2026) ─────────────────────────
 function getTariffRate(): number {
@@ -477,7 +506,13 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
     return sendSuccess(res, { received: true, type: 'installment' });
   }
 
-  const subscription = await prisma.subscription.findUnique({ where: { id: clientReference } });
+  const subscription = await prisma.subscription.findUnique({
+    where: { id: clientReference },
+    include: {
+      product: { select: { category: true } },
+      formula: { select: { name: true } },
+    },
+  });
   if (!subscription) {
     return sendSuccess(res, { received: true, ignored: 'unknown subscription' });
   }
@@ -523,6 +558,15 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
         where: { id: clientReference },
         data:  { commissionAmount },
       });
+    }
+
+    // ── Notifier les gestionnaires si produit santé ───────────────────────
+    if (subscription.product?.category === 'health') {
+      await notifyGestionnaires(
+        subscription.subscriberName,
+        subscription.formula?.name ?? 'formule',
+        clientReference,
+      );
     }
   } else if (
     eventType === 'checkout.session.payment_failed' ||
@@ -598,6 +642,15 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
       ...(contractNumber ? { contractNumber } : {}),
     },
   });
+
+  // ── Notifier les gestionnaires si produit santé ───────────────────────────
+  if (isHealthProduct) {
+    await notifyGestionnaires(
+      subscription.subscriberName,
+      sub.formula?.name ?? 'formule',
+      id,
+    );
+  }
 
   // ── Calculer la commission du distributeur ────────────────────────────
   if (subscription.distributeurId && subscription.commissionRate && subscription.premiumPaid) {

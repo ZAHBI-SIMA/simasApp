@@ -160,6 +160,65 @@
             </div>
           </div>
 
+          <!-- Pièces justificatives -->
+          <div class="info-card" v-if="hasDocuments">
+            <h3 class="card-title">📎 Pièces justificatives</h3>
+            <div
+              v-for="(person, idx) in sub.healthInsuredPersons"
+              :key="idx"
+              class="docs-person-block"
+            >
+              <template v-if="person.documents && (person.documents.cniRecto || person.documents.cniVerso || person.documents.photo || person.documents.birthCert)">
+                <div class="docs-person-header">
+                  <span class="person-type">{{ personTypeLabel(person.type) }}</span>
+                  <span class="person-name">{{ person.name }}</span>
+                </div>
+                <div class="docs-files-row">
+                  <a
+                    v-if="person.documents.cniRecto"
+                    :href="docUrl(person.documents.cniRecto)"
+                    target="_blank"
+                    download
+                    class="doc-btn"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    CNI recto
+                  </a>
+                  <a
+                    v-if="person.documents.cniVerso"
+                    :href="docUrl(person.documents.cniVerso)"
+                    target="_blank"
+                    download
+                    class="doc-btn"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    CNI verso
+                  </a>
+                  <a
+                    v-if="person.documents.photo"
+                    :href="docUrl(person.documents.photo)"
+                    target="_blank"
+                    download
+                    class="doc-btn"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Photo d'identité
+                  </a>
+                  <a
+                    v-if="person.documents.birthCert"
+                    :href="docUrl(person.documents.birthCert)"
+                    target="_blank"
+                    download
+                    class="doc-btn"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Acte de naissance
+                  </a>
+                </div>
+              </template>
+            </div>
+          </div>
+
           <!-- Signature du client -->
           <div class="info-card" v-if="sub.signatureData">
             <h3 class="card-title">Signature du souscripteur</h3>
@@ -345,7 +404,27 @@
             </button>
           </div>
 
-          <!-- 4) Contrat résilié — pas d'actions -->
+          <!-- 4) Révision médicale -->
+          <div class="action-card" v-else-if="sub.status === 'PENDING_MEDICAL_REVIEW'">
+            <h3 class="card-title">🔬 Révision médicale</h3>
+            <p class="action-desc">Ce dossier présente un risque élevé. Examinez les antécédents déclarés avant de prendre votre décision.</p>
+
+            <div class="form-group" style="margin-top: var(--space-2)">
+              <label class="form-label">Note médicale <span class="hint">(optionnelle)</span></label>
+              <textarea v-model="medicalNote" class="form-input modal-textarea" rows="3" placeholder="Observations, conditions d'acceptation…"></textarea>
+            </div>
+
+            <p v-if="actionError" class="form-error">{{ actionError }}</p>
+
+            <button class="btn-action-primary btn-success" @click="handleMedicalApprove" :disabled="busy">
+              ✅ Approuver le dossier
+            </button>
+            <button class="btn-action-primary btn-danger" @click="handleMedicalReject" :disabled="busy">
+              ❌ Rejeter le dossier
+            </button>
+          </div>
+
+          <!-- 5) Contrat résilié — pas d'actions -->
           <div class="action-card action-card--readonly" v-else-if="sub.status === 'CANCELLED'">
             <h3 class="card-title">Contrat clôturé</h3>
             <p class="action-desc">Ce contrat est résilié. Aucune action supplémentaire n'est possible.</p>
@@ -396,7 +475,17 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { gestionnaireService, type HealthSubscription } from '@/services/gestionnaire.service';
+import { gestionnaireService, type HealthSubscription, type IssueContractPayload } from '@/services/gestionnaire.service';
+
+// ── Helpers documents ─────────────────────────────────────────────────────────
+const _backendBase = (() => {
+  const apiUrl = (import.meta.env.VITE_API_URL as string) || '';
+  return apiUrl.replace(/\/api\/?$/, '');
+})();
+
+function docUrl(path: string): string {
+  return _backendBase + path;
+}
 
 const route = useRoute();
 
@@ -414,6 +503,14 @@ const form = ref({
   startDate: new Date().toISOString().split('T')[0],
   endDate: '',
 });
+
+// ── Computed : pièces justificatives ─────────────────────────────────────────
+const hasDocuments = computed(() =>
+  sub.value?.healthInsuredPersons?.some((p) => {
+    const d = p.documents;
+    return d && (d.cniRecto || d.cniVerso || d.photo || d.birthCert);
+  }) ?? false
+);
 
 // ── Computed : badge statut visuel ────────────────────────────────────────
 const statusBadge = computed(() => {
@@ -508,6 +605,34 @@ const handleIssue = async () => {
     await reload(); // recharger pour avoir les installments
   } catch (err: any) {
     actionError.value = err?.response?.data?.message ?? err?.message ?? 'Une erreur est survenue.';
+  } finally {
+    busy.value = false;
+  }
+};
+
+const medicalNote = ref('');
+
+const handleMedicalApprove = async () => {
+  if (!confirm('Approuver ce dossier et activer la souscription ?')) return;
+  busy.value = true; actionError.value = '';
+  try {
+    await gestionnaireService.medicalReview(route.params.id as string, 'approve', medicalNote.value.trim() || undefined);
+    await reload();
+  } catch (err: any) {
+    actionError.value = err?.message ?? 'Erreur';
+  } finally {
+    busy.value = false;
+  }
+};
+
+const handleMedicalReject = async () => {
+  if (!confirm('Rejeter ce dossier ? Le client sera informé de son inéligibilité.')) return;
+  busy.value = true; actionError.value = '';
+  try {
+    await gestionnaireService.medicalReview(route.params.id as string, 'reject', medicalNote.value.trim() || undefined);
+    await reload();
+  } catch (err: any) {
+    actionError.value = err?.message ?? 'Erreur';
   } finally {
     busy.value = false;
   }
@@ -846,6 +971,35 @@ onMounted(async () => {
   font-size: var(--text-sm); color: #059669;
   background: rgba(16,185,129,0.08);
   padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg);
+}
+
+/* Pièces justificatives */
+.docs-person-block { margin-bottom: var(--space-4); }
+.docs-person-block:last-child { margin-bottom: 0; }
+
+.docs-person-header {
+  display: flex; align-items: center; gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.docs-files-row {
+  display: flex; flex-wrap: wrap; gap: var(--space-2);
+}
+
+.doc-btn {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-bg); border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm); font-weight: var(--font-medium);
+  color: var(--color-primary); text-decoration: none;
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform .15s;
+  cursor: pointer;
+}
+.doc-btn:hover {
+  background: rgba(0,75,156,0.06);
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
 }
 
 /* Issue panel */

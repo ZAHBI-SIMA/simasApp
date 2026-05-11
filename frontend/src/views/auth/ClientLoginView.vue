@@ -4,9 +4,9 @@
     <!-- ── Panneau gauche ─────────────────────────────────────────────────── -->
     <div class="login-left">
       <!-- Logo -->
-      <div class="left-logo">
+      <RouterLink to="/" class="left-logo" aria-label="Retour à l'accueil">
         <img src="@/assets/logo_sim.webp" alt="SIM ASSURANCES" class="logo-image" />
-      </div>
+      </RouterLink>
 
       <!-- Contenu central -->
       <div class="left-body">
@@ -32,7 +32,7 @@
         <!-- En-tête -->
         <div class="form-header">
           <h2 class="form-title">Connexion</h2>
-          <p class="form-subtitle"> téléphone </p>
+          <p class="form-subtitle">Vos identifiants vous ont été communiqués après votre souscription</p>
         </div>
 
         <!-- Formulaire -->
@@ -99,12 +99,11 @@
 
         </form>
 
-        <!-- Lien inscription -->
-        <p class="register-link">
-          Pas encore de compte ?
-          <RouterLink to="/register" class="link-blue">S'inscrire</RouterLink>
+        <!-- Info : compte créé automatiquement après souscription -->
+        <p class="info-account">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Votre compte est créé automatiquement après le paiement de votre souscription.
         </p>
-
 
       </div>
     </div>
@@ -218,6 +217,8 @@ const handleLogin = async () => {
   align-items: center;
   gap: 12px;
   z-index: 1;
+  text-decoration: none;
+  cursor: pointer;
 }
 .logo-icon { font-size: 1.8rem; }
 .logo-name {
@@ -455,20 +456,21 @@ const handleLogin = async () => {
 }
 .back-link:hover { color: #004B9C; }
 
-/* ── Liens bas ───────────────────────────────────────────────────────────── */
-.register-link {
-  text-align: center;
-  font-size: 0.85rem;
+/* ── Info compte ─────────────────────────────────────────────────────────── */
+.info-account {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  font-size: 0.8rem;
   color: #6b7280;
-  margin-bottom: 16px;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 14px;
+  line-height: 1.5;
+  margin-top: 4px;
 }
-
-.link-blue {
-  color: #004B9C;
-  text-decoration: none;
-  font-weight: 600;
-}
-.link-blue:hover { color: #003580; }
 
 
 /* ── Transitions ──────────────────────────────────────────────────────────── */

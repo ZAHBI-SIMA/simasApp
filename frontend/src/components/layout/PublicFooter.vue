@@ -98,7 +98,6 @@
         </div>
         <div class="footer-bottom-right">
           <RouterLink to="/auth/admin/login" class="footer-admin-link">Admin</RouterLink>
-          <RouterLink to="/auth/gestionnaire/login" class="footer-admin-link">Gestionnaire</RouterLink>
           <RouterLink to="/auth/partenaire/login" class="footer-admin-link">Espace Partenaire</RouterLink>
         </div>
       </div>

@@ -9,6 +9,10 @@ export interface GestionnaireStats {
   issuedThisMonth: number;
   suspended: number;
   cancelled: number;
+  pendingMedical: number;
+  claimsTotal: number;
+  claimsDeclared: number;
+  claimsValidated: number;
 }
 
 export interface GuaranteeCategory {
@@ -20,6 +24,13 @@ export interface GuaranteeCategory {
   requiresQuestionnaire?: boolean;
 }
 
+export interface PersonDocuments {
+  cniRecto?: string | null;
+  cniVerso?: string | null;
+  photo?: string | null;
+  birthCert?: string | null;
+}
+
 export interface HealthPerson {
   type: string;
   name: string;
@@ -29,6 +40,7 @@ export interface HealthPerson {
   birthDate?: string;
   cmuNumber?: string;
   address?: string;
+  documents?: PersonDocuments | null;
 }
 
 export interface InstallmentRow {
@@ -88,12 +100,55 @@ export interface HealthSubscription {
   client:  { id?: string; fullName: string; phone: string; email: string | null } | null;
 }
 
-export type ListMode = 'pending' | 'issued' | 'suspended' | 'cancelled';
+export type ListMode = 'pending' | 'issued' | 'suspended' | 'cancelled' | 'medical_review';
 
 export interface IssueContractPayload {
   startDate?: string;
   endDate?: string;
   policeNumber?: string;
+}
+
+// ── Types sinistres ───────────────────────────────────────────────────────────
+export interface ClaimNote {
+  id: string;
+  claimId: string;
+  authorId: string;
+  authorRole: string;
+  content: string;
+  isInternal: boolean;
+  createdAt: string;
+}
+
+export type ClaimStatus =
+  | 'DECLARED' | 'UNDER_REVIEW' | 'MISSING_DOCUMENTS'
+  | 'VALIDATED' | 'REJECTED' | 'COMPENSATED';
+
+export interface Claim {
+  id: string;
+  claimNumber: string;
+  clientId: string;
+  contractNumber: string;
+  productId: string;
+  status: ClaimStatus;
+  nature: string;
+  description: string;
+  incidentDate: string;
+  documents: Record<string, any>;
+  assignedTo: string | null;
+  createdAt: string;
+  updatedAt: string;
+  client: { id: string; fullName: string; phone: string; email: string | null };
+  notes: ClaimNote[];
+}
+
+// ── Type profil ───────────────────────────────────────────────────────────────
+export interface GestionnaireProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  createdAt: string;
+  lastLoginAt: string | null;
 }
 
 // ── Service ───────────────────────────────────────────────────────────────────
@@ -125,5 +180,43 @@ export const gestionnaireService = {
 
   terminateContract(id: string, reason: string): Promise<{ data: HealthSubscription }> {
     return api.post(`/gestionnaire/subscriptions/${id}/terminate`, { reason });
+  },
+
+  medicalReview(id: string, decision: 'approve' | 'reject', note?: string): Promise<{ data: HealthSubscription }> {
+    return api.post(`/gestionnaire/subscriptions/${id}/medical-review`, { decision, note });
+  },
+
+  exportSubscriptions(mode = 'issued'): Promise<{ data: any[] }> {
+    return api.get('/gestionnaire/subscriptions/export', { params: { mode } });
+  },
+
+  // ── Sinistres ───────────────────────────────────────────────────────────────
+  listClaims(params?: { page?: number; limit?: number; status?: string; search?: string }): Promise<any> {
+    return api.get('/gestionnaire/claims', { params });
+  },
+
+  getClaim(id: string): Promise<{ data: Claim }> {
+    return api.get(`/gestionnaire/claims/${id}`);
+  },
+
+  updateClaimStatus(id: string, status: ClaimStatus): Promise<{ data: Claim }> {
+    return api.patch(`/gestionnaire/claims/${id}/status`, { status });
+  },
+
+  addClaimNote(id: string, content: string, isInternal = true): Promise<{ data: ClaimNote }> {
+    return api.post(`/gestionnaire/claims/${id}/notes`, { content, isInternal });
+  },
+
+  // ── Profil ──────────────────────────────────────────────────────────────────
+  getProfile(): Promise<{ data: GestionnaireProfile }> {
+    return api.get('/gestionnaire/profil');
+  },
+
+  updateProfile(fullName: string): Promise<{ data: GestionnaireProfile }> {
+    return api.patch('/gestionnaire/profil', { fullName });
+  },
+
+  changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    return api.post('/gestionnaire/profil/change-password', { currentPassword, newPassword });
   },
 };

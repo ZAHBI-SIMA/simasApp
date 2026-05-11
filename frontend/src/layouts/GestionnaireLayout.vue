@@ -40,6 +40,33 @@
           </svg>
           <span class="nav-label">Souscriptions santé</span>
         </RouterLink>
+
+        <RouterLink
+          to="/gestionnaire/sinistres"
+          class="nav-item"
+          active-class="nav-item--active"
+          data-label="Sinistres"
+          aria-label="Sinistres"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span class="nav-label">Sinistres</span>
+        </RouterLink>
+
+        <RouterLink
+          to="/gestionnaire/profil"
+          class="nav-item"
+          active-class="nav-item--active"
+          data-label="Mon profil"
+          aria-label="Mon profil"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span class="nav-label">Mon profil</span>
+        </RouterLink>
       </nav>
 
       <div class="sidebar-footer">
@@ -117,13 +144,16 @@ const PAGE_TITLES: Record<string, string> = {
   GestionnaireDashboard: 'Tableau de bord',
   GestionnaireSubscriptions: 'Souscriptions santé',
   GestionnaireSubscriptionDetail: 'Détail de la souscription',
+  GestionnaireSinistres: 'Sinistres',
+  GestionnaireSinistreDetail: 'Détail sinistre',
+  GestionnaireProfil: 'Mon profil',
 };
 
 const currentPageTitle = computed(() => PAGE_TITLES[String(route.name)] || 'Gestionnaire');
 
 const handleLogout = () => {
   authStore.logout();
-  router.push('/auth/gestionnaire/login');
+  router.push('/');
 };
 </script>
 
