@@ -107,6 +107,7 @@ const router = createRouter({
         { path: 'souscriptions',     name: 'PartenaireSubscriptions',      component: () => import('@/views/partenaire/SubscriptionsView.vue') },
         { path: 'souscriptions/:id', name: 'PartenaireSubscriptionDetail', component: () => import('@/views/partenaire/SubscriptionDetailView.vue') },
         { path: 'notifications', name: 'PartenaireNotifications', component: () => import('@/views/partenaire/NotificationsView.vue') },
+        { path: 'profil', name: 'PartenaireProfil', component: () => import('@/views/partenaire/ProfilView.vue') },
       ],
     },
 
@@ -122,6 +123,7 @@ const router = createRouter({
         { path: 'souscriptions',  name: 'DistributeurSouscriptions',  component: () => import('@/views/distributeur/SouscriptionsView.vue') },
         { path: 'contrats',       name: 'DistributeurContrats',       component: () => import('@/views/distributeur/ContratsView.vue') },
         { path: 'clients',        name: 'DistributeurClients',        component: () => import('@/views/distributeur/ClientsView.vue') },
+        { path: 'profil',         name: 'DistributeurProfil',         component: () => import('@/views/distributeur/ProfilView.vue') },
       ],
     },
 

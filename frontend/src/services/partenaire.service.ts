@@ -20,10 +20,11 @@ export interface DashboardCharts {
 
 export interface PartenaireStats {
   // Cotations / Contrats
-  pending:          number;
-  issuedTotal:      number;
-  issuedToday:      number;
-  issuedThisMonth:  number;
+  pending:                  number;
+  pendingPartnerValidation: number;   // contrats distributeur payés, en attente de validation
+  issuedTotal:              number;
+  issuedToday:              number;
+  issuedThisMonth:          number;
   // Prospects
   prospectsTotal:          number;
   prospectsPendingPayment: number;
@@ -33,6 +34,23 @@ export interface PartenaireStats {
   sinistresThisMonth:  number;
   // Clients
   clientsTotal: number;
+}
+
+// ── Contrat distributeur en attente ──────────────────────────────────────────
+
+export interface DistributeurPendingContract {
+  id:             string;
+  subscriberName: string;
+  subscriberPhone: string;
+  coverageType:   string | null;
+  premiumPaid:    string | null;
+  activityType:   string | null;
+  activityClass:  string | null;
+  paidAt:         string | null;
+  createdAt:      string;
+  product: { id: string; name: string; slug: string };
+  formula: { id: string; name: string };
+  distributeur: { id: string; name: string; code: string } | null;
 }
 
 // ── Shared sub-types ──────────────────────────────────────────────────────────
@@ -231,6 +249,21 @@ export const partenaireService = {
   issueContract: (id: string, payload: IssueContractPayload) =>
     api.post(`/partenaire/subscriptions/${id}/issue-contract`, payload),
 
+  // Contrats distributeur en attente de validation
+  listDistributeurPending: (params?: { page?: number; limit?: number; search?: string }) =>
+    api.get('/partenaire/distributeur-pending', { params }),
+  validateDistributeurContract: (id: string, payload?: { contractNumber?: string; startDate?: string; endDate?: string }) =>
+    api.post(`/partenaire/distributeur-pending/${id}/validate`, payload ?? {}),
+  rejectDistributeurContract: (id: string, reason?: string) =>
+    api.post(`/partenaire/distributeur-pending/${id}/reject`, { reason }),
+
   // Données graphiques dashboard
   getCharts: () => api.get('/partenaire/charts'),
+
+  // ── Profil ──────────────────────────────────────────────────────────────────
+  getProfile: () => api.get('/partenaire/profil'),
+  updateProfile: (data: { contactName?: string; phone?: string; address?: string }) =>
+    api.patch('/partenaire/profil', data),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.post('/partenaire/profil/change-password', { currentPassword, newPassword }),
 };

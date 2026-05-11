@@ -88,6 +88,8 @@
         <h1 class="navbar-title">{{ currentPageTitle }}</h1>
         <div class="navbar-user">
           <span class="navbar-badge">Distributeur</span>
+          <AppNotificationBell />
+          <AppUserProfileMenu />
         </div>
       </header>
 
@@ -104,6 +106,8 @@
 import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
+import AppNotificationBell from '@/components/shared/AppNotificationBell.vue';
+import AppUserProfileMenu from '@/components/shared/AppUserProfileMenu.vue';
 import logoFull from '@/assets/logosim.webp';
 import logoCompact from '@/assets/logobr.webp';
 
@@ -118,6 +122,7 @@ const PAGE_TITLES: Record<string, string> = {
   DistributeurSouscriptions: 'Mes souscriptions',
   DistributeurContrats:      'Contrats actifs',
   DistributeurClients:       'Clients',
+  DistributeurProfil:        'Mon profil',
 };
 
 const currentPageTitle = computed(() => PAGE_TITLES[String(route.name)] || 'Distributeur');

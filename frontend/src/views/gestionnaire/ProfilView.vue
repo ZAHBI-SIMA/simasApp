@@ -1,8 +1,24 @@
 <template>
   <div class="profil-view">
 
+    <!-- Onglets -->
+    <div class="tabs-bar">
+      <button class="tab-btn" :class="{ 'tab-btn--active': activeTab === 'profil' }"    @click="activeTab = 'profil'"     type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Mon profil
+      </button>
+      <button class="tab-btn" :class="{ 'tab-btn--active': activeTab === 'parametres' }" @click="activeTab = 'parametres'" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Paramètres
+      </button>
+      <button class="tab-btn" :class="{ 'tab-btn--active': activeTab === 'securite' }"  @click="activeTab = 'securite'"   type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Sécurité & mot de passe
+      </button>
+    </div>
+
     <!-- Informations personnelles -->
-    <div class="form-card">
+    <div class="form-card" v-if="activeTab === 'profil'">
       <div class="card-header">
         <div class="avatar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="40" height="40">
@@ -50,8 +66,34 @@
       </form>
     </div>
 
+    <!-- Paramètres -->
+    <div class="form-card" v-if="activeTab === 'parametres'">
+      <h2 class="card-title">⚙️ Paramètres du compte</h2>
+      <p class="card-subtitle">Personnalisez votre expérience sur la plateforme.</p>
+      <div class="form-body" style="margin-top: var(--space-5);">
+        <div class="pref-row">
+          <div class="pref-info">
+            <p class="pref-label">Mode sombre</p>
+            <p class="pref-desc">Adapte l'interface à un fond sombre pour réduire la fatigue oculaire.</p>
+          </div>
+          <button class="toggle-switch" :class="{ 'toggle-switch--on': darkModeUI }" @click="toggleDark" type="button"><span class="toggle-thumb"></span></button>
+        </div>
+        <div class="pref-row">
+          <div class="pref-info">
+            <p class="pref-label">Notifications email</p>
+            <p class="pref-desc">Recevez les alertes de souscription et de sinistre par email.</p>
+          </div>
+          <button class="toggle-switch" :class="{ 'toggle-switch--on': emailNotifsUI }" @click="toggleEmail" type="button"><span class="toggle-thumb"></span></button>
+        </div>
+        <p v-if="settingsOk" class="success-msg">✅ Paramètres sauvegardés.</p>
+        <div class="form-actions">
+          <button type="button" class="btn-save" @click="saveSettings">Sauvegarder</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Changer le mot de passe -->
-    <div class="form-card">
+    <div class="form-card" v-if="activeTab === 'securite'">
       <h2 class="card-title">🔒 Sécurité</h2>
       <p class="card-subtitle">Modifiez votre mot de passe de connexion.</p>
 
@@ -106,6 +148,28 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { gestionnaireService, type GestionnaireProfile } from '@/services/gestionnaire.service';
+
+// ── Onglets ───────────────────────────────────────────────────────────────────
+const activeTab = ref<'profil' | 'parametres' | 'securite'>('profil');
+
+// ── Paramètres (persistés en localStorage) ───────────────────────────────────
+const darkModeUI    = ref(false);
+const emailNotifsUI = ref(true);
+const settingsOk    = ref(false);
+
+const toggleDark = () => {
+  darkModeUI.value = !darkModeUI.value;
+  document.documentElement.classList.toggle('dark', darkModeUI.value);
+  try { localStorage.setItem('sim-theme', darkModeUI.value ? 'dark' : 'light'); } catch { /* ignore */ }
+};
+const toggleEmail = () => {
+  emailNotifsUI.value = !emailNotifsUI.value;
+  try { localStorage.setItem('sim-email-notifs', emailNotifsUI.value ? '1' : '0'); } catch { /* ignore */ }
+};
+const saveSettings = () => {
+  settingsOk.value = true;
+  setTimeout(() => { settingsOk.value = false; }, 2500);
+};
 
 // ── Profil ────────────────────────────────────────────────────────────────────
 const profile = ref<GestionnaireProfile>({ id: '', fullName: '', email: '', role: '', createdAt: '', lastLoginAt: null });
@@ -189,11 +253,62 @@ onMounted(async () => {
     const res: any = await gestionnaireService.getProfile();
     profile.value = res.data;
   } catch { /* silencieux */ }
+
+  try {
+    darkModeUI.value    = localStorage.getItem('sim-theme') === 'dark';
+    emailNotifsUI.value = localStorage.getItem('sim-email-notifs') !== '0';
+  } catch { /* ignore */ }
+
+  if (window.location.hash === '#securite') activeTab.value = 'securite';
 });
 </script>
 
 <style scoped>
 .profil-view { display: flex; flex-direction: column; gap: var(--space-6); max-width: 700px; }
+
+/* ── Onglets ─────────────────────────────────────────────────────────────── */
+.tabs-bar {
+  display: flex; gap: var(--space-2); flex-wrap: wrap;
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl); padding: var(--space-2);
+  box-shadow: var(--shadow-sm);
+}
+.tab-btn {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4); border-radius: var(--radius-lg); border: none;
+  font-size: var(--text-sm); font-weight: var(--font-medium); font-family: var(--font-sans);
+  cursor: pointer; color: var(--color-text-muted); background: transparent;
+  transition: all var(--transition-fast); white-space: nowrap;
+}
+.tab-btn:hover { background: var(--color-bg); color: var(--color-text); }
+.tab-btn--active {
+  background: linear-gradient(135deg, #004B9C 0%, #51AEE2 100%);
+  color: white; font-weight: var(--font-semibold);
+  box-shadow: 0 2px 8px rgba(0,75,156,0.25);
+}
+
+/* ── Préférences ─────────────────────────────────────────────────────────── */
+.pref-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-4); padding: var(--space-4);
+  background: var(--color-bg); border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+.pref-info { flex: 1; }
+.pref-label { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--color-text); margin: 0 0 4px 0; }
+.pref-desc  { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0; }
+.toggle-switch {
+  position: relative; width: 44px; height: 24px; border: none; border-radius: 999px;
+  background: #CBD5E1; cursor: pointer; padding: 0; flex-shrink: 0;
+  transition: background var(--transition-fast);
+}
+.toggle-switch--on { background: var(--color-primary); }
+.toggle-thumb {
+  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  background: white; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  transition: left 200ms ease;
+}
+.toggle-switch--on .toggle-thumb { left: 23px; }
 
 .form-card {
   background: var(--color-surface); border: 1px solid var(--color-border);

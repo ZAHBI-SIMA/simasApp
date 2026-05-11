@@ -123,9 +123,15 @@ async function load(page = 1) {
 onMounted(() => load(1));
 
 const STATUS_LABELS: Record<string, string> = {
-  DRAFT: 'Brouillon', PENDING_PAYMENT: 'Attente paiement', NOT_ELIGIBLE: 'Non éligible',
-  ACTIVE: 'Actif', SUSPENDED: 'Suspendu', EXPIRED: 'Expiré', CANCELLED: 'Annulé',
-  PENDING_MEDICAL_REVIEW: 'Révision médicale',
+  DRAFT:                      'Brouillon',
+  PENDING_PAYMENT:            'Attente paiement',
+  NOT_ELIGIBLE:               'Non éligible',
+  PENDING_PARTNER_VALIDATION: 'En validation',
+  ACTIVE:                     'Actif',
+  SUSPENDED:                  'Suspendu',
+  EXPIRED:                    'Expiré',
+  CANCELLED:                  'Annulé',
+  PENDING_MEDICAL_REVIEW:     'Révision médicale',
 };
 const statusLabel = (s: string) => STATUS_LABELS[s] ?? s;
 
@@ -205,6 +211,7 @@ const fmtDate  = (d: string) => new Date(d).toLocaleDateString('fr-FR');
 .badge--expired            { background: rgba(239,68,68,0.1);   color: #DC2626; }
 .badge--cancelled          { background: rgba(239,68,68,0.1);   color: #DC2626; }
 .badge--pending_payment    { background: rgba(59,130,246,0.1);  color: #2563EB; }
+.badge--pending_partner_validation { background: rgba(245,158,11,0.12); color: #D97706; border: 1px solid rgba(245,158,11,0.3); }
 .badge--pending_medical_review { background: rgba(139,92,246,0.1); color: #7C3AED; }
 
 .pagination { display: flex; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-4); border-top: 1px solid var(--color-border); }

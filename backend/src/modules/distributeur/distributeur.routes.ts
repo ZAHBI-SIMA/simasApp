@@ -9,11 +9,18 @@ import {
   listSouscriptions,
   listContrats,
   listClients,
+  getProfile,
+  updateProfile,
+  changePassword,
 } from './distributeur.controller';
+import notificationsRoutes from './notifications.routes';
 
 const router = Router();
 
 router.use(authenticate, requireDistributeur);
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+router.use('/notifications', notificationsRoutes);
 
 // ── Stats & graphiques ────────────────────────────────────────────────────────
 router.get('/stats',    getStats);
@@ -31,5 +38,10 @@ router.get('/contrats', listContrats);
 
 // ── Clients ───────────────────────────────────────────────────────────────────
 router.get('/clients',  listClients);
+
+// ── Profil ────────────────────────────────────────────────────────────────────
+router.get('/profil',                  getProfile);
+router.patch('/profil',                updateProfile);
+router.post('/profil/change-password', changePassword);
 
 export default router;

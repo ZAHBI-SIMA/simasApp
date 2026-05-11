@@ -14,6 +14,12 @@ import {
   listClients,
   getClientDetail,
   getPartenaireContractPdf,
+  getProfile,
+  updateProfile,
+  changePassword,
+  listDistributeurPending,
+  validateDistributeurContract,
+  rejectDistributeurContract,
 } from './partenaire.controller';
 import notificationsRoutes from './notifications.routes';
 
@@ -45,10 +51,20 @@ router.get('/sinistres/:id', getClaimDetail);
 router.get('/clients',     listClients);
 router.get('/clients/:id', getClientDetail);
 
+// ── Contrats distributeur en attente de validation ───────────────────────────
+router.get('/distributeur-pending',                          listDistributeurPending);
+router.post('/distributeur-pending/:id/validate',            validateDistributeurContract);
+router.post('/distributeur-pending/:id/reject',              rejectDistributeurContract);
+
 // ── Souscriptions santé (endpoint générique conservé) ────────────────────────
 router.get('/subscriptions',                        listSubscriptions);
 router.get('/subscriptions/:id',                    getSubscription);
 router.get('/subscriptions/:id/contract-pdf',       getPartenaireContractPdf);
 router.post('/subscriptions/:id/issue-contract',    issueContract);
+
+// ── Profil partenaire ─────────────────────────────────────────────────────────
+router.get('/profil',                  getProfile);
+router.patch('/profil',                updateProfile);
+router.post('/profil/change-password', changePassword);
 
 export default router;

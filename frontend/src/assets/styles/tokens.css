@@ -152,3 +152,44 @@
   --navbar-height: 64px;
   --content-max-width: 1200px;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   MODE SOMBRE — surcharge des tokens sémantiques uniquement
+   ══════════════════════════════════════════════════════════════════════════════ */
+html.dark {
+  /* Fonds & surfaces */
+  --color-bg:             #0F172A;
+  --color-surface:        #1E293B;
+  --color-surface-raised: #263349;
+
+  /* Textes */
+  --color-text:            #F1F5F9;
+  --color-text-secondary:  #94A3B8;
+  --color-text-muted:      #64748B;
+  --color-text-disabled:   #475569;
+  --color-text-inverse:    #0F172A;
+
+  /* Bordures */
+  --color-border:       #334155;
+  --color-border-focus: #51AEE2;
+
+  /* Primaire adapté au fond sombre */
+  --color-primary:       #51AEE2;
+  --color-primary-hover: #7ec4ec;
+  --color-primary-light: rgba(81, 174, 226, 0.15);
+
+  /* Ombres renforcées */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.4), 0 2px 4px rgba(0,0,0,0.3);
+  --shadow-lg: 0 10px 15px rgba(0,0,0,0.5), 0 4px 6px rgba(0,0,0,0.4);
+
+  /* États sémantiques ajustés */
+  --color-success-bg: rgba(16,185,129,0.12);
+  --color-error-bg:   rgba(239,68,68,0.12);
+  --color-warning-bg: rgba(234,179,8,0.12);
+  --color-info-bg:    rgba(81,174,226,0.12);
+  --color-primary-bg: rgba(81,174,226,0.12);
+
+  /* Scrollbar */
+  color-scheme: dark;
+}

@@ -36,13 +36,23 @@
             <span class="kpi-val">{{ shortAmount(charts?.totalPremium ?? 0) }}</span>
           </div>
           <div class="kpi-sep"/>
+          <div class="kpi-tile kpi-tile--wide kpi-tile--green">
+            <span class="kpi-lbl">Commissions<br>totales</span>
+            <span class="kpi-val">{{ shortAmount(stats.commissionTotal) }}</span>
+          </div>
+          <div class="kpi-sep"/>
+          <div class="kpi-tile kpi-tile--green">
+            <span class="kpi-lbl">Commissions<br>ce mois</span>
+            <span class="kpi-val">{{ shortAmount(stats.commissionMonth) }}</span>
+          </div>
+          <div class="kpi-sep"/>
           <div class="kpi-tile">
-            <span class="kpi-lbl">Prime<br>moyenne</span>
-            <span class="kpi-val">{{ stats.contratsTotal ? shortAmount(Math.round((charts?.totalPremium ?? 0) / stats.contratsTotal)) : '—' }}</span>
+            <span class="kpi-lbl">Taux<br>commission</span>
+            <span class="kpi-val">{{ stats.commissionRate ? stats.commissionRate + '%' : '—' }}</span>
           </div>
         </template>
         <template v-else>
-          <div v-for="i in 5" :key="i" class="kpi-tile"><div class="kpi-skel"/></div>
+          <div v-for="i in 7" :key="i" class="kpi-tile"><div class="kpi-skel"/></div>
         </template>
       </div>
     </div>
@@ -166,6 +176,59 @@
             </div>
           </div>
 
+        </div>
+
+        <!-- Commissions par mois (ligne dédiée) -->
+        <div class="chart-card chart-card--commission">
+          <div class="commission-header">
+            <h3 class="chart-title commission-title">
+              <span class="commission-icon">💰</span>
+              Commissions gagnées par mois
+            </h3>
+            <div class="commission-total-badge">
+              Total : <strong>{{ fmtFCFA(charts?.totalCommission ?? 0) }}</strong>
+            </div>
+          </div>
+          <div class="chart-body chart-body--commission">
+            <svg viewBox="0 0 700 160" class="chart-svg" preserveAspectRatio="xMidYMid meet">
+              <template v-if="commissionBarData.some(d => d.commission > 0)">
+                <!-- Grille horizontale -->
+                <line v-for="g in 4" :key="g"
+                  x1="0" :y1="20 + (4-g)*(100/4)"
+                  x2="700" :y2="20 + (4-g)*(100/4)"
+                  stroke="#E8F4EC" stroke-width="1"/>
+                <!-- Barres -->
+                <g v-for="(item, i) in commissionBarData" :key="i">
+                  <rect
+                    :x="cBarX(i)" :y="cBarY(item.commission)"
+                    :width="cBarW" :height="cBarH(item.commission)"
+                    fill="url(#commGrad)" rx="3">
+                    <title>{{ item.label }} : {{ fmtFCFA(item.commission) }}</title>
+                  </rect>
+                  <text v-if="item.commission > 0"
+                    :x="cBarX(i) + cBarW/2" :y="cBarY(item.commission) - 4"
+                    text-anchor="middle" font-size="8.5" font-weight="700" fill="#1a7a40">
+                    {{ shortAmount(item.commission) }}
+                  </text>
+                  <text :x="cBarX(i) + cBarW/2" :y="138"
+                    text-anchor="middle" font-size="9" fill="#5B7A96">
+                    {{ item.label }}
+                  </text>
+                </g>
+                <line x1="0" y1="120" x2="700" y2="120" stroke="#B8D8C0" stroke-width="1.5"/>
+                <!-- Dégradé vert -->
+                <defs>
+                  <linearGradient id="commGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"   stop-color="#22C55E"/>
+                    <stop offset="100%" stop-color="#16A34A"/>
+                  </linearGradient>
+                </defs>
+              </template>
+              <text v-else x="350" y="80" text-anchor="middle" fill="#B0C4D8" font-size="13">
+                Aucune commission enregistrée
+              </text>
+            </svg>
+          </div>
         </div>
 
         <!-- Ligne 2 -->
@@ -328,9 +391,10 @@ const shortAmount = (v: number) => {
 };
 
 // ── Données filtrées ──────────────────────────────────────────────────────────
-const formulaBarData  = computed(() => (charts.value?.byFormula ?? []).filter(d => !hidForm.has(d.name)));
-const monthBarData    = computed(() => charts.value?.byMonth ?? []);
-const premiumBarData  = computed(() => (charts.value?.byFormula ?? []).filter(d => !hidForm.has(d.name)));
+const formulaBarData    = computed(() => (charts.value?.byFormula ?? []).filter(d => !hidForm.has(d.name)));
+const monthBarData      = computed(() => charts.value?.byMonth ?? []);
+const premiumBarData    = computed(() => (charts.value?.byFormula ?? []).filter(d => !hidForm.has(d.name)));
+const commissionBarData = computed(() => charts.value?.byMonth ?? []);
 
 const donutSegs = computed(() => {
   if (!charts.value) return [];
@@ -412,6 +476,31 @@ const ageMaxVal = computed(() =>
 );
 const A_MAX_W = 178;
 const aBarW = (v: number) => (v / ageMaxVal.value) * A_MAX_W;
+
+// ── Commissions bar chart (700 px wide, 100 px haut, base à y=120) ───────────
+const C_CHART_H = 100;
+const C_BASE_Y  = 120;
+const C_TOTAL_W = 690;
+const C_PAD_L   = 5;
+const C_GAP     = 4;
+
+const cCalc = computed(() => {
+  const data = commissionBarData.value;
+  const n    = Math.max(data.length, 1);
+  const bw   = (C_TOTAL_W - (n - 1) * C_GAP) / n;
+  const mx   = Math.max(...data.map(d => d.commission), 1);
+  return {
+    w:    bw,
+    barX: (i: number) => C_PAD_L + i * (bw + C_GAP),
+    barH: (v: number) => Math.max((v / mx) * C_CHART_H, v > 0 ? 2 : 0),
+    barY: (v: number) => C_BASE_Y - Math.max((v / mx) * C_CHART_H, v > 0 ? 2 : 0),
+  };
+});
+
+const cBarW = computed(() => cCalc.value.w);
+const cBarX = (i: number) => cCalc.value.barX(i);
+const cBarH = (v: number) => cCalc.value.barH(v);
+const cBarY = (v: number) => cCalc.value.barY(v);
 
 // ── Chargement ────────────────────────────────────────────────────────────────
 onMounted(async () => {
@@ -498,7 +587,9 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-.kpi-tile--wide { padding: 10px 24px; }
+.kpi-tile--wide  { padding: 10px 24px; }
+.kpi-tile--green .kpi-val { color: #4ade80; }
+.kpi-tile--green .kpi-lbl { color: rgba(200,255,200,0.7); }
 
 .kpi-lbl {
   font-size: 0.68rem;
@@ -781,6 +872,49 @@ onMounted(async () => {
   height: 10px;
   border-radius: 2px;
   flex-shrink: 0;
+}
+
+/* ── Commission chart ────────────────────────────────────────────────────── */
+.chart-card--commission {
+  grid-column: 1 / -1;
+}
+
+.commission-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid #EBF2F8;
+  background: linear-gradient(90deg, #f0fdf4 0%, #FAFCFE 100%);
+}
+
+.commission-title {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.commission-icon { font-size: 16px; }
+
+.commission-total-badge {
+  font-size: 0.78rem;
+  color: #16a34a;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  border-radius: 20px;
+  padding: 3px 12px;
+  white-space: nowrap;
+}
+
+.commission-total-badge strong { font-weight: 700; }
+
+.chart-body--commission {
+  align-items: flex-end;
+  padding: 8px 14px 14px;
 }
 
 /* ══ RESPONSIVE ═════════════════════════════════════════════════════════════ */

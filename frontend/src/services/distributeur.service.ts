@@ -2,20 +2,25 @@ import api from './api';
 
 export type SubscriptionStatus =
   | 'DRAFT' | 'PENDING_PAYMENT' | 'NOT_ELIGIBLE'
+  | 'PENDING_PARTNER_VALIDATION'
   | 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'CANCELLED';
 
 export interface DistributeurStats {
-  contratsTotal: number;
-  contratsMonth: number;
-  clientsTotal: number;
+  contratsTotal:   number;
+  contratsMonth:   number;
+  clientsTotal:    number;
+  commissionTotal: number;
+  commissionMonth: number;
+  commissionRate:  number;
 }
 
 export interface DashboardCharts {
-  byFormula:    { name: string; count: number; total: number }[];
-  byMonth:      { label: string; count: number }[];
-  byCoverage:   { individuelle: number; duo: number; famille: number };
-  byAgeGroup:   { label: string; individuelle: number; groupe: number }[];
-  totalPremium: number;
+  byFormula:       { name: string; count: number; total: number }[];
+  byMonth:         { label: string; count: number; commission: number }[];
+  byCoverage:      { individuelle: number; duo: number; famille: number };
+  byAgeGroup:      { label: string; individuelle: number; groupe: number }[];
+  totalPremium:    number;
+  totalCommission: number;
 }
 
 export interface FormulaRef { id: string; name: string }
@@ -91,6 +96,7 @@ export interface CreateSouscriptionPayload {
   subscriberPhone:     string;
   coverageType?:       string;
   activityType?:       string;
+  activityClass?:      string;
   healthInsuredPersons?: unknown[];
 }
 

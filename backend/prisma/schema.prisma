@@ -362,10 +362,30 @@ model Partner {
   updatedAt         DateTime      @updatedAt
   productAccesses   PartnerProductAccess[]
   subscriptions     Subscription[]  @relation("DistributeurSubscriptions")
+  notifications     DistributeurNotification[]
 
   @@index([type])
   @@index([status])
   @@map("partners")
+}
+
+model DistributeurNotification {
+  id             String   @id @default(cuid())
+  distributeurId String
+  type           String
+  title          String
+  message        String
+  link           String?
+  isRead         Boolean  @default(false)
+  data           Json?
+  createdAt      DateTime @default(now())
+  readAt         DateTime?
+  distributeur   Partner  @relation(fields: [distributeurId], references: [id], onDelete: Cascade)
+
+  @@index([distributeurId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("distributeur_notifications")
 }
 
 model AuditLog {
@@ -399,6 +419,7 @@ enum SubscriptionStatus {
   DRAFT
   PENDING_PAYMENT
   NOT_ELIGIBLE
+  PENDING_PARTNER_VALIDATION   // Paiement confirmé, en attente de validation partenaire/gestionnaire
   ACTIVE
   SUSPENDED
   EXPIRED

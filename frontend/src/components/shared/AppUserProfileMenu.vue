@@ -123,7 +123,7 @@
             <button
               class="toggle-switch"
               :class="{ 'toggle-switch--on': emailNotifs }"
-              @click="emailNotifs = !emailNotifs"
+              @click="toggleEmailNotifs"
               :aria-label="emailNotifs ? 'Désactiver les emails' : 'Activer les emails'"
               type="button"
             >
@@ -200,6 +200,10 @@ const fullName = computed(() => {
     const u = authStore.partenaireUser;
     return u?.contactName || u?.companyName || 'Partenaire';
   }
+  if (authStore.isDistributeur) {
+    const u = authStore.distributeurUser;
+    return u?.contactName || u?.name || 'Distributeur';
+  }
   return 'Utilisateur';
 });
 
@@ -207,6 +211,7 @@ const email = computed(() => {
   if (authStore.isAdmin) return authStore.adminUser?.email || '—';
   if (authStore.isGestionnaire) return authStore.gestionnaireUser?.email || '—';
   if (authStore.isPartenaire) return authStore.partenaireUser?.email || '—';
+  if (authStore.isDistributeur) return authStore.distributeurUser?.email || '—';
   return '—';
 });
 
@@ -224,6 +229,7 @@ const roleLabel = computed(() => {
   }
   if (authStore.isGestionnaire) return 'Gestionnaire Santé';
   if (authStore.isPartenaire) return 'Partenaire RelaxSanté';
+  if (authStore.isDistributeur) return 'Distributeur SIMAS';
   return '—';
 });
 
@@ -253,7 +259,22 @@ const avatarColor = computed(() => {
   return palettes[Math.abs(hash) % palettes.length];
 });
 
-const lastLoginRelative = computed(() => "À l'instant");
+const lastLoginRelative = computed(() => {
+  let raw: string | null | undefined;
+  if (authStore.isAdmin) raw = (authStore.adminUser as any)?.lastLoginAt;
+  else if (authStore.isGestionnaire) raw = (authStore.gestionnaireUser as any)?.lastLoginAt;
+  else if (authStore.isPartenaire) raw = (authStore.partenaireUser as any)?.lastLoginAt;
+  else if (authStore.isDistributeur) raw = (authStore.distributeurUser as any)?.lastLoginAt;
+  if (!raw) return "À l'instant";
+  const diff = Date.now() - new Date(raw).getTime();
+  const mins  = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days  = Math.floor(diff / 86400000);
+  if (mins  < 2)  return "À l'instant";
+  if (mins  < 60) return `Il y a ${mins} min`;
+  if (hours < 24) return `Il y a ${hours}h`;
+  return `Il y a ${days}j`;
+});
 
 // ── Navigation adaptative selon le type d'utilisateur
 const goTo = (path: string) => {
@@ -263,26 +284,30 @@ const goTo = (path: string) => {
 
 const goToProfile = () => {
   if (authStore.isAdmin) goTo('/admin/profile');
-  else if (authStore.isGestionnaire) goTo('/gestionnaire/profile');
-  else if (authStore.isPartenaire) goTo('/partenaire/profile');
+  else if (authStore.isGestionnaire)  goTo('/gestionnaire/profil');
+  else if (authStore.isPartenaire)    goTo('/partenaire/profil');
+  else if (authStore.isDistributeur)  goTo('/distributeur/profil');
 };
 
 const goToSettings = () => {
   if (authStore.isAdmin) goTo('/admin/settings');
-  else if (authStore.isGestionnaire) goTo('/gestionnaire/settings');
-  else if (authStore.isPartenaire) goTo('/partenaire/settings');
+  else if (authStore.isGestionnaire)  goTo('/gestionnaire/profil');
+  else if (authStore.isPartenaire)    goTo('/partenaire/profil');
+  else if (authStore.isDistributeur)  goTo('/distributeur/profil');
 };
 
 const goToSecurity = () => {
   if (authStore.isAdmin) goTo('/admin/security');
-  else if (authStore.isGestionnaire) goTo('/gestionnaire/security');
-  else if (authStore.isPartenaire) goTo('/partenaire/security');
+  else if (authStore.isGestionnaire)  goTo('/gestionnaire/profil');
+  else if (authStore.isPartenaire)    goTo('/partenaire/profil#securite');
+  else if (authStore.isDistributeur)  goTo('/distributeur/profil#securite');
 };
 
 const goToHelp = () => {
   if (authStore.isAdmin) goTo('/admin/help');
-  else if (authStore.isGestionnaire) goTo('/gestionnaire/help');
-  else if (authStore.isPartenaire) goTo('/partenaire/help');
+  else if (authStore.isGestionnaire)  goTo('/gestionnaire/profil');
+  else if (authStore.isPartenaire)    goTo('/partenaire/profil');
+  else if (authStore.isDistributeur)  goTo('/distributeur/profil');
 };
 
 // ── Déconnexion : capture le type AVANT le logout car logout vide le store
@@ -290,8 +315,7 @@ const handleLogout = () => {
   isOpen.value = false;
   const type = authStore.userType;
   authStore.logout();
-  if (type === 'gestionnaire') router.push('/auth/gestionnaire/login');
-  else if (type === 'partenaire') router.push('/auth/partenaire/login');
+  if (type === 'partenaire' || type === 'distributeur') router.push('/auth/partenaire/login');
   else router.push('/');
 };
 
@@ -299,6 +323,11 @@ const toggleDarkMode = () => {
   darkMode.value = !darkMode.value;
   document.documentElement.classList.toggle('dark', darkMode.value);
   try { localStorage.setItem('sim-theme', darkMode.value ? 'dark' : 'light'); } catch { /* ignore */ }
+};
+
+const toggleEmailNotifs = () => {
+  emailNotifs.value = !emailNotifs.value;
+  try { localStorage.setItem('sim-email-notifs', emailNotifs.value ? '1' : '0'); } catch { /* ignore */ }
 };
 
 const showShortcuts = () => {
@@ -313,9 +342,12 @@ const handleKeyDown = (event: KeyboardEvent) => {
 onMounted(() => {
   document.addEventListener('keydown', handleKeyDown);
   try {
-    const saved = localStorage.getItem('sim-theme');
-    darkMode.value = saved === 'dark';
-    if (darkMode.value) document.documentElement.classList.add('dark');
+    const savedTheme = localStorage.getItem('sim-theme');
+    darkMode.value = savedTheme === 'dark';
+    document.documentElement.classList.toggle('dark', darkMode.value);
+
+    const savedNotifs = localStorage.getItem('sim-email-notifs');
+    if (savedNotifs !== null) emailNotifs.value = savedNotifs === '1';
   } catch { /* ignore */ }
 });
 

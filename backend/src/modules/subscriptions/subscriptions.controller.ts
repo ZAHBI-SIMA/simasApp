@@ -40,6 +40,58 @@ async function notifyGestionnaires(
   }
 }
 
+async function notifyPartners(
+  subscriberName: string,
+  formulaName: string,
+  subscriptionId: string,
+): Promise<void> {
+  try {
+    const partners = await prisma.healthPartner.findMany({
+      where:  { isActive: true },
+      select: { id: true },
+    });
+    if (!partners.length) return;
+    await Promise.all(
+      partners.map((p) =>
+        prisma.partnerNotification.create({
+          data: {
+            partnerId: p.id,
+            type:      'subscription',
+            title:     'Nouvelle souscription reçue',
+            message:   `${subscriberName} a souscrit à la formule « ${formulaName} » et est en attente de traitement.`,
+            link:      `/partenaire/souscriptions/${subscriptionId}`,
+          },
+        }),
+      ),
+    );
+  } catch {
+    // Non bloquant
+  }
+}
+
+// ── Helper : notifier le distributeur lié à la souscription ─────────────────
+async function notifyDistributeur(
+  distributeurId: string | null | undefined,
+  subscriberName: string,
+  formulaName: string,
+  subscriptionId: string,
+): Promise<void> {
+  if (!distributeurId) return;
+  try {
+    await prisma.distributeurNotification.create({
+      data: {
+        distributeurId,
+        type:    'subscription',
+        title:   'Nouvelle souscription confirmée',
+        message: `${subscriberName} a souscrit à la formule « ${formulaName} » via votre agence.`,
+        link:    `/distributeur/souscriptions/${subscriptionId}`,
+      },
+    });
+  } catch {
+    // Non bloquant
+  }
+}
+
 // ── Tarif selon date de souscription (exercice 2026) ─────────────────────────
 function getTariffRate(): number {
   const now = new Date();
@@ -520,10 +572,14 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
   if (eventType === 'checkout.session.completed' || data.payment_status === 'succeeded') {
     const paidAt = new Date();
 
+    // Les souscriptions créées par un distributeur passent en attente de validation
+    // partenaire/gestionnaire avant d'être activées définitivement.
+    const nextStatus = subscription.distributeurId ? 'PENDING_PARTNER_VALIDATION' : 'ACTIVE';
+
     await prisma.subscription.update({
       where: { id: clientReference },
       data: {
-        status:              'ACTIVE',
+        status:              nextStatus,
         waveStatus:          'success',
         waveTransactionId:   sessionId ?? subscription.waveTransactionId,
         waveCallbackPayload: event,
@@ -549,24 +605,42 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
     }
 
     // ── Calculer la commission du distributeur ────────────────────────────
-    if (subscription.distributeurId && subscription.commissionRate && subscription.premiumPaid) {
-      const commissionAmount = new Decimal(subscription.premiumPaid.toString())
-        .mul(new Decimal(subscription.commissionRate.toString()))
-        .div(100)
-        .toDecimalPlaces(2);
-      await prisma.subscription.update({
-        where: { id: clientReference },
-        data:  { commissionAmount },
-      });
+    // premiumPaid peut être null pour les souscriptions créées via le portail
+    // distributeur (pas de pricing précomputé). On utilise le montant Wave comme
+    // fallback, puis on stocke premiumPaid pour les usages futurs.
+    if (subscription.distributeurId && subscription.commissionRate) {
+      let premiumBase = subscription.premiumPaid;
+
+      if (!premiumBase) {
+        const waveAmount = Number(data.amount ?? 0);
+        if (waveAmount > 0) {
+          premiumBase = new Decimal(waveAmount);
+          await prisma.subscription.update({
+            where: { id: clientReference },
+            data:  { premiumPaid: premiumBase },
+          });
+        }
+      }
+
+      if (premiumBase) {
+        const commissionAmount = new Decimal(premiumBase.toString())
+          .mul(new Decimal(subscription.commissionRate.toString()))
+          .div(100)
+          .toDecimalPlaces(2);
+        await prisma.subscription.update({
+          where: { id: clientReference },
+          data:  { commissionAmount },
+        });
+      }
     }
 
-    // ── Notifier les gestionnaires si produit santé ───────────────────────
+    // ── Notifier les gestionnaires, partenaires et distributeur ─────────────
     if (subscription.product?.category === 'health') {
-      await notifyGestionnaires(
-        subscription.subscriberName,
-        subscription.formula?.name ?? 'formule',
-        clientReference,
-      );
+      const name    = subscription.subscriberName;
+      const formula = subscription.formula?.name ?? 'formule';
+      await notifyGestionnaires(name, formula, clientReference);
+      await notifyPartners(name, formula, clientReference);
+      await notifyDistributeur(subscription.distributeurId, name, formula, clientReference);
     }
   } else if (
     eventType === 'checkout.session.payment_failed' ||
@@ -612,9 +686,10 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
     },
   });
 
-  if (!subscription)                          return sendError(res, 'Souscription introuvable', 404);
-  if (subscription.status === 'ACTIVE')       return sendError(res, 'Souscription déjà active', 400);
-  if (subscription.status === 'NOT_ELIGIBLE') return sendError(res, 'Souscription non éligible', 400);
+  if (!subscription)                                              return sendError(res, 'Souscription introuvable', 404);
+  if (subscription.status === 'ACTIVE')                         return sendError(res, 'Souscription déjà active', 400);
+  if (subscription.status === 'PENDING_PARTNER_VALIDATION')     return sendError(res, 'Paiement déjà confirmé — en attente de validation partenaire', 400);
+  if (subscription.status === 'NOT_ELIGIBLE')                   return sendError(res, 'Souscription non éligible', 400);
 
   const paidAt = new Date();
 
@@ -631,10 +706,14 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
     contractNumber = `SIM-${datePart}-${randPart}`;
   }
 
+  // Les souscriptions créées par un distributeur passent en attente de validation
+  // partenaire/gestionnaire plutôt qu'en ACTIVE directement.
+  const nextStatus = subscription.distributeurId ? 'PENDING_PARTNER_VALIDATION' : 'ACTIVE';
+
   await prisma.subscription.update({
     where: { id },
     data: {
-      status:        'ACTIVE',
+      status:        nextStatus,
       waveStatus:    'success',
       paidAt,
       startDate:     paidAt,
@@ -643,25 +722,53 @@ export const testConfirmPayment = asyncHandler(async (req: Request, res: Respons
     },
   });
 
-  // ── Notifier les gestionnaires si produit santé ───────────────────────────
+  // ── Notifier les gestionnaires, partenaires et distributeur ─────────────────
   if (isHealthProduct) {
-    await notifyGestionnaires(
-      subscription.subscriberName,
-      sub.formula?.name ?? 'formule',
-      id,
-    );
+    const name        = subscription.subscriberName;
+    const formulaName = subscription.formula?.name ?? 'formule'; // typo corrigé (était 'sub')
+    await notifyGestionnaires(name, formulaName, id);
+    await notifyPartners(name, formulaName, id);
+    await notifyDistributeur(subscription.distributeurId, name, formulaName, id);
   }
 
   // ── Calculer la commission du distributeur ────────────────────────────
-  if (subscription.distributeurId && subscription.commissionRate && subscription.premiumPaid) {
-    const commissionAmount = new Decimal(subscription.premiumPaid.toString())
-      .mul(new Decimal(subscription.commissionRate.toString()))
-      .div(100)
-      .toDecimalPlaces(2);
-    await prisma.subscription.update({
-      where: { id },
-      data:  { commissionAmount },
-    });
+  // premiumPaid est null pour les souscriptions créées via le portail distributeur
+  // (pas de pricing appliqué à la création). On le calcule depuis la grille
+  // tarifaire de la formule en utilisant activityClass (défaut : classe '1').
+  if (subscription.distributeurId && subscription.commissionRate) {
+    let premiumBase = subscription.premiumPaid;
+
+    if (!premiumBase) {
+      const formulaData = await prisma.formula.findUnique({
+        where:  { id: subscription.formulaId },
+        select: { pricingGrid: true },
+      });
+      if (formulaData) {
+        const pricingGrid = formulaData.pricingGrid as Record<string, number>;
+        const classKey    = (subscription.activityClass as string | null) ?? '1';
+        const rawPrice    = pricingGrid[classKey] ?? pricingGrid['1'] ?? 0;
+        if (rawPrice > 0) {
+          const computed = Math.round(rawPrice * getTariffRate() / 100);
+          premiumBase    = new Decimal(computed);
+          // Persister premiumPaid pour les statistiques et rapports futurs
+          await prisma.subscription.update({
+            where: { id },
+            data:  { premiumPaid: premiumBase },
+          });
+        }
+      }
+    }
+
+    if (premiumBase) {
+      const commissionAmount = new Decimal(premiumBase.toString())
+        .mul(new Decimal(subscription.commissionRate.toString()))
+        .div(100)
+        .toDecimalPlaces(2);
+      await prisma.subscription.update({
+        where: { id },
+        data:  { commissionAmount },
+      });
+    }
   }
 
   // Générer l'échéancier si paiement échelonné
@@ -745,7 +852,8 @@ export const autoLoginAfterPayment = asyncHandler(async (req: Request, res: Resp
 
   if (!subscription) return sendError(res, 'Souscription introuvable', 404);
 
-  if (subscription.status !== 'ACTIVE')
+  const paidStatuses = ['ACTIVE', 'PENDING_PARTNER_VALIDATION'] as const;
+  if (!(paidStatuses as readonly string[]).includes(subscription.status))
     return sendError(res, 'Paiement non encore confirmé', 402);
 
   if (!subscription.paidAt)

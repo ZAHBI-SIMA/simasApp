@@ -4,6 +4,7 @@ import { asyncHandler } from '../../shared/asyncHandler';
 import { sendSuccess, sendPaginated } from '../../shared/response';
 import { AppError } from '../../shared/errors';
 import { AuthRequest } from '../../types';
+import bcrypt from 'bcryptjs';
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
 
@@ -12,13 +13,48 @@ export const getStats = asyncHandler(async (req: AuthRequest, res: Response) => 
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [contratsTotal, contratsMonth, clientsTotal] = await Promise.all([
-    prisma.subscription.count({ where: { distributeurId: distId, status: 'ACTIVE' } }),
-    prisma.subscription.count({ where: { distributeurId: distId, status: 'ACTIVE', createdAt: { gte: startOfMonth } } }),
-    prisma.client.count({ where: { subscriptions: { some: { distributeurId: distId, status: 'ACTIVE' } } } }),
+  const activeWhere = { distributeurId: distId, status: 'ACTIVE' as const };
+
+  const [
+    contratsTotal,
+    contratsMonth,
+    clientsTotal,
+    commissionAgg,
+    commissionMonthAgg,
+    partner,
+  ] = await Promise.all([
+    prisma.subscription.count({ where: activeWhere }),
+    prisma.subscription.count({ where: { ...activeWhere, createdAt: { gte: startOfMonth } } }),
+    prisma.client.count({ where: { subscriptions: { some: activeWhere } } }),
+    // Somme totale des commissions gagnées
+    prisma.subscription.aggregate({
+      where: { distributeurId: distId, commissionAmount: { not: null } },
+      _sum:  { commissionAmount: true },
+    }),
+    // Commissions du mois en cours
+    prisma.subscription.aggregate({
+      where: { distributeurId: distId, commissionAmount: { not: null }, paidAt: { gte: startOfMonth } },
+      _sum:  { commissionAmount: true },
+    }),
+    // Taux de commission du partenaire
+    prisma.partner.findUnique({
+      where:  { id: distId },
+      select: { commission: true },
+    }),
   ]);
 
-  sendSuccess(res, { contratsTotal, contratsMonth, clientsTotal });
+  const commissionTotal = Number(commissionAgg._sum.commissionAmount ?? 0);
+  const commissionMonth = Number(commissionMonthAgg._sum.commissionAmount ?? 0);
+  const commissionRate  = Number(partner?.commission ?? 0);
+
+  sendSuccess(res, {
+    contratsTotal,
+    contratsMonth,
+    clientsTotal,
+    commissionTotal,
+    commissionMonth,
+    commissionRate,
+  });
 });
 
 // ── Produits accessibles ───────────────────────────────────────────────────────
@@ -85,6 +121,32 @@ export const createSubscription = asyncHandler(async (req: AuthRequest, res: Res
   // Taux de commission figé au moment de la souscription
   const commissionRate = Number(access.commissionRate ?? access.partner.commission ?? 0);
 
+  // ── Pré-calculer premiumPaid depuis la grille tarifaire ──────────────────
+  // activityClass doit être fourni par le formulaire distributeur ('1'|'2'|'3'|'4').
+  // Sans lui, premiumPaid reste null et sera calculé à l'activation.
+  const { activityClass } = req.body as { activityClass?: string };
+  let premiumPaid: import('@prisma/client/runtime/library').Decimal | null = null;
+  if (activityClass && ['1', '2', '3', '4'].includes(activityClass)) {
+    try {
+      const pricingGrid = formula.pricingGrid as Record<string, number>;
+      const rawPrice    = pricingGrid[activityClass] ?? 0;
+      if (rawPrice > 0) {
+        const { Decimal: D } = await import('@prisma/client/runtime/library');
+        const now       = new Date();
+        // Tarif proratisé 2026 (identique à getTariffRate dans subscriptions.controller)
+        let tariffRate  = 100;
+        if (now.getFullYear() === 2026) {
+          const m = now.getMonth() + 1;
+          if      (m <= 3)  tariffRate = 25;
+          else if (m <= 6)  tariffRate = 50;
+          else if (m <= 9)  tariffRate = 75;
+          else              tariffRate = 100;
+        }
+        premiumPaid = new D(Math.round(rawPrice * tariffRate / 100));
+      }
+    } catch { /* Non bloquant */ }
+  }
+
   const subscription = await prisma.subscription.create({
     data: {
       productId:           formula.productId,
@@ -96,7 +158,9 @@ export const createSubscription = asyncHandler(async (req: AuthRequest, res: Res
       subscriberPhone,
       coverageType:        coverageType ?? null,
       activityType:        activityType ?? null,
+      activityClass:       activityClass as any ?? null,
       healthInsuredPersons: healthInsuredPersons ?? null,
+      ...(premiumPaid ? { premiumPaid } : {}),
       status:              'DRAFT',
     },
     include: {
@@ -255,8 +319,10 @@ export const getDashboardCharts = asyncHandler(async (req: AuthRequest, res: Res
     select: {
       coverageType:     true,
       premiumPaid:      true,
+      commissionAmount: true,
       insuredBirthDate: true,
       createdAt:        true,
+      paidAt:           true,
       status:           true,
       contractNumber:   true,
       formula: { select: { name: true } },
@@ -279,7 +345,7 @@ export const getDashboardCharts = asyncHandler(async (req: AuthRequest, res: Res
   // 2. Par mois (12 derniers mois — toutes souscriptions du distributeur)
   const allDistSubs = await prisma.subscription.findMany({
     where: { distributeurId: distId },
-    select: { createdAt: true },
+    select: { createdAt: true, paidAt: true, commissionAmount: true },
   });
   const now = new Date();
   const byMonth = Array.from({ length: 12 }, (_, i) => {
@@ -287,7 +353,12 @@ export const getDashboardCharts = asyncHandler(async (req: AuthRequest, res: Res
     const end   = new Date(now.getFullYear(), now.getMonth() - (11 - i) + 1, 1);
     const label = start.toLocaleString('fr-FR', { month: 'short' });
     const count = allDistSubs.filter(s => { const d = new Date(s.createdAt); return d >= start && d < end; }).length;
-    return { label, count };
+    const commission = Math.round(
+      allDistSubs
+        .filter(s => s.paidAt && new Date(s.paidAt) >= start && new Date(s.paidAt) < end)
+        .reduce((sum, s) => sum + Number(s.commissionAmount ?? 0), 0)
+    );
+    return { label, count, commission };
   });
 
   // 3. Répartition couverture
@@ -311,7 +382,90 @@ export const getDashboardCharts = asyncHandler(async (req: AuthRequest, res: Res
     return { label, individuelle: subs.filter(s => s.coverageType === 'individuelle').length, groupe: subs.filter(s => s.coverageType !== 'individuelle').length };
   });
 
-  const totalPremium = Math.round(contrats.reduce((sum, s) => sum + Number(s.premiumPaid ?? 0), 0));
+  const totalPremium     = Math.round(contrats.reduce((sum, s) => sum + Number(s.premiumPaid     ?? 0), 0));
+  const totalCommission  = Math.round(contrats.reduce((sum, s) => sum + Number(s.commissionAmount ?? 0), 0));
 
-  sendSuccess(res, { byFormula, byMonth, byCoverage, byAgeGroup, totalPremium });
+  sendSuccess(res, { byFormula, byMonth, byCoverage, byAgeGroup, totalPremium, totalCommission });
+});
+
+// ── Profil distributeur ───────────────────────────────────────────────────────
+
+export const getProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const distId = req.user!.id;
+
+  const partner = await prisma.partner.findUnique({
+    where: { id: distId },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      contactName: true,
+      email: true,
+      phone: true,
+      city: true,
+      address: true,
+      type: true,
+      status: true,
+      isActive: true,
+      lastLoginAt: true,
+      createdAt: true,
+    },
+  });
+
+  if (!partner) throw AppError.notFound('Distributeur introuvable');
+
+  sendSuccess(res, partner);
+});
+
+export const updateProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const distId = req.user!.id;
+  const { contactName, phone, city, address } = req.body;
+
+  const updated = await prisma.partner.update({
+    where: { id: distId },
+    data: {
+      ...(contactName !== undefined && { contactName }),
+      ...(phone       !== undefined && { phone }),
+      ...(city        !== undefined && { city }),
+      ...(address     !== undefined && { address }),
+    },
+    select: {
+      id: true, name: true, code: true, contactName: true,
+      email: true, phone: true, city: true, address: true,
+      type: true, status: true, isActive: true, lastLoginAt: true, createdAt: true,
+    },
+  });
+
+  sendSuccess(res, updated, 'Profil mis à jour');
+});
+
+export const changePassword = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const distId = req.user!.id;
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    throw AppError.badRequest('Mot de passe actuel et nouveau mot de passe requis');
+  }
+
+  const partner = await prisma.partner.findUnique({
+    where: { id: distId },
+    select: { passwordHash: true },
+  });
+
+  if (!partner) throw AppError.notFound('Distributeur introuvable');
+
+  if (!partner.passwordHash) {
+    throw AppError.badRequest('Aucun mot de passe défini. Contactez l\'administrateur.');
+  }
+
+  const isValid = await bcrypt.compare(currentPassword, partner.passwordHash);
+  if (!isValid) throw AppError.badRequest('Mot de passe actuel incorrect');
+
+  const hash = await bcrypt.hash(newPassword, 12);
+  await prisma.partner.update({
+    where: { id: distId },
+    data: { passwordHash: hash },
+  });
+
+  sendSuccess(res, null, 'Mot de passe modifié avec succès');
 });

@@ -179,6 +179,21 @@
                   <option value="etudiant">Étudiant</option>
                 </select>
               </div>
+              <div class="form-group">
+                <label class="form-label">
+                  Classe d'activité
+                  <span class="form-label-hint">(pour le calcul de la commission)</span>
+                </label>
+                <select v-model="form.activityClass" class="form-input">
+                  <option value="">— Sélectionner —</option>
+                  <option value="1">Classe 1 — Salarié / Étudiant</option>
+                  <option value="2">Classe 2 — Indépendant / PME</option>
+                  <option value="3">Classe 3 — Commerce / Artisanat</option>
+                  <option value="4">Classe 4 — Agriculture / Informel</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
               <div class="form-group" v-if="selectedProduct?.category === 'health'">
                 <label class="form-label">Type de couverture</label>
                 <select v-model="form.coverageType" class="form-input">
@@ -253,6 +268,7 @@ const form = ref({
   subscriberName:  '',
   subscriberPhone: '',
   activityType:    '',
+  activityClass:   '',
   coverageType:    '',
 });
 
@@ -315,8 +331,9 @@ async function submit() {
       formulaId:      selectedFormula.value!.id,
       subscriberName: form.value.subscriberName.trim(),
       subscriberPhone: form.value.subscriberPhone.trim(),
-      activityType:   form.value.activityType || undefined,
-      coverageType:   form.value.coverageType || undefined,
+      activityType:   form.value.activityType  || undefined,
+      activityClass:  form.value.activityClass || undefined,
+      coverageType:   form.value.coverageType  || undefined,
     });
     lastSouscription.value = (res as any).data ?? res;
     step.value = 4;
@@ -332,7 +349,7 @@ function reset() {
   selectedProduct.value  = null;
   selectedFormula.value  = null;
   lastSouscription.value = null;
-  form.value = { subscriberName: '', subscriberPhone: '', activityType: '', coverageType: '' };
+  form.value = { subscriberName: '', subscriberPhone: '', activityType: '', activityClass: '', coverageType: '' };
   formError.value   = '';
   formSuccess.value = '';
 }
@@ -494,6 +511,7 @@ onMounted(async () => {
 .form-row   { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .form-group { display: flex; flex-direction: column; gap: 6px; }
 .form-label { font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text); }
+.form-label-hint { font-size: var(--text-xs); font-weight: var(--font-normal); color: var(--color-text-muted); margin-left: 4px; }
 .req { color: #ef4444; }
 .form-input {
   padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md);

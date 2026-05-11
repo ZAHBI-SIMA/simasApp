@@ -23,13 +23,17 @@
         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
 
-      <!-- Unread Badge : affiché en permanence, style atténué à 0 -->
+      <!-- Badge rouge pulsant si souscriptions non lues, orange sinon, gris à 0 -->
       <span
         class="bell-badge"
-        :class="{ 'bell-badge--zero': !hasUnread }"
+        :class="{
+          'bell-badge--zero':         !hasUnread,
+          'bell-badge--subscription': hasUnread && hasUnreadSubscriptions,
+          'bell-badge--other':        hasUnread && !hasUnreadSubscriptions,
+        }"
         :aria-label="`${unreadCount} notification(s) non lue(s)`"
       >
-        {{ unreadCount > 9 ? '9+' : unreadCount }}
+        {{ unreadCount > 99 ? '99+' : unreadCount }}
       </span>
     </button>
 
@@ -58,29 +62,31 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useAppNotifications } from '@/composables/useAppNotifications';
 import AppNotificationCenter from './AppNotificationCenter.vue';
 
-const { unreadCount, hasUnread, updateUnreadCount } = useAppNotifications();
+const { unreadCount, hasUnread, notifications, updateUnreadCount } = useAppNotifications();
 const isOpen = ref(false);
 let refreshInterval: ReturnType<typeof setInterval> | null = null;
+
+// Détecte si parmi les non-lus il y a des souscriptions → badge orange/rouge pulsant
+const hasUnreadSubscriptions = computed(() =>
+  notifications.value.some((n: any) => !n.isRead && n.type === 'subscription')
+);
 
 // Close panel on Escape key
 const handleKeyDown = (event: KeyboardEvent) => {
   if (event.key === 'Escape' && isOpen.value) isOpen.value = false;
 };
 
-// Refresh unread count every 30 seconds
+// Rafraîchit toutes les 20 secondes (plus réactif)
 const startAutoRefresh = () => {
-  refreshInterval = setInterval(() => updateUnreadCount(), 30000);
+  refreshInterval = setInterval(() => updateUnreadCount(), 20000);
 };
 
 const stopAutoRefresh = () => {
-  if (refreshInterval) {
-    clearInterval(refreshInterval);
-    refreshInterval = null;
-  }
+  if (refreshInterval) { clearInterval(refreshInterval); refreshInterval = null; }
 };
 
 onMounted(() => {
@@ -148,32 +154,45 @@ onBeforeUnmount(() => {
 
 .bell-badge {
   position: absolute;
-  top: -2px;
-  right: -2px;
-  background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+  top: -4px;
+  right: -4px;
   color: white;
   font-size: 10px;
   font-weight: var(--font-bold);
   line-height: 1;
   padding: 0 5px;
   border-radius: 999px;
-  min-width: 18px;
-  height: 18px;
+  min-width: 20px;
+  height: 20px;
   text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 2px solid var(--color-surface);
-  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.5);
-  animation: pulse-badge 2s ease-in-out infinite;
   letter-spacing: 0;
+  transition: background 300ms ease, box-shadow 300ms ease;
 }
 
-/* État à 0 : gris neutre, pas de pulse */
+/* 🔴 Souscription non lue → rouge vif pulsant */
+.bell-badge--subscription {
+  background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.6);
+  animation: pulse-subscription 1.8s ease-in-out infinite;
+}
+
+/* 🟠 Autre notif non lue → orange */
+.bell-badge--other {
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.5);
+  animation: pulse-badge 2s ease-in-out infinite;
+}
+
+/* ⚪ Aucune notif → gris neutre, sans pulse */
 .bell-badge--zero {
   background: #94A3B8;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   animation: none;
+  font-size: 9px;
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════ */
@@ -204,9 +223,22 @@ onBeforeUnmount(() => {
 /* ANIMATIONS */
 /* ═════════════════════════════════════════════════════════════════════════════ */
 
+/* Pulse rouge — souscriptions en attente */
+@keyframes pulse-subscription {
+  0%, 100% {
+    box-shadow: 0 2px 8px rgba(220,38,38,0.6), 0 0 0 0 rgba(220,38,38,0.5);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 2px 8px rgba(220,38,38,0.6), 0 0 0 8px rgba(220,38,38,0);
+    transform: scale(1.08);
+  }
+}
+
+/* Pulse orange — autres notifications */
 @keyframes pulse-badge {
-  0%, 100% { box-shadow: 0 2px 6px rgba(220, 38, 38, 0.5), 0 0 0 0 rgba(220, 38, 38, 0.5); }
-  50%       { box-shadow: 0 2px 6px rgba(220, 38, 38, 0.5), 0 0 0 6px rgba(220, 38, 38, 0); }
+  0%, 100% { box-shadow: 0 2px 6px rgba(234,88,12,0.5), 0 0 0 0 rgba(234,88,12,0.4); }
+  50%       { box-shadow: 0 2px 6px rgba(234,88,12,0.5), 0 0 0 6px rgba(234,88,12,0); }
 }
 
 @keyframes slideDown {

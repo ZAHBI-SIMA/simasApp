@@ -46,6 +46,7 @@ export const getStats = asyncHandler(async (_req: AuthRequest, res: Response) =>
 
   const [
     pending,
+    pendingPartnerValidation,
     issuedTotal,
     issuedToday,
     issuedThisMonth,
@@ -58,6 +59,8 @@ export const getStats = asyncHandler(async (_req: AuthRequest, res: Response) =>
   ] = await Promise.all([
     // Cotations : ACTIVE sans contrat émis
     prisma.subscription.count({ where: { ...healthWhere, contractNumber: null } }),
+    // Contrats distributeur en attente de validation partenaire
+    prisma.subscription.count({ where: { status: 'PENDING_PARTNER_VALIDATION', distributeurId: { not: null } } }),
     // Contrats émis
     prisma.subscription.count({ where: contractIssuedFilter }),
     prisma.subscription.count({ where: { ...contractIssuedFilter, updatedAt: { gte: startOfDay } } }),
@@ -79,6 +82,7 @@ export const getStats = asyncHandler(async (_req: AuthRequest, res: Response) =>
 
   sendSuccess(res, {
     pending,
+    pendingPartnerValidation,
     issuedTotal,
     issuedToday,
     issuedThisMonth,
@@ -454,6 +458,132 @@ export const getClientDetail = asyncHandler(async (req: AuthRequest, res: Respon
   sendSuccess(res, client);
 });
 
+// ── Contrats distributeur en attente de validation ────────────────────────────
+
+export const listDistributeurPending = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { skip, take } = parsePagination(req.query);
+  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+
+  const where: any = {
+    status:        'PENDING_PARTNER_VALIDATION',
+    distributeurId: { not: null },
+  };
+  if (search) {
+    where.OR = [
+      { subscriberName:  { contains: search, mode: 'insensitive' } },
+      { subscriberPhone: { contains: search } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.subscription.findMany({
+      where,
+      include: {
+        ...subInclude,
+        distributeur: { select: { id: true, name: true, code: true } },
+      },
+      orderBy: { paidAt: 'desc' },
+      skip,
+      take,
+    }),
+    prisma.subscription.count({ where }),
+  ]);
+
+  sendPaginated(res, data, { total, page: Math.floor(skip / take) + 1, limit: take, totalPages: Math.ceil(total / take) });
+});
+
+export const validateDistributeurContract = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const id = req.params.id as string;
+
+  const sub = await prisma.subscription.findFirst({
+    where: { id, status: 'PENDING_PARTNER_VALIDATION', distributeurId: { not: null } },
+    include: { product: { select: { category: true, name: true } }, formula: { select: { name: true } } },
+  });
+  if (!sub) throw AppError.notFound('Souscription introuvable ou déjà validée');
+
+  // Générer le numéro de contrat si non fourni
+  let contractNumber = (req.body.contractNumber as string | undefined)?.trim();
+  if (!contractNumber) {
+    const count = await prisma.subscription.count({ where: { NOT: { contractNumber: null } } });
+    contractNumber = generatePoliceNumber(count);
+  }
+
+  const existingPol = await prisma.subscription.findFirst({ where: { contractNumber } });
+  if (existingPol) throw AppError.badRequest('Ce numéro de police est déjà utilisé');
+
+  // Pour les produits santé le contrat est émis ici (startDate/endDate fournis ou calculés)
+  const isHealth = sub.product?.category === 'health';
+  const startDate = req.body.startDate ? new Date(req.body.startDate) : sub.startDate ?? new Date();
+  const endDate   = req.body.endDate   ? new Date(req.body.endDate)   : sub.endDate   ?? new Date(startDate.getFullYear() + 1, startDate.getMonth(), startDate.getDate());
+
+  const updated = await prisma.subscription.update({
+    where: { id },
+    data: {
+      status: 'ACTIVE',
+      contractNumber,
+      startDate,
+      endDate,
+    },
+    include: subInclude,
+  });
+
+  // ── Notifier le distributeur ────────────────────────────────────────────
+  if (sub.distributeurId) {
+    try {
+      await prisma.distributeurNotification.create({
+        data: {
+          distributeurId: sub.distributeurId,
+          type:           'contract_validated',
+          title:          'Contrat validé ✅',
+          message:        `Le contrat de ${sub.subscriberName} (${sub.formula?.name}) a été validé. N° ${contractNumber}`,
+          link:           `/distributeur/souscriptions`,
+          data:           { subscriptionId: id, contractNumber },
+        },
+      });
+    } catch { /* non-bloquant */ }
+  }
+
+  sendSuccess(res, updated, `Contrat ${isHealth ? 'validé' : 'activé'} avec succès — N° ${contractNumber}`);
+});
+
+export const rejectDistributeurContract = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const id     = req.params.id as string;
+  const reason = typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
+
+  const sub = await prisma.subscription.findFirst({
+    where:   { id, status: 'PENDING_PARTNER_VALIDATION', distributeurId: { not: null } },
+    include: { formula: { select: { name: true } } },
+  });
+  if (!sub) throw AppError.notFound('Souscription introuvable ou déjà traitée');
+
+  await prisma.subscription.update({
+    where: { id },
+    data: {
+      status:             'CANCELLED',
+      cancellationReason: reason || 'Rejeté par le partenaire gestionnaire',
+      cancelledAt:        new Date(),
+    },
+  });
+
+  // ── Notifier le distributeur ────────────────────────────────────────────
+  if (sub.distributeurId) {
+    try {
+      await prisma.distributeurNotification.create({
+        data: {
+          distributeurId: sub.distributeurId,
+          type:           'contract_rejected',
+          title:          'Contrat rejeté ❌',
+          message:        `Le contrat de ${sub.subscriberName} (${sub.formula?.name}) a été rejeté.${reason ? ` Motif : ${reason}` : ''}`,
+          link:           `/distributeur/souscriptions`,
+          data:           { subscriptionId: id, reason },
+        },
+      });
+    } catch { /* non-bloquant */ }
+  }
+
+  sendSuccess(res, null, 'Contrat rejeté');
+});
+
 // ── GET /api/partenaire/subscriptions/:id/contract-pdf ────────────────────────
 export const getPartenaireContractPdf = asyncHandler(async (_req: AuthRequest, res: Response) => {
   const id = _req.params.id as string;
@@ -573,3 +703,50 @@ export const getDashboardCharts = asyncHandler(async (_req: AuthRequest, res: Re
 
   sendSuccess(res, { byFormula, byMonth, byCoverage, byAgeGroup, totalPremium });
 });
+
+// ── Profil partenaire ─────────────────────────────────────────────────────────
+
+export const getProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const partner = await prisma.healthPartner.findUnique({
+    where:  { id: req.user!.id },
+    select: {
+      id: true, companyName: true, contactName: true,
+      email: true, phone: true, address: true,
+      isActive: true, lastLoginAt: true, createdAt: true,
+    },
+  });
+  if (!partner) throw AppError.notFound('Profil introuvable');
+  sendSuccess(res, partner);
+});
+
+export const updateProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { contactName, phone, address } = req.body ?? {};
+  const updated = await prisma.healthPartner.update({
+    where: { id: req.user!.id },
+    data:  {
+      ...(contactName !== undefined && { contactName: String(contactName).trim() }),
+      ...(phone       !== undefined && { phone:       String(phone).trim()       }),
+      ...(address     !== undefined && { address:     String(address).trim()     }),
+    },
+    select: { id: true, companyName: true, contactName: true, email: true, phone: true, address: true },
+  });
+  sendSuccess(res, updated, 'Profil mis à jour');
+});
+
+export const changePassword = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+  if (!currentPassword || !newPassword) throw AppError.badRequest('Les deux mots de passe sont requis');
+  if (String(newPassword).length < 8)    throw AppError.badRequest('Le nouveau mot de passe doit comporter au moins 8 caractères');
+
+  const partner = await prisma.healthPartner.findUnique({ where: { id: req.user!.id } });
+  if (!partner) throw AppError.notFound('Compte introuvable');
+
+  const bcrypt = await import('bcryptjs');
+  const valid  = await bcrypt.compare(String(currentPassword), partner.passwordHash);
+  if (!valid) throw AppError.badRequest('Mot de passe actuel incorrect');
+
+  const hash = await bcrypt.hash(String(newPassword), 12);
+  await prisma.healthPartner.update({ where: { id: req.user!.id }, data: { passwordHash: hash } });
+  sendSuccess(res, null, 'Mot de passe modifié avec succès');
+});
+
