@@ -475,17 +475,12 @@ async function payNextInstallment() {
   if (!nextInstallment.value) return;
   payingNext.value   = true;
   payNextError.value = '';
-  payNextSuccess.value = '';
   try {
-    const res = await clientService.testConfirmInstallment(nextInstallment.value.id);
-    payNextSuccess.value = `✅ ${res.data.label} payé avec succès !`;
-    // Rafraîchir le prochain versement
-    const next = await clientService.getNextInstallment();
-    nextInstallment.value = next.data ?? null;
-    // Effacer le message après 5s
-    setTimeout(() => { payNextSuccess.value = ''; }, 5000);
+    const res = await clientService.payInstallment(nextInstallment.value.id);
+    // Rediriger vers Wave pour le paiement réel
+    window.location.href = res.data.checkoutUrl;
   } catch (e: any) {
-    payNextError.value = e?.response?.data?.message ?? e?.message ?? 'Impossible de confirmer le paiement.';
+    payNextError.value = e?.response?.data?.message ?? e?.message ?? 'Impossible d\'initier le paiement.';
   } finally {
     payingNext.value = false;
   }

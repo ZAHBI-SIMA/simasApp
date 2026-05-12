@@ -556,16 +556,11 @@ const isInstDue = (dueDate: string): boolean => {
 const payInst = async (instId: string) => {
   payingInstId.value = instId;
   try {
-    const res = await clientService.testConfirmInstallment(instId);
-    paySuccessMsg.value = `✅ ${res.data.label} (contrat ${res.data.contractNumber}) payé avec succès !`;
-    setTimeout(() => { paySuccessMsg.value = ''; }, 6000);
-    // Recharger le détail pour mettre à jour le statut dans le tableau
-    if (detail.value) {
-      const refreshed = await clientService.getContractDetail(detail.value.id);
-      detail.value = refreshed.data;
-    }
+    const res = await clientService.payInstallment(instId);
+    // Rediriger vers Wave pour le paiement réel
+    window.location.href = res.data.checkoutUrl;
   } catch (e: any) {
-    alert(e?.response?.data?.message ?? e?.message ?? 'Impossible de confirmer le paiement. Réessayez.');
+    alert(e?.response?.data?.message ?? e?.message ?? 'Impossible d\'initier le paiement. Réessayez.');
   } finally {
     payingInstId.value = null;
   }

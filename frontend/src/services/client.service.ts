@@ -205,9 +205,6 @@ export const clientService = {
   payInstallment: (id: string): Promise<{ success: boolean; data: { checkoutUrl: string; amount: number; label: string } }> =>
     api.post(`/client/installments/${id}/pay`),
 
-  testConfirmInstallment: (id: string): Promise<{ success: boolean; data: { id: string; monthNumber: number; status: string; paidAt: string; amount: number; contractNumber: string; label: string } }> =>
-    api.post(`/client/installments/${id}/test-confirm`),
-
   getUpcomingInstallments: (): Promise<{ success: boolean; data: UpcomingInstallment[] }> =>
     api.get('/client/installments/upcoming'),
 

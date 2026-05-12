@@ -480,44 +480,7 @@ export const createSubscription = asyncHandler(async (req: Request, res: Respons
       });
     }
 
-    // ── Mode test ────────────────────────────────────────────────────────
-    // Forcé en non-production OU si la clé Wave n'est pas configurée.
-    // Garantit qu'aucun vrai débit Wave ne peut survenir hors prod.
-    const isTestMode = ENV.NODE_ENV !== 'production' || !ENV.WAVE_API_KEY;
-    if (isTestMode) {
-      const params = new URLSearchParams({
-        ref:     subscription.id,
-        amount:  String(waveAmount),
-        mode:    paymentMode,
-        name:    subscriberName,
-        product: formula.product.name,
-      });
-      if (paymentMode === 'installment') {
-        params.set('installmentCount', String(installmentCount));
-        params.set('monthlyAmount',    String(monthlyAmt));
-      }
-      waveRedirectUrl = `${ENV.FRONTEND_URL}/souscription/test-paiement?${params}`;
-
-      await prisma.subscription.update({
-        where: { id: subscription.id },
-        data: {
-          waveTransactionId:   `test_${Date.now()}`,
-          waveStatus:          'pending',
-          paymentAttempts:     { increment: 1 },
-          lastPaymentAttemptAt: new Date(),
-        },
-      });
-
-      return sendCreated(res, {
-        subscriptionId:  subscription.id,
-        waveRedirectUrl,
-        status:          nextStatus,
-        paymentMode,
-        testMode:        true,
-      });
-    }
-
-    // ── Mode réel — créer la session Wave CI ─────────────────────────────
+    // ── Créer la session Wave CI ─────────────────────────────────────────
     try {
       const session = await createCheckoutSession({
         amount:          waveAmount,
@@ -711,12 +674,9 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
 });
 
 /**
- * POST /api/subscriptions/:id/test-confirm
- *
- * Simule un paiement réussi Wave — UNIQUEMENT hors production.
- * Active la souscription, génère le numéro de contrat et l'échéancier.
+ * @internal — non exposé via les routes, conservé pour compatibilité interne.
  */
-export const testConfirmPayment = asyncHandler(async (req: Request, res: Response) => {
+const _testConfirmPayment = asyncHandler(async (req: Request, res: Response) => {
   if (ENV.NODE_ENV === 'production') {
     return sendError(res, 'Mode test non disponible en production', 403);
   }

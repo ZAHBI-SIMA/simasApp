@@ -289,46 +289,6 @@ export const payInstallment = asyncHandler(async (req: AuthRequest, res: Respons
 });
 
 // ─────────────────────────────────────────────
-// CONFIRMATION TEST MENSUALITÉ (sans Wave)
-// ─────────────────────────────────────────────
-
-export const testConfirmInstallment = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const clientId = req.user!.id;
-  const instId   = req.params.id as string;
-
-  const installment = await prisma.installmentSchedule.findFirst({
-    where: { id: instId, subscription: { clientId } },
-    include: {
-      subscription: {
-        select: { id: true, contractNumber: true, installmentCount: true },
-      },
-    },
-  });
-
-  if (!installment)                  return sendError(res, 'Mensualité introuvable', 404);
-  if (installment.status === 'PAID') return sendError(res, 'Mensualité déjà payée', 400);
-
-  const updated = await prisma.installmentSchedule.update({
-    where: { id: instId },
-    data:  { status: 'PAID', paidAt: new Date() },
-  });
-
-  const label = installment.monthNumber === 0
-    ? 'Versement initial'
-    : `Mensualité ${installment.monthNumber}`;
-
-  return sendSuccess(res, {
-    id:             updated.id,
-    monthNumber:    updated.monthNumber,
-    status:         updated.status,
-    paidAt:         updated.paidAt,
-    amount:         Number(updated.amount),
-    contractNumber: (installment.subscription as any).contractNumber ?? '—',
-    label,
-  }, `${label} confirmé (test)`);
-});
-
-// ─────────────────────────────────────────────
 // MENSUALITÉS À VENIR (alertes J-7)
 // ─────────────────────────────────────────────
 
