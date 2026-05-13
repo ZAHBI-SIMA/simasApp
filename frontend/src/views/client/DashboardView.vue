@@ -219,7 +219,7 @@
           </div>
         </div>
 
-        <!-- Bouton action -->
+        <!-- Bouton action Wave -->
         <button
           class="ni-cta"
           :disabled="payingNext"
@@ -228,25 +228,18 @@
         >
           <template v-if="payingNext">
             <span class="ni-spinner"></span>
-            Chargement…
+            Redirection Wave…
           </template>
           <template v-else>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
               <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
             </svg>
-            Payer
+            Payer avec Wave
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13">
               <polyline points="9 18 15 12 9 6"/>
             </svg>
           </template>
         </button>
-      </div>
-    </Transition>
-
-    <!-- Succès paiement test -->
-    <Transition name="next-inst-fade">
-      <div v-if="payNextSuccess" class="ni-success-banner">
-        {{ payNextSuccess }}
       </div>
     </Transition>
 
@@ -468,8 +461,6 @@ const nextInstallment = ref<NextInstallment | null>(null);
 const nextInstLoading = ref(true);
 const payingNext      = ref(false);
 const payNextError    = ref('');
-
-const payNextSuccess = ref('');
 
 async function payNextInstallment() {
   if (!nextInstallment.value) return;
