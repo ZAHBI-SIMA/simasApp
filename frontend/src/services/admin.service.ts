@@ -8,6 +8,7 @@ export interface AdminStats {
   netPremiums: number;
   accessories: number;
   taxes: number;
+  premiumTtc: number;   // Prime TTC = total collecté (netPremiums + accessories + taxes)
   contracts: number;
   totalContracts: number;
   claims: number;
@@ -330,11 +331,11 @@ export interface ApiResponse<T> {
 
 export const adminService = {
   // Stats
-  getStats(params?: { dateFrom?: string; dateTo?: string }): Promise<ApiResponse<AdminStats>> {
+  getStats(params?: { dateFrom?: string; dateTo?: string; productIds?: string }): Promise<ApiResponse<AdminStats>> {
     return api.get('/admin/stats', { params });
   },
 
-  getDashboard(params?: { dateFrom?: string; dateTo?: string }): Promise<ApiResponse<DashboardData>> {
+  getDashboard(params?: { dateFrom?: string; dateTo?: string; productIds?: string }): Promise<ApiResponse<DashboardData>> {
     return api.get('/admin/dashboard', { params });
   },
 

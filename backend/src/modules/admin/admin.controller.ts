@@ -27,6 +27,11 @@ export const getAdminStats = asyncHandler(async (req: Request, res: Response) =>
     ? new Date(req.query.dateTo + 'T23:59:59.999Z')
     : null;
 
+  // ── Filtre produit (optionnel) — IDs séparés par virgule
+  const productIdsRaw = typeof req.query.productIds === 'string' ? req.query.productIds : '';
+  const productIds    = productIdsRaw ? productIdsRaw.split(',').filter(Boolean) : [];
+  const productWhere  = productIds.length > 0 ? { productId: { in: productIds } } : {};
+
   const subsDateWhere = rangeFrom || rangeTo
     ? { startDate: { ...(rangeFrom && { gte: rangeFrom }), ...(rangeTo && { lte: rangeTo }) } }
     : {};
@@ -44,10 +49,10 @@ export const getAdminStats = asyncHandler(async (req: Request, res: Response) =>
   ] = await Promise.all([
     prisma.subscription.aggregate({
       _sum: { premiumPaid: true },
-      where: { contractNumber: { not: null }, premiumPaid: { not: null }, ...subsDateWhere },
+      where: { contractNumber: { not: null }, premiumPaid: { not: null }, ...subsDateWhere, ...productWhere },
     }),
-    prisma.subscription.count({ where: { contractNumber: { not: null }, ...subsDateWhere } }),
-    prisma.subscription.count({ where: { status: 'ACTIVE', ...subsDateWhere } }),
+    prisma.subscription.count({ where: { contractNumber: { not: null }, ...subsDateWhere, ...productWhere } }),
+    prisma.subscription.count({ where: { status: 'ACTIVE', ...subsDateWhere, ...productWhere } }),
     prisma.claim.count({ where: claimsDateWhere }),
     prisma.client.count(),
     prisma.product.findMany({
@@ -59,10 +64,13 @@ export const getAdminStats = asyncHandler(async (req: Request, res: Response) =>
 
   const revenue = Number(revenueAgg._sum.premiumPaid || 0);
 
+  // Prime nette + Accessoires = chiffre d'affaires (hors taxes reversées à l'État)
+  // Prime TTC = prime nette + accessoires + taxes = montant total collecté (premiumPaid)
   sendSuccess(res, {
     netPremiums: Math.round(revenue * NET_PREMIUM_RATE),
     accessories: Math.round(revenue * ACCESSORIES_RATE),
-    taxes: Math.round(revenue * TAXES_RATE),
+    taxes:       Math.round(revenue * TAXES_RATE),
+    premiumTtc:  Math.round(revenue), // prime TTC = total collecté (premiumPaid brut)
     contracts: activeContractsCount,
     totalContracts: contractsCount,
     claims: claimsCount,
@@ -83,6 +91,11 @@ export const getDashboardData = asyncHandler(async (req: Request, res: Response)
   const rangeTo = typeof req.query.dateTo === 'string' && req.query.dateTo
     ? new Date(req.query.dateTo + 'T23:59:59.999Z')
     : null;
+
+  // ── Filtre produit (optionnel) — IDs séparés par virgule
+  const productIdsRaw = typeof req.query.productIds === 'string' ? req.query.productIds : '';
+  const productIds    = productIdsRaw ? productIdsRaw.split(',').filter(Boolean) : [];
+  const productWhere  = productIds.length > 0 ? { productId: { in: productIds } } : {};
 
   // ── Buckets mensuels : plage fournie → couvre la période ; sinon 12 derniers mois
   const monthBuckets: { from: Date; to: Date; label: string }[] = [];
@@ -119,6 +132,7 @@ export const getDashboardData = asyncHandler(async (req: Request, res: Response)
             contractNumber: { not: null },
             premiumPaid: { not: null },
             startDate: { gte: bucket.from, lt: bucket.to },
+            ...productWhere,
           },
         }),
         prisma.claim.count({
@@ -169,17 +183,17 @@ export const getDashboardData = asyncHandler(async (req: Request, res: Response)
     quarterBuckets.map(async (b) => {
       const [active, expired] = await Promise.all([
         prisma.subscription.count({
-          where: { status: 'ACTIVE',  startDate: { gte: b.from, lt: b.to } },
+          where: { status: 'ACTIVE',  startDate: { gte: b.from, lt: b.to }, ...productWhere },
         }),
         prisma.subscription.count({
-          where: { status: 'EXPIRED', startDate: { gte: b.from, lt: b.to } },
+          where: { status: 'EXPIRED', startDate: { gte: b.from, lt: b.to }, ...productWhere },
         }),
       ]);
       return { label: b.label, active, expired };
     }),
   );
 
-  // ── KPIs étendus (filtrés par la même plage si fournie)
+  // ── KPIs étendus (filtrés par la même plage et les mêmes produits si fournis)
   const dateWhere = rangeFrom || rangeTo
     ? { createdAt: { ...(rangeFrom && { gte: rangeFrom }), ...(rangeTo && { lte: rangeTo }) } }
     : {};
@@ -187,12 +201,12 @@ export const getDashboardData = asyncHandler(async (req: Request, res: Response)
   const [compensatedClaims, cancelledCount, totalSubsCount, compensatedAvgRevenue] =
     await Promise.all([
       prisma.claim.count({ where: { status: 'COMPENSATED', ...dateWhere } }),
-      prisma.subscription.count({ where: { status: 'CANCELLED', ...dateWhere } }),
-      prisma.subscription.count({ where: { contractNumber: { not: null }, ...dateWhere } }),
+      prisma.subscription.count({ where: { status: 'CANCELLED', ...dateWhere, ...productWhere } }),
+      prisma.subscription.count({ where: { contractNumber: { not: null }, ...dateWhere, ...productWhere } }),
       // Approx. sinistres payés = nb sinistres compensés × moyenne prime
       prisma.subscription.aggregate({
         _avg: { premiumPaid: true },
-        where: { contractNumber: { not: null }, premiumPaid: { not: null }, ...dateWhere },
+        where: { contractNumber: { not: null }, premiumPaid: { not: null }, ...dateWhere, ...productWhere },
       }),
     ]);
 

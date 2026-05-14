@@ -30,7 +30,7 @@
         </div>
       </article>
 
-      <!-- Chiffre d'affaires = Primes nettes + Accessoires + Taxes -->
+      <!-- Chiffre d'affaires = Primes nettes + Accessoires (hors taxes) -->
       <article class="panel income-panel">
         <div class="income-top">
           <div class="income-icon" aria-hidden="true">💰</div>
@@ -40,7 +40,7 @@
           </div>
         </div>
         <div class="income-formula" aria-hidden="true">
-          Primes nettes + Accessoires + Taxes
+          Primes nettes + Accessoires (hors taxes)
         </div>
         <div class="income-split">
           <div class="split-item">
@@ -55,7 +55,7 @@
           </div>
           <div class="split-item">
             <span class="split-dot" style="background:#7C3AED"></span>
-            <span class="split-label">Taxes</span>
+            <span class="split-label">Taxes (non CA)</span>
             <span class="split-value">{{ fmtCurrency(stats.taxes) }}</span>
           </div>
         </div>
@@ -138,7 +138,7 @@
             :key="product.id"
             class="filter-item"
           >
-            <input type="checkbox" v-model="filters.products[product.id]" @change="syncAllFlag" />
+            <input type="checkbox" v-model="filters.products[product.id]" @change="onProductToggle" />
             <span class="product-dot" :style="{ background: product.accentColor }" aria-hidden="true"></span>
             <span class="product-name">{{ product.name }}</span>
           </label>
@@ -151,8 +151,9 @@
         <span class="mini-label">Sinistres payés</span>
       </article>
       <article class="panel mini-kpi accent-orange">
-        <strong class="mini-value">{{ fmtCurrency(stats.acquisitionCost) }}</strong>
-        <span class="mini-label">Coût d'acquisition client</span>
+        <strong class="mini-value">{{ fmtCurrency(stats.premiumTtc) }}</strong>
+        <span class="mini-label">Prime TTC</span>
+        <span class="mini-sub">Primes nettes + Acc. + Taxes</span>
       </article>
       <article class="panel mini-kpi accent-purple">
         <strong class="mini-value">{{ fmtPercent(stats.churnRate) }}</strong>
@@ -283,7 +284,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue';
 import { adminService, type ProductSummary } from '@/services/admin.service';
 
 const loading = ref(true);
@@ -298,30 +299,50 @@ const stats = reactive({
   netPremiums: 0,
   accessories: 0,
   taxes: 0,
+  premiumTtc: 0,  // total collecté (prime nette + accessoires + taxes)
   contracts: 0,
   claims: 0,
   clients: 0,
   products: 0,
   claimsPaid: 0,
-  acquisitionCost: 12_500, // pas de donnée en BD — valeur indicative
   churnRate: 0,
 });
 
-// Filtre produit (front uniquement) — alimenté dynamiquement depuis stats.productList
+// ── Filtre produit
 const productList = ref<ProductSummary[]>([]);
 const filters = reactive({
   all: true,
   products: {} as Record<string, boolean>,
 });
+
+// Flag pour éviter de recharger pendant l'initialisation des produits
+const productFilterReady = ref(false);
+
+// IDs des produits cochés (undefined = tous → pas de filtre)
+const selectedProductIds = computed(() => {
+  const checked = Object.entries(filters.products)
+    .filter(([, v]) => v)
+    .map(([k]) => k);
+  // Si tous cochés ou aucun produit : pas de filtre
+  if (checked.length === 0 || checked.length === productList.value.length) return undefined;
+  return checked.join(',');
+});
+
 const toggleAll = () => {
   Object.keys(filters.products).forEach((k) => (filters.products[k] = filters.all));
+  if (productFilterReady.value) loadAll();
 };
 const syncAllFlag = () => {
   const values = Object.values(filters.products);
   filters.all = values.length > 0 && values.every(Boolean);
 };
+const onProductToggle = () => {
+  syncAllFlag();
+  if (productFilterReady.value) loadAll();
+};
 
-const totalRevenue = computed(() => stats.netPremiums + stats.accessories + stats.taxes);
+// CA = primes nettes + accessoires (hors taxes reversées à l'État)
+const totalRevenue = computed(() => stats.netPremiums + stats.accessories);
 
 // ── Formatters
 const currency = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', maximumFractionDigits: 0 });
@@ -417,8 +438,9 @@ const loadAll = async () => {
   error.value = '';
   try {
     const params = {
-      dateFrom: dateFrom.value || undefined,
-      dateTo:   dateTo.value   || undefined,
+      dateFrom:   dateFrom.value || undefined,
+      dateTo:     dateTo.value   || undefined,
+      productIds: selectedProductIds.value,
     };
     const [statsRes, dashRes] = await Promise.all([
       adminService.getStats(params),
@@ -429,22 +451,28 @@ const loadAll = async () => {
       stats.netPremiums = statsRes.data.netPremiums ?? 0;
       stats.accessories = statsRes.data.accessories ?? 0;
       stats.taxes       = statsRes.data.taxes       ?? 0;
+      stats.premiumTtc  = statsRes.data.premiumTtc  ?? 0;
       stats.contracts   = statsRes.data.contracts   ?? 0;
       stats.claims      = statsRes.data.claims      ?? 0;
       stats.clients     = statsRes.data.clients     ?? 0;
       stats.products    = statsRes.data.products    ?? 0;
 
-      // Liste dynamique des produits actifs pour le filtre
-      productList.value = statsRes.data.productList ?? [];
-      const next: Record<string, boolean> = {};
-      productList.value.forEach((p) => (next[p.id] = true));
-      filters.products = next;
-      filters.all = productList.value.length > 0;
+      // Liste dynamique des produits actifs (uniquement au 1er chargement)
+      if (productList.value.length === 0) {
+        productFilterReady.value = false;
+        productList.value = statsRes.data.productList ?? [];
+        const next: Record<string, boolean> = {};
+        productList.value.forEach((p) => (next[p.id] = true));
+        filters.products = next;
+        filters.all = productList.value.length > 0;
+        await nextTick();
+        productFilterReady.value = true;
+      }
     }
 
     if (dashRes?.data) {
-      monthly.value   = dashRes.data.monthly   ?? [];
-      quarterly.value = dashRes.data.quarterly ?? [];
+      monthly.value    = dashRes.data.monthly   ?? [];
+      quarterly.value  = dashRes.data.quarterly ?? [];
       stats.claimsPaid = dashRes.data.claimsPaid ?? 0;
       stats.churnRate  = dashRes.data.churnRate  ?? 0;
     }
@@ -455,9 +483,12 @@ const loadAll = async () => {
   }
 };
 
-// Recharger les données dès que la période change (les deux champs remplis)
+// ── Filtre période : debounce 400 ms pour éviter les appels multiples
+let dateDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 watch([dateFrom, dateTo], ([from, to]) => {
-  if (from && to) loadAll();
+  if (!from || !to) return;
+  if (dateDebounceTimer) clearTimeout(dateDebounceTimer);
+  dateDebounceTimer = setTimeout(() => loadAll(), 400);
 });
 
 onMounted(loadAll);
@@ -690,6 +721,7 @@ onMounted(loadAll);
 .mini-kpi { align-items: center; justify-content: center; text-align: center; }
 .mini-value { font-size: 1.15rem; font-weight: var(--font-bold); line-height: 1.1; }
 .mini-label { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: 4px; }
+.mini-sub   { font-size: 9px; color: var(--color-text-secondary); margin-top: 2px; opacity: 0.75; }
 
 /* ── Accent colors */
 .accent-blue .kpi-value, .accent-blue .mini-value { color: var(--color-primary); }

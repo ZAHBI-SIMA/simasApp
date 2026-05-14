@@ -21,7 +21,8 @@
             <th>Souscripteur</th>
             <th>Produit / Formule</th>
             <th>N° Contrat</th>
-            <th>Prime</th>
+            <th>Prime nette</th>
+            <th>Commission</th>
             <th>Période</th>
             <th>Statut</th>
           </tr>
@@ -40,7 +41,21 @@
               <span v-if="c.contractNumber" class="mono">{{ c.contractNumber }}</span>
               <span v-else class="cell-empty">—</span>
             </td>
-            <td>{{ c.premiumPaid ? fmtAmount(c.premiumPaid) : '—' }}</td>
+            <td>
+              <!-- Prime nette = effectivePremium (échelonné) ou premiumPaid (comptant) -->
+              <span v-if="c.effectivePremium || c.premiumPaid" class="net-premium">
+                {{ fmtAmount(c.effectivePremium ?? c.premiumPaid) }}
+              </span>
+              <span v-else class="cell-empty">—</span>
+              <p v-if="c.paymentMode === 'installment'" class="cell-sub">échelonné</p>
+            </td>
+            <td>
+              <span v-if="c.commissionAmount" class="comm-value">
+                {{ fmtAmount(c.commissionAmount) }}
+              </span>
+              <span v-if="c.commissionRate" class="comm-chip">{{ c.commissionRate }}%</span>
+              <span v-if="!c.commissionAmount && !c.commissionRate" class="cell-empty">—</span>
+            </td>
             <td class="cell-date">
               <span v-if="c.startDate">{{ fmtDate(c.startDate) }} → {{ c.endDate ? fmtDate(c.endDate) : '…' }}</span>
               <span v-else class="cell-empty">—</span>
@@ -141,6 +156,23 @@ onMounted(() => load(1));
 .cell-date { color: var(--color-text-secondary); white-space: nowrap; font-size: var(--text-xs); }
 .cell-empty { color: var(--color-text-secondary); }
 .mono { font-family: monospace; font-size: var(--text-xs); }
+.net-premium { font-weight: var(--font-semibold); color: var(--color-text); }
+.comm-value {
+  display: block;
+  font-weight: var(--font-semibold);
+  color: #059669;
+  font-size: var(--text-sm);
+}
+.comm-chip {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: rgba(5,150,105,0.1);
+  color: #059669;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-top: 2px;
+}
 
 .status-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: var(--text-xs); font-weight: var(--font-medium); white-space: nowrap; }
 .status-active     { background: #DCFCE7; color: #166534; }

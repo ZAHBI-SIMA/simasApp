@@ -2,8 +2,12 @@
 -- Migration : paiement échelonné + échéancier de versements
 -- ============================================================
 
--- Enum : statut d'une échéance
-CREATE TYPE "InstallmentStatus" AS ENUM ('PENDING', 'PAID', 'OVERDUE');
+-- Enum : statut d'une échéance (idempotent)
+DO $$ BEGIN
+  CREATE TYPE "InstallmentStatus" AS ENUM ('PENDING', 'PAID', 'OVERDUE');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
 -- Colonnes ajoutées à subscriptions
 ALTER TABLE "subscriptions"
@@ -19,8 +23,8 @@ ALTER TABLE "subscriptions"
 -- Renommer premiumFrequency si nécessaire (était 'monthly'|'annual', devient 'once'|'installment')
 -- Pas de renommage : simple mise à jour des valeurs lors de la souscription.
 
--- Table échéancier
-CREATE TABLE "installment_schedules" (
+-- Table échéancier (idempotent)
+CREATE TABLE IF NOT EXISTS "installment_schedules" (
   "id"               TEXT         NOT NULL,
   "subscriptionId"   TEXT         NOT NULL,
   "monthNumber"      INTEGER      NOT NULL,
@@ -40,9 +44,9 @@ CREATE TABLE "installment_schedules" (
     ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- Index
-CREATE INDEX "installment_schedules_subscriptionId_idx"
+-- Index (idempotent)
+CREATE INDEX IF NOT EXISTS "installment_schedules_subscriptionId_idx"
   ON "installment_schedules"("subscriptionId");
 
-CREATE INDEX "installment_schedules_status_dueDate_idx"
+CREATE INDEX IF NOT EXISTS "installment_schedules_status_dueDate_idx"
   ON "installment_schedules"("status", "dueDate");

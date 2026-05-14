@@ -43,7 +43,9 @@ export interface SouscriptionDistributeur {
   subscriberName:   string;
   subscriberPhone:  string;
   coverageType:     string | null;
+  paymentMode:      string | null;
   premiumPaid:      string | null;
+  effectivePremium: string | null;  // Prime nette annuelle (base de calcul commission)
   commissionRate:   string | null;
   commissionAmount: string | null;
   startDate:        string | null;
@@ -59,7 +61,9 @@ export interface ContratDistributeur {
   status:           SubscriptionStatus;
   subscriberName:   string;
   subscriberPhone:  string;
+  paymentMode:      string | null;
   premiumPaid:      string | null;
+  effectivePremium: string | null;  // Prime nette annuelle (base de calcul commission)
   commissionRate:   string | null;
   commissionAmount: string | null;
   startDate:        string | null;

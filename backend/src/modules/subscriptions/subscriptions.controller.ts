@@ -612,25 +612,30 @@ export const handleWaveWebhook = asyncHandler(async (req: Request, res: Response
     }
 
     // ── Calculer la commission du distributeur ────────────────────────────
-    // premiumPaid peut être null pour les souscriptions créées via le portail
-    // distributeur (pas de pricing précomputé). On utilise le montant Wave comme
-    // fallback, puis on stocke premiumPaid pour les usages futurs.
+    // La commission est calculée sur la PRIME NETTE :
+    //   • Mode échelonné : effectivePremium (prime annuelle totale, base tarifaire)
+    //   • Mode comptant  : premiumPaid (= effectivePremium dans ce cas)
+    // Fallback : montant Wave si aucun des deux n'est renseigné.
     if (subscription.distributeurId && subscription.commissionRate) {
-      let premiumBase = subscription.premiumPaid;
+      // Prime nette = effectivePremium en priorité, sinon premiumPaid
+      let netBase = subscription.effectivePremium ?? subscription.premiumPaid;
 
-      if (!premiumBase) {
+      if (!netBase) {
         const waveAmount = Number(data.amount ?? 0);
         if (waveAmount > 0) {
-          premiumBase = new Decimal(waveAmount);
-          await prisma.subscription.update({
-            where: { id: clientReference },
-            data:  { premiumPaid: premiumBase },
-          });
+          netBase = new Decimal(waveAmount);
+          // Stocker premiumPaid si absent (pas d'effectivePremium)
+          if (!subscription.premiumPaid) {
+            await prisma.subscription.update({
+              where: { id: clientReference },
+              data:  { premiumPaid: netBase },
+            });
+          }
         }
       }
 
-      if (premiumBase) {
-        const commissionAmount = new Decimal(premiumBase.toString())
+      if (netBase) {
+        const commissionAmount = new Decimal(netBase.toString())
           .mul(new Decimal(subscription.commissionRate.toString()))
           .div(100)
           .toDecimalPlaces(2);

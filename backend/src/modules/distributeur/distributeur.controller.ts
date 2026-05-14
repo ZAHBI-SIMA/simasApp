@@ -206,7 +206,9 @@ export const listSouscriptions = asyncHandler(async (req: AuthRequest, res: Resp
         subscriberName: true,
         subscriberPhone: true,
         coverageType: true,
+        paymentMode: true,
         premiumPaid: true,
+        effectivePremium: true,
         commissionRate: true,
         commissionAmount: true,
         startDate: true,
@@ -252,7 +254,9 @@ export const listContrats = asyncHandler(async (req: AuthRequest, res: Response)
         status: true,
         subscriberName: true,
         subscriberPhone: true,
+        paymentMode: true,
         premiumPaid: true,
+        effectivePremium: true,
         commissionRate: true,
         commissionAmount: true,
         startDate: true,
@@ -318,7 +322,9 @@ export const getDashboardCharts = asyncHandler(async (req: AuthRequest, res: Res
     where: { distributeurId: distId, product: { category: 'health' } },
     select: {
       coverageType:     true,
+      paymentMode:      true,
       premiumPaid:      true,
+      effectivePremium: true,
       commissionAmount: true,
       insuredBirthDate: true,
       createdAt:        true,
@@ -331,12 +337,16 @@ export const getDashboardCharts = asyncHandler(async (req: AuthRequest, res: Res
 
   const contrats = allSubs.filter(s => s.status === 'ACTIVE' && s.contractNumber !== null);
 
-  // 1. Par formule
+  // Prime nette = effectivePremium (mode échelonné) ou premiumPaid (comptant)
+  const netPremium = (s: typeof contrats[0]) =>
+    Number(s.effectivePremium ?? s.premiumPaid ?? 0);
+
+  // 1. Par formule — total calculé sur la prime nette
   const fMap = new Map<string, { count: number; total: number }>();
   for (const s of contrats) {
     const name = s.formula?.name ?? 'Autre';
     const prev = fMap.get(name) ?? { count: 0, total: 0 };
-    fMap.set(name, { count: prev.count + 1, total: prev.total + Number(s.premiumPaid ?? 0) });
+    fMap.set(name, { count: prev.count + 1, total: prev.total + netPremium(s) });
   }
   const byFormula = Array.from(fMap.entries())
     .map(([name, d]) => ({ name, count: d.count, total: Math.round(d.total) }))
@@ -382,8 +392,9 @@ export const getDashboardCharts = asyncHandler(async (req: AuthRequest, res: Res
     return { label, individuelle: subs.filter(s => s.coverageType === 'individuelle').length, groupe: subs.filter(s => s.coverageType !== 'individuelle').length };
   });
 
-  const totalPremium     = Math.round(contrats.reduce((sum, s) => sum + Number(s.premiumPaid     ?? 0), 0));
-  const totalCommission  = Math.round(contrats.reduce((sum, s) => sum + Number(s.commissionAmount ?? 0), 0));
+  // Totaux sur prime nette (effectivePremium ?? premiumPaid)
+  const totalPremium    = Math.round(contrats.reduce((sum, s) => sum + netPremium(s), 0));
+  const totalCommission = Math.round(contrats.reduce((sum, s) => sum + Number(s.commissionAmount ?? 0), 0));
 
   sendSuccess(res, { byFormula, byMonth, byCoverage, byAgeGroup, totalPremium, totalCommission });
 });

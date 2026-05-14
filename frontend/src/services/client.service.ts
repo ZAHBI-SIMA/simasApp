@@ -187,6 +187,21 @@ export interface PaymentsResult {
   summary: PaymentSummary;
 }
 
+export interface ClientProfile {
+  id: string;
+  username: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  cniNumber: string;
+  activityType: string;
+  notifSms: boolean;
+  notifWhatsapp: boolean;
+  notifEmail: boolean;
+  mustChangePassword: boolean;
+  createdAt: string;
+}
+
 // ── Service ──────────────────────────────────────────────────────────────────
 
 export const clientService = {
@@ -216,4 +231,13 @@ export const clientService = {
 
   getPayments: (params?: { page?: number; limit?: number; type?: 'all' | 'subscription' | 'installment' }): Promise<PaymentsResult> =>
     api.get('/client/payments', { params }),
+
+  getProfile: (): Promise<{ success: boolean; data: ClientProfile }> =>
+    api.get('/client/profile'),
+
+  updateProfile: (data: { email?: string; notifSms?: boolean; notifWhatsapp?: boolean; notifEmail?: boolean }): Promise<{ success: boolean; data: ClientProfile; message: string }> =>
+    api.put('/client/profile', data),
+
+  changePassword: (data: { currentPassword: string; newPassword: string }): Promise<{ success: boolean; message: string }> =>
+    api.put('/client/profile/password', data),
 };

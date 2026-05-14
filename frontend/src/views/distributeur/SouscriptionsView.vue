@@ -42,7 +42,7 @@
             <th>Souscripteur</th>
             <th>Produit / Formule</th>
             <th>Couverture</th>
-            <th>Prime</th>
+            <th>Prime nette</th>
             <th>Commission</th>
             <th>Statut</th>
             <th>Date</th>
@@ -59,10 +59,20 @@
               <div class="sub-phone">{{ row.formula.name }}</div>
             </td>
             <td>{{ row.coverageType ?? '—' }}</td>
-            <td>{{ row.premiumPaid ? fmtFCFA(row.premiumPaid) : '—' }}</td>
             <td>
-              <span v-if="row.commissionAmount" class="comm-amount">{{ fmtFCFA(row.commissionAmount) }}</span>
-              <span v-else-if="row.commissionRate" class="comm-rate">{{ row.commissionRate }}%</span>
+              <!-- Prime nette = effectivePremium (échelonné) ou premiumPaid (comptant) -->
+              <span v-if="row.effectivePremium || row.premiumPaid" class="net-premium">
+                {{ fmtFCFA(row.effectivePremium ?? row.premiumPaid) }}
+              </span>
+              <span v-else class="text-muted">—</span>
+              <div v-if="row.paymentMode === 'installment'" class="sub-phone">échelonné</div>
+            </td>
+            <td>
+              <span v-if="row.commissionAmount" class="comm-amount">
+                {{ fmtFCFA(row.commissionAmount) }}
+                <span v-if="row.commissionRate" class="comm-rate-chip">{{ row.commissionRate }}%</span>
+              </span>
+              <span v-else-if="row.commissionRate" class="comm-rate">{{ row.commissionRate }}% (en attente)</span>
               <span v-else class="text-muted">—</span>
             </td>
             <td><span class="badge" :class="`badge--${row.status.toLowerCase()}`">{{ statusLabel(row.status) }}</span></td>
@@ -198,8 +208,14 @@ const fmtDate  = (d: string) => new Date(d).toLocaleDateString('fr-FR');
 .sub-phone { font-size: var(--text-xs); color: var(--color-text-muted); }
 .text-muted { color: var(--color-text-muted); }
 
-.comm-amount { font-weight: var(--font-semibold); color: #059669; }
-.comm-rate   { font-size: var(--text-xs); color: #059669; }
+.net-premium  { font-weight: var(--font-semibold); color: var(--color-text); }
+.comm-amount  { font-weight: var(--font-semibold); color: #059669; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.comm-rate    { font-size: var(--text-xs); color: #059669; }
+.comm-rate-chip {
+  display: inline-block; font-size: 0.68rem; font-weight: 600;
+  background: rgba(5,150,105,0.1); color: #059669;
+  padding: 1px 5px; border-radius: 4px; white-space: nowrap;
+}
 
 .badge {
   display: inline-flex; align-items: center; padding: 2px 9px;

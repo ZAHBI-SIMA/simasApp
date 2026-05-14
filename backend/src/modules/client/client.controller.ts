@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import bcrypt from 'bcryptjs';
 import { prisma } from '../../config/database';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { sendSuccess, sendPaginated, sendError } from '../../shared/response';
@@ -562,4 +563,122 @@ export const getClientPayments = asyncHandler(async (req: AuthRequest, res: Resp
       installmentCount:  instAgg._count.id    ?? 0,
     },
   });
+});
+
+// ─────────────────────────────────────────────
+// PROFIL CLIENT
+// ─────────────────────────────────────────────
+
+export const getClientProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const clientId = req.user!.id;
+
+  const client = await prisma.client.findUnique({
+    where: { id: clientId },
+    select: {
+      id:           true,
+      username:     true,
+      fullName:     true,
+      phone:        true,
+      email:        true,
+      cniNumber:    true,
+      activityType: true,
+      notifSms:     true,
+      notifWhatsapp: true,
+      notifEmail:   true,
+      mustChangePassword: true,
+      createdAt:    true,
+    },
+  });
+
+  if (!client) {
+    return sendError(res, 'Client introuvable', 404);
+  }
+
+  return sendSuccess(res, client);
+});
+
+export const updateClientProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const clientId = req.user!.id;
+  const { email, notifSms, notifWhatsapp, notifEmail } = req.body;
+
+  // Vérifier unicité email si fourni
+  if (email !== undefined && email !== null && email !== '') {
+    const existing = await prisma.client.findFirst({
+      where: { email: email.trim(), id: { not: clientId } },
+    });
+    if (existing) {
+      return sendError(res, 'Cette adresse e-mail est déjà utilisée.', 400);
+    }
+  }
+
+  const updated = await prisma.client.update({
+    where: { id: clientId },
+    data: {
+      ...(email !== undefined ? { email: email === '' ? null : email.trim() } : {}),
+      ...(notifSms     !== undefined ? { notifSms:     Boolean(notifSms)     } : {}),
+      ...(notifWhatsapp !== undefined ? { notifWhatsapp: Boolean(notifWhatsapp) } : {}),
+      ...(notifEmail   !== undefined ? { notifEmail:   Boolean(notifEmail)   } : {}),
+    },
+    select: {
+      id:           true,
+      username:     true,
+      fullName:     true,
+      phone:        true,
+      email:        true,
+      cniNumber:    true,
+      activityType: true,
+      notifSms:     true,
+      notifWhatsapp: true,
+      notifEmail:   true,
+      mustChangePassword: true,
+      createdAt:    true,
+    },
+  });
+
+  return sendSuccess(res, updated, 'Profil mis à jour avec succès.');
+});
+
+export const changeClientPassword = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const clientId = req.user!.id;
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    return sendError(res, 'Tous les champs sont obligatoires.', 400);
+  }
+  if (newPassword.length < 8) {
+    return sendError(res, 'Le nouveau mot de passe doit contenir au moins 8 caractères.', 400);
+  }
+
+  const client = await prisma.client.findUnique({
+    where: { id: clientId },
+    select: { passwordHash: true, temporaryPassword: true },
+  });
+  if (!client) return sendError(res, 'Client introuvable', 404);
+
+  // Vérifier l'ancien mot de passe (hash bcrypt ou mot de passe provisoire en clair)
+  let valid = false;
+  if (client.passwordHash) {
+    valid = await bcrypt.compare(currentPassword, client.passwordHash);
+  }
+  // Fallback mot de passe provisoire en clair (première connexion)
+  if (!valid && client.temporaryPassword) {
+    valid = currentPassword === client.temporaryPassword;
+  }
+
+  if (!valid) {
+    return sendError(res, 'Mot de passe actuel incorrect.', 400);
+  }
+
+  const hash = await bcrypt.hash(newPassword, 12);
+
+  await prisma.client.update({
+    where: { id: clientId },
+    data: {
+      passwordHash:      hash,
+      temporaryPassword: null,
+      mustChangePassword: false,
+    },
+  });
+
+  return sendSuccess(res, null, 'Mot de passe modifié avec succès.');
 });
